@@ -180,3 +180,50 @@ test('HTTP 546 est identifié sans exposer le corps ni rejouer un envoi partiel'
   );
   assert.equal(calls, 1);
 });
+
+test('BET-442 : un gros calendrier conserve les cotes admissibles et les dates du briefing', () => {
+  const current = {
+    ...match,
+    bookmakerOffers: Array.from({ length: 14 }, (_, i) => ({
+      key: 'book-' + i,
+      name: 'Book ' + i,
+      home: 3,
+      homeUpdatedAt: new Date(now - i * 60000).toISOString()
+    }))
+  };
+  const completed = {
+    ...current,
+    completed: true,
+    bookmakerOffers: [{ key: 'done', name: 'x'.repeat(WORKER_MAX_BYTES), home: 3 }]
+  };
+  const payload = workerPayload(
+    { ...data, briefingReady: true, matches: [current, completed] },
+    now
+  );
+  const [upcoming, finished] = decodeWorkerMatches(JSON.parse(payload.body));
+  assert.ok(payload.bytes < WORKER_MAX_BYTES);
+  assert.equal(upcoming.bookmakerOffers.length, 10);
+  assert.equal(upcoming.bookmakerOffers[0].homeUpdatedAt, new Date(now).toISOString());
+  assert.deepEqual(finished.bookmakerOffers, []);
+  assert.equal(finished.completed, true);
+  assert.deepEqual(
+    buildBriefing(
+      [upcoming],
+      prefs,
+      planBriefing([], prefs, now),
+      null,
+      [],
+      now,
+      data.generatedAt
+    ).recommendations.map((pick) => [pick.key, pick.odd]),
+    buildBriefing(
+      [current],
+      prefs,
+      planBriefing([], prefs, now),
+      null,
+      [],
+      now,
+      data.generatedAt
+    ).recommendations.map((pick) => [pick.key, pick.odd])
+  );
+});

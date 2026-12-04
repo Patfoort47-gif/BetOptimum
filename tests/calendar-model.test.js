@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { matchesWithBookmakers, orderCalendar, byConfidence } from '../src/model/calendar-model.js';
+import {
+  matchesForCalendar,
+  matchesWithBookmakers,
+  orderCalendar,
+  byConfidence
+} from '../src/model/calendar-model.js';
 test('BET-122 : affiche, favoris, direct, horaires complets et terminés, sans doublons', () => {
   const rows = [
       { id: 'done', completed: true, t: 1 },
@@ -74,4 +79,11 @@ test('BET-278 : dix bookmakers distincts pour une même sélection', () => {
     ['dix']
   );
   assert.equal(rows.length, 5);
+});
+
+test('BET-442 : la Ligue 2 reste consultable avec ou sans cote', () => {
+  const league2 = { id: 'l2', league: 'Ligue 2' };
+  const withoutPrice = { id: 'other', league: 'Ligue 1' };
+  assert.deepEqual(matchesForCalendar([league2, withoutPrice]), [league2]);
+  assert.deepEqual(matchesWithBookmakers([league2]), []);
 });
