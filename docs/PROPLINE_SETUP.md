@@ -1,8 +1,8 @@
-# PropLine : source unique des cotes (BET-152)
+# PropLine et complément Ligue 2
 
 Le pipeline demande `h2h,totals,both_teams_to_score` en une requête par compétition ayant un match à venir. Tous les marchés de match complet activés couvrent les sept prochains jours, y compris les totaux, BTTS, doubles chances, handicaps et scores exacts (BET-262). Le seuil de dix bookmakers par sélection et l’expiration des marchés étendus restent applicables. La même réponse groupée est utilisée, sans appel supplémentaire.
 
-Le secret Actions `PROPLINE_API_KEY` est envoyé uniquement à `api.prop-line.com` via `X-API-Key`. Aucun secret dans Pages. The Odds API n’est plus appelé par le pipeline ; son ancien cache reste lisible avec ses dates et sa provenance.
+Le secret Actions `PROPLINE_API_KEY` est envoyé uniquement à `api.prop-line.com` via `X-API-Key`. Aucun secret dans Pages. Lorsque le catalogue PropLine ne couvre pas la Ligue 2, le secret Actions optionnel `THE_ODDS_API_KEY` permet un appel groupé à The Odds API par collecte réservée. Cet appel couvre le 1N2 et les totaux de buts pour la région Europe et consomme deux crédits. Les prix suivent le même contrôle de fraîcheur et le même seuil de dix bookmakers distincts par sélection. Les données publiques indiquent le nombre d’appels et de rencontres récupérées.
 
 Tous les bookmakers renvoyés sont examinés. Les identifiants régionaux restent distincts ; seules les clés historiques `betclic` et `winamax` correspondent respectivement à `betclic_fr` et `winamax_fr`. Une même clé ne compte qu’une fois par sélection. Les exchanges (Betfair, Matchbook, Smarkets et types exchange), marchés prédictifs (Polymarket, Kalshi et type prediction_market) sont exclus : prix, commissions et liquidité ne sont pas comparables aux prix fixes retenus.
 

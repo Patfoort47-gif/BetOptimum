@@ -77,6 +77,7 @@ jobs:
           PROPLINE_MARKET_STAGE: '3'
           PROPLINE_H1_ENABLED: 'false'
           PROPLINE_API_KEY: ${{ secrets.PROPLINE_API_KEY }}
+          THE_ODDS_API_KEY: ${{ secrets.THE_ODDS_API_KEY }}
         run: node scripts/update-fixtures.mjs
       - name: Résumer la santé des cotes
         if: steps.schedule.outputs.run == 'true'
