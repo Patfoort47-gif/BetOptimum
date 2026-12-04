@@ -1,5 +1,5 @@
 // Réunit les xG d'équipe et le calendrier public sans transmettre le secret au navigateur.
-import { readFile, writeFile } from 'node:fs/promises';
+import { appendFile, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { checkPitchApiXg } from './check-pitchapi-xg.mjs';
 
@@ -195,25 +195,94 @@ async function collectPitch(matches, key) {
   return result;
 }
 
+export function prepareXgObservations(matches, fresh, previous, retrievedAt) {
+  const valid = (entry) =>
+    ['Sportmonks', 'PitchAPI'].includes(entry?.source) &&
+    ['home', 'away'].every((side) => Number.isFinite(entry[side]) && entry[side] >= 0);
+  const published = {};
+  const xg = {};
+  const coverage = {};
+  for (const match of matches) {
+    if (!match.completed || match.voided || !/^espn-\d+$/.test(match.id)) continue;
+    const league = (coverage[match.league] ??= { completed: 0, collected: 0, cached: 0 });
+    league.completed++;
+    const observed = fresh[match.id];
+    const prior = previous[match.id];
+    const kickoff = Date.parse(match.kickoff);
+    if (valid(observed) && Number.isFinite(kickoff) && kickoff < Date.parse(retrievedAt)) {
+      const entry = { ...observed, availableAt: retrievedAt };
+      const sameReading =
+        valid(prior) &&
+        prior.source === entry.source &&
+        prior.home === entry.home &&
+        prior.away === entry.away;
+      published[match.id] = sameReading ? prior : entry;
+      league.collected++;
+      if (!match.regulation?.extraTime) xg[match.id] = entry;
+    } else if (valid(prior)) {
+      published[match.id] = prior;
+      league.cached++;
+    }
+  }
+  return { published, archive: { retrievedAt, coverage, xg } };
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { matches } = JSON.parse(await readFile('_site/data/fixtures.json', 'utf8'));
-  let data = {};
+  const [fixturesFile, publicFile, archiveFile] = process.argv.slice(2);
+  if (!fixturesFile || !publicFile || !archiveFile)
+    throw new Error(
+      'Usage : node scripts/publish-match-xg.mjs fixtures.json public.json archive.json'
+    );
+  const { matches } = JSON.parse(await readFile(fixturesFile, 'utf8'));
+  const previous = await readFile(publicFile, 'utf8')
+    .then(JSON.parse)
+    .catch((error) => {
+      if (error.code === 'ENOENT') return {};
+      throw error;
+    });
+  let fresh = {};
+  const failures = [];
   try {
-    data = await collect(matches, process.env.SPORTMONKS_API_TOKEN);
+    fresh = await collect(matches, process.env.SPORTMONKS_API_TOKEN);
   } catch (error) {
+    failures.push('Sportmonks');
     console.warn('Collecte des xG Sportmonks indisponible.', error.name);
   }
   if (process.env.PITCHAPI_API_KEY) {
     try {
       const fallback = await collectPitch(
-        matches.filter((match) => !data[match.id]),
+        matches.filter((match) => !fresh[match.id]),
         process.env.PITCHAPI_API_KEY
       );
-      data = { ...fallback, ...data };
+      fresh = { ...fallback, ...fresh };
     } catch (error) {
+      failures.push('PitchAPI');
       console.warn('Collecte des xG PitchAPI indisponible.', error.name);
     }
   }
-  await writeFile('_site/data/match-xg.json', JSON.stringify(data));
-  console.log(`xG d’équipe publiables pour ${Object.keys(data).length} matchs.`);
+  const { published, archive } = prepareXgObservations(
+    matches,
+    fresh,
+    previous,
+    new Date().toISOString()
+  );
+  await writeFile(publicFile, JSON.stringify(published) + '\n');
+  await writeFile(archiveFile, JSON.stringify({ ...archive, failures }, null, 2) + '\n');
+  const entries = Object.values(archive.xg);
+  console.log(`xG d’équipe publiables pour ${Object.keys(published).length} matchs.`);
+  console.log(
+    `Observations de recherche : ${entries.length} (Sportmonks : ${entries.filter((entry) => entry.source === 'Sportmonks').length}, PitchAPI : ${entries.filter((entry) => entry.source === 'PitchAPI').length}).`
+  );
+  if (process.env.GITHUB_STEP_SUMMARY)
+    await appendFile(
+      process.env.GITHUB_STEP_SUMMARY,
+      '## Couverture xG\n\n| Compétition | Terminés | Récupérés | En cache |\n| --- | ---: | ---: | ---: |\n' +
+        Object.entries(archive.coverage)
+          .map(
+            ([league, counts]) =>
+              `| ${league} | ${counts.completed} | ${counts.collected} | ${counts.cached} |`
+          )
+          .join('\n') +
+        '\n\nExclusions et provenance : voir l’artefact xG.\n'
+    );
 }

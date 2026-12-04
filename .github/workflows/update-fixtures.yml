@@ -90,13 +90,19 @@ jobs:
         run: |
           node scripts/enrich-stadium-venues.mjs
           node scripts/check-stadium-coverage.mjs --report
+      - name: Collecter les xG des matchs terminés
+        if: steps.schedule.outputs.run == 'true'
+        env:
+          PITCHAPI_API_KEY: ${{ secrets.PITCHAPI_API_KEY }}
+          SPORTMONKS_API_TOKEN: ${{ secrets.SPORTMONKS_API_TOKEN }}
+        run: node scripts/publish-match-xg.mjs data/fixtures.json data/match-xg.json "$RUNNER_TEMP/model-xg.json"
       - name: Publier les nouvelles données
         id: publish
         if: steps.schedule.outputs.run == 'true'
         run: |
           git config user.name "betmaster-fixtures[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/fixtures.json data/offers
+          git add data/fixtures.json data/offers data/match-xg.json
           git diff --cached --quiet || git commit -m "chore: actualise les matchs officiels"
           git push
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -131,6 +137,14 @@ jobs:
           NOTIFICATION_WORKER_SECRET: ${{ secrets.NOTIFICATION_WORKER_SECRET }}
           BRIEFING_AFTER_UPDATE: 'true'
         run: node scripts/run-notifications.mjs
+
+      - uses: actions/upload-artifact@v4
+        if: steps.schedule.outputs.run == 'true'
+        with:
+          name: model-xg-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/model-xg.json
+          retention-days: 90
+          if-no-files-found: error
 
   shadow-model:
     needs: update

@@ -87,3 +87,18 @@ Le rapport retient, par match et par sélection, la dernière prévision disponi
 Le workflow **Bilan hebdomadaire des modèles** s’exécute le lundi à 07 h 15 UTC. Un lancement manuel produit le même bilan pour les sept dernières journées révolues en heure de Paris. Il télécharge les archives de prévisions récentes, les rapproche des résultats officiels archivés et publie le résumé dans GitHub Actions, avec les fichiers Markdown et JSON en artefact.
 
 Le résumé affiche le 1N2, le plus de 2,5 buts et le BTTS, puis le détail des sélections évaluées. Le 1N2 exige les trois cotes admissibles dans un même snapshot. L’erreur de calibration utilise dix tranches de probabilités. Le rapport indique le nombre de sélections réglées, remboursées et réellement ajustées. Avec un échantillon vide, les métriques restent indisponibles. Le bilan ne modifie aucun pronostic du site.
+
+## Archive des xG observés (BET-441)
+
+La collecte du calendrier récupère les xG par paire domicile et extérieur sur les matchs terminés, auprès de Sportmonks puis de PitchAPI quand la première source ne fournit pas de paire. Les déploiements de Pages republient le dernier fichier préparé avec le calendrier. Une indisponibilité temporaire conserve les observations encore pertinentes pour les matchs du flux.
+
+Chaque collecte écrit un artefact `model-xg-<run>-<attempt>` avec les nouvelles observations, leur source et leur horodatage réel de récupération. La couverture est indiquée par compétition dans le résumé GitHub Actions. Les valeurs d’un match avec prolongation peuvent rester visibles sur sa fiche, mais sont écartées de l’archive de recherche, car elles peuvent dépasser le temps réglementaire. Les observations reprises du cache ne sont pas ajoutées une seconde fois comme nouvelles mesures. Les artefacts sont demandés avec une rétention de 90 jours, dans la limite de la politique du dépôt.
+
+Pour préparer les données du backtest, télécharger les fichiers `model-xg.json` et conserver la première observation valide de chaque match :
+
+```sh
+node scripts/merge-xg-observations.mjs /tmp/signaux-xg.json /tmp/lot1/model-xg.json /tmp/lot2/model-xg.json
+node scripts/evaluate-enriched-model.mjs /tmp/pronosafe-snapshots.json /tmp/signaux-xg.json
+```
+
+Le backtest vérifie que les xG étaient disponibles avant la prévision étudiée. La date de collecte n’est jamais remplacée par la date du match. Cette archive sert à la recherche et ne change pas les probabilités calculées sur le site.
