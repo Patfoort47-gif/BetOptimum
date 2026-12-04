@@ -50,7 +50,13 @@ export function matchPropLineEvent(match, events) {
   );
   return named.length === 1 ? named[0] : null;
 }
-export function propLineOffers(event, now = Date.now(), stage = 0, h1Enabled = false) {
+export function propLineOffers(
+  event,
+  now = Date.now(),
+  stage = 0,
+  h1Enabled = false,
+  source = 'PropLine'
+) {
   const offers = [];
   for (const book of event?.bookmakers ?? []) {
     if (excludedPropLineBook(book)) continue;
@@ -194,7 +200,7 @@ export function propLineOffers(event, now = Date.now(), stage = 0, h1Enabled = f
         if (offer[key] && Date.parse(offer[`${key}UpdatedAt`]) >= updated) continue;
         offer[key] = price;
         offer[`${key}UpdatedAt`] = market.last_update;
-        offer[`${key}Source`] = 'PropLine';
+        offer[`${key}Source`] = source;
       }
     }
     if (Object.keys(offer).some((key) => marketSpec(key))) {
@@ -208,7 +214,7 @@ export function propLineOffers(event, now = Date.now(), stage = 0, h1Enabled = f
           ) {
             existing[key] = offer[key];
             existing[`${key}UpdatedAt`] = offer[`${key}UpdatedAt`];
-            existing[`${key}Source`] = 'PropLine';
+            existing[`${key}Source`] = source;
           }
       } else offers.push(offer);
     }

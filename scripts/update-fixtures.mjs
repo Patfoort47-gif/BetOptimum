@@ -25,6 +25,7 @@ import {
 } from '../src/model/odds-cache.js';
 import { sameTeam } from '../src/matches/team-match.js';
 import { collectCalendarOdds } from './propline-competitions.mjs';
+import { collectLigue2Odds, THE_ODDS_API } from './the-odds-api.mjs';
 
 const leagues = [
   ['eng.1', 'Premier League', 34],
@@ -353,7 +354,14 @@ if (!quotaReserved) console.info('Cotes : aucune réservation de quota, cache un
 const propLineResult = quotaReserved
   ? await collectCalendarOdds(unique)
   : { offersByMatch: new Map(), requested: 0, succeeded: 0, failures: [] };
-providerFailures.push(...propLineResult.failures);
+const fallbackMatches = propLineResult.unavailableLeagues?.includes('Ligue 2') ? unique : [];
+const oddsApiResult = await collectLigue2Odds(fallbackMatches, {
+  stage: Number(process.env.PROPLINE_MARKET_STAGE ?? 0)
+});
+const oddsRequests = propLineResult.requested + oddsApiResult.requested;
+const oddsFailures = [...propLineResult.failures, ...oddsApiResult.failures];
+const pricedMatches = propLineResult.offersByMatch.size + oddsApiResult.offersByMatch.size;
+providerFailures.push(...oddsFailures);
 const forecastCapturedAt = new Date().toISOString();
 const enriched = unique.map((match) => {
   const observed = (side) => {
@@ -379,7 +387,10 @@ const enriched = unique.map((match) => {
   const previous = previousData.matches?.find((item) => item.id === match.id);
   const saved = prematchProjection(match, previous, previousData.generatedAt, forecastCapturedAt);
   if (saved) match.prematchGoals = saved;
-  const realOdds = consensus(propLineResult.offersByMatch.get(match.id), previous?.bookmakerOffers);
+  const realOdds = consensus(
+    propLineResult.offersByMatch.get(match.id) ?? oddsApiResult.offersByMatch.get(match.id),
+    previous?.bookmakerOffers
+  );
   if (realOdds) {
     const realMarkets = marketKeys(realOdds).filter((key) => realOdds[key]);
     match.odds = {
@@ -387,11 +398,10 @@ const enriched = unique.map((match) => {
       ...Object.fromEntries(realMarkets.map((key) => [key, realOdds[key]]))
     };
     match.marketValidUntil = realOdds.validUntil;
-    match.oddsSource = realOdds.offers.some((offer) =>
-      Object.keys(offer).some((key) => key.endsWith('Source') && offer[key] === 'PropLine')
-    )
-      ? 'PropLine'
-      : 'Cache historique';
+    const sources = ['PropLine', THE_ODDS_API].filter((source) =>
+      realOdds.offers.some((offer) => realMarkets.some((key) => offer[key + 'Source'] === source))
+    );
+    match.oddsSource = sources.join(' + ') || 'Cache historique';
     match.bookmakerOffers = realOdds.offers;
     match.bookmakerCount = realOdds.offers.length;
     match.oddsBookmakerCounts = realOdds.counts;
@@ -439,15 +449,13 @@ const dailyChallenge = pickDailyChallenge(
 );
 await mkdir('data', { recursive: true });
 const refreshedAt = new Date().toISOString(),
-  oddsRefreshedAt = propLineResult.offersByMatch.size
-    ? refreshedAt
-    : (previousData.oddsRefreshedAt ?? null);
-const secondaryOddsRefreshedAt = propLineResult.offersByMatch.size
+  oddsRefreshedAt = pricedMatches ? refreshedAt : (previousData.oddsRefreshedAt ?? null);
+const secondaryOddsRefreshedAt = pricedMatches
   ? refreshedAt
   : (previousData.secondaryOddsRefreshedAt ?? null);
 const health = oddsHealth(enriched, {
-  requested: propLineResult.requested,
-  failures: propLineResult.failures,
+  requested: oddsRequests,
+  failures: oddsFailures,
   reserved: quotaReserved,
   refreshedAt: oddsRefreshedAt
 });
@@ -462,7 +470,9 @@ await publishFixtures({
   secondaryOddsWindowHours: SECONDARY_ODDS_WINDOW_HOURS,
   movementThresholdPercent: 5,
   dailyChallenge,
-  source: 'ESPN + football-data.org + PropLine',
+  source: oddsApiResult.offersByMatch.size
+    ? 'ESPN + football-data.org + PropLine + The Odds API'
+    : 'ESPN + football-data.org + PropLine',
   providerStatus:
     providerFailures.length || ['unavailable', 'delayed', 'partial'].includes(health.status)
       ? 'partial'
@@ -474,6 +484,8 @@ await publishFixtures({
     propLineUnavailableLeagues: propLineResult.unavailableLeagues ?? [],
     propLineSucceeded: propLineResult.succeeded,
     propLineMatches: propLineResult.offersByMatch.size,
+    theOddsApiRequested: oddsApiResult.requested,
+    theOddsApiMatches: oddsApiResult.offersByMatch.size,
     historicalMatches: history.length,
     espnHistoryTeams: espnForms.forms.size,
     espnHistoryRequests: espnForms.requests,
@@ -488,6 +500,6 @@ await publishFixtures({
   matches: enriched
 });
 console.log(
-  `${enriched.length} rencontres, ${settlements.length} résultats récents, ${history.length} historiques, ${propLineResult.offersByMatch.size} rencontres cotées.`
+  `${enriched.length} rencontres, ${settlements.length} résultats récents, ${history.length} historiques, ${pricedMatches} rencontres cotées.`
 );
 if (providerFailures.length) console.warn(providerFailures.join('\n'));
