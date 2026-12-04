@@ -29,10 +29,25 @@ python3 scripts/extract-prediction-history.py /tmp/pronosafe-snapshots.json 0c0f
 node scripts/evaluate-enriched-model.mjs /tmp/pronosafe-snapshots.json
 ```
 
-Le script réserve les dernières dates au test. Il choisit le candidat sur le score de Brier de validation, puis rapporte sur la période finale le Brier, la perte logarithmique et l’erreur de calibration pour la référence et le candidat retenu. Les métriques baissent quand la performance s’améliore. Le rapport donne aussi la couverture de chaque signal.
+Le script réserve les dernières dates au test. Il choisit le candidat sur la moyenne des Brier de validation du 1N2 (divisé par trois), du plus de 2,5 buts et du BTTS. Il rapporte les trois Brier du test, ainsi que la perte logarithmique et l’erreur de calibration du 1N2. Les métriques baissent quand la performance s’améliore. Le rapport donne aussi la couverture de chaque signal.
 
-## Résultat sur les archives PronoSafe
+## Premier essai de l’historique domicile/extérieur
 
 Sur les 161 matchs de validation à partir du 6 novembre 2026, le Brier du 1N2 est de 0,59816 pour la référence et de 0,60055 avec l’historique domicile/extérieur. Cet historique est exploitable pour 102 matchs de validation et 95 des 126 matchs du test. La référence est retenue par le critère annoncé. Son Brier sur le test à partir du 23 novembre est de 0,63574.
 
 Aucune confrontation ne remplit le minimum de deux rencontres dans les archives évaluées. Les xG et les absences ne disposent pas de série horodatée dans ces snapshots. Leur effet reste à mesurer sur des données réellement disponibles avant le pronostic.
+
+## Forces offensives et défensives ajustées aux adversaires
+
+La variante estime une force d’attaque et une faiblesse défensive par club. Les buts attendus combinent la moyenne domicile ou extérieur de la compétition, l’attaque du club et la défense de l’adversaire. Les résultats des 240 jours précédents sont pondérés avec une demi-vie de 60 jours. Les forces sont régularisées vers la moyenne et le modèle exige au moins 20 matchs de la compétition et trois matchs pour chaque club. Quand ces données manquent, la prévision de référence est utilisée.
+
+Les variantes testées mélangent l’estimation ajustée à 50 % avec la référence, la remplacent entièrement ou ajoutent des xG avant match à la variante ajustée. Le choix sur les 161 matchs de validation est le mélange à 50 %. L’estimation ajustée couvre 62 matchs en validation et 69 des 126 matchs du test. La variante xG n’est pas évaluée sur les données réelles faute de séries horodatées.
+
+| Score sur les 126 matchs du test | Référence | Mélange à 50 % |
+| --- | ---: | ---: |
+| Brier 1N2 | 0,63574 | 0,62985 |
+| Brier plus de 2,5 buts | 0,23923 | 0,24120 |
+| Brier BTTS | 0,27078 | 0,26852 |
+| Erreur de calibration 1N2 | 0,03954 | 0,06585 |
+
+Les résultats sont mixtes. Les chiffres couvrent aussi les matchs sans estimation ajustée, pour lesquels les variantes utilisent la référence. Le calcul du site reste inchangé pendant la recherche.

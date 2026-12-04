@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { opponentAdjustedGoals } from '../src/model/opponent-strength.js';
 import { forecastMatch } from '../src/model/prediction-model.js';
 import { sameTeam } from '../src/matches/team-match.js';
 import { scoreProbabilities } from '../src/model/xg-evaluation.js';
@@ -80,6 +81,7 @@ function historicalSignals(row, past) {
   const comparableXg = new Set([...homeXg, ...awayXg].map((value) => value.source)).size === 1;
   const absences = signals.absences?.[match.id];
   return {
+    opponent: opponentAdjustedGoals(match, past, row.captured),
     venue:
       homeScores.length >= 2 && awayScores.length >= 2
         ? sides.map(
@@ -107,6 +109,9 @@ function historicalSignals(row, past) {
 
 const variants = [
   { name: 'Référence', venue: 0 },
+  { name: 'Poisson ajusté aux adversaires · mélange 50 %', opponent: 0.5 },
+  { name: 'Poisson ajusté aux adversaires · remplacement', opponent: 1 },
+  { name: 'Poisson ajusté aux adversaires + xG', opponent: 1, xg: 0.25 },
   { name: 'Historique domicile/extérieur', venue: 0.25 },
   { name: 'Historique et confrontations', venue: 0.25, meetings: 0.1 },
   { name: 'Historique et xG', venue: 0.25, xg: 0.25 },
@@ -136,7 +141,7 @@ for (const row of rows) {
     const [homeGoals, awayGoals] = sides.map((side, index) => {
       const base = row.match[side + 'Goals'];
       let goals = base;
-      for (const key of ['venue', 'meetings', 'xg'])
+      for (const key of ['opponent', 'venue', 'meetings', 'xg'])
         if (features[key] && variant[key]) goals = blend(goals, features[key][index], variant[key]);
       if (features.absences && variant.absences)
         goals *= 1 - variant.absences * Math.min(features.absences[index], 5);
@@ -145,7 +150,14 @@ for (const row of rows) {
     const { probs } = forecastMatch({ ...row.match, homeGoals, awayGoals });
     return { ...scoreProbabilities(probs, outcome), probs };
   });
-  scored.push({ date: row.match.date, outcome, scores, features });
+  scored.push({
+    date: row.match.date,
+    outcome,
+    over: Number(row.homeScore + row.awayScore >= 3),
+    btts: Number(row.homeScore > 0 && row.awayScore > 0),
+    scores,
+    features
+  });
 }
 const summarize = (sample, variant) => {
   const bins = Array.from({ length: 10 }, () => 0);
@@ -158,7 +170,9 @@ const summarize = (sample, variant) => {
     count: sample.length,
     brier: mean(sample.map((row) => row.scores[variant].brier)),
     logLoss: mean(sample.map((row) => row.scores[variant].logLoss)),
-    calibrationError: bins.reduce((sum, value) => sum + Math.abs(value), 0) / (3 * sample.length)
+    calibrationError: bins.reduce((sum, value) => sum + Math.abs(value), 0) / (3 * sample.length),
+    brierOver25: mean(sample.map((row) => (row.scores[variant].probs.over - row.over) ** 2)),
+    brierBtts: mean(sample.map((row) => (row.scores[variant].probs.btts - row.btts) ** 2))
   };
 };
 const validation = scored.filter((row) => row.date < testStart);
@@ -171,11 +185,12 @@ const eligible = variants
     ...summarize(validation, index)
   }))
   .filter(({ index }) =>
-    ['venue', 'meetings', 'xg', 'absences'].every(
+    ['opponent', 'venue', 'meetings', 'xg', 'absences'].every(
       (key) => !variants[index][key] || validation.some((row) => row.features[key])
     )
   );
-const selected = eligible.slice().sort((a, b) => a.brier - b.brier)[0];
+const composite = (item) => (item.brier / 3 + item.brierOver25 + item.brierBtts) / 3;
+const selected = eligible.slice().sort((a, b) => composite(a) - composite(b))[0];
 console.log(
   JSON.stringify(
     {
@@ -188,7 +203,7 @@ console.log(
         result: summarize(test, selected.index)
       },
       coverage: Object.fromEntries(
-        ['venue', 'meetings', 'xg', 'absences'].map((key) => [
+        ['opponent', 'venue', 'meetings', 'xg', 'absences'].map((key) => [
           key,
           {
             validation: validation.filter((row) => row.features[key]).length,
