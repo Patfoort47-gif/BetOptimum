@@ -63,9 +63,8 @@ export async function preparePages(out = new URL('../_site/', import.meta.url)) 
   const bilanTemplate = await readFile(publicBilan, 'utf8');
   await writeFile(
     publicBilan,
-    bilanTemplate.replace(
-      /<!-- prediction-results -->[\s\S]*?<!-- \/prediction-results -->/,
-      () => renderPublicPredictionResults(predictionHistory)
+    bilanTemplate.replace(/<!-- prediction-results -->[\s\S]*?<!-- \/prediction-results -->/, () =>
+      renderPublicPredictionResults(predictionHistory)
     )
   );
   await mkdir(new URL('vendor/', out), { recursive: true });
