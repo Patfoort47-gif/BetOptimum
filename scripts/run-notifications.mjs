@@ -14,8 +14,8 @@ data.briefingReady = process.env.BRIEFING_AFTER_UPDATE === 'true';
 if (data.briefingReady) {
   const status = briefingDataStatus(data.matches, data.generatedAt);
   if (!status.ok) {
-    console.error(status.code + ' : briefing bloqué, calendrier ou analyses indisponibles.');
-    throw new Error(status.code);
+    console.warn(status.code + ' : briefing reporté, calendrier ou analyses indisponibles.');
+    data.briefingReady = false;
   }
 }
 const started = Date.now(),

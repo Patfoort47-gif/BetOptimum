@@ -51,6 +51,7 @@ import {
 } from './src/ticket/stake-controls.js';
 import {
   quoteAvailable,
+  matchHasAvailableQuote,
   dailyQuoteAvailable,
   selectionBookmakerCount
 } from './src/model/quote-policy.js';
@@ -66,7 +67,12 @@ import {
   writeFixtureCache,
   clearLegacyFixtureCache
 } from './src/core/fixture-cache.js';
-import { matchesWithBookmakers, orderCalendar, byConfidence } from './src/model/calendar-model.js';
+import {
+  matchesForCalendar,
+  matchesWithBookmakers,
+  orderCalendar,
+  byConfidence
+} from './src/model/calendar-model.js';
 const motionBehavior = () =>
   typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
     ? 'auto'
@@ -1066,7 +1072,7 @@ const inPeriod = (m) =>
     kickoffAt(m) > Date.now()) ||
   m.date === state.dateFilter;
 // Compétitions classées par importance : celles qui ont des matchs sur la période affichée d'abord.
-const calendarMatches = () => fixturePreview ?? matchesWithBookmakers(allMatches());
+const calendarMatches = () => fixturePreview ?? matchesForCalendar(allMatches());
 function rankedLeagues() {
   const counts = {};
   for (const name of Object.keys(LEAGUES)) counts[name] = 0;
@@ -1401,13 +1407,17 @@ function resultSelections(match, analysis) {
   return `<div class="match-result-picks${analysis.available === false && ['home', 'draw', 'away'].some((key) => quoteAvailable(match, key)) ? ' quotes-only' : ''}" role="group" aria-label="Résultat du match : cote réelle et probabilité estimée">${buttons}</div>`;
 }
 function quickSelection(match, best) {
+  if (!best?.key && match.league === 'Ligue 2' && !matchHasAvailableQuote(match))
+    return '<p class="analysis-note">Cotes indisponibles pour ce match. Les statistiques restent consultables.</p>';
   if (!best?.key)
     return '<div class="recommended"><span class="selection-eyebrow">LA SÉLECTION DU MATCH</span><strong>Aucune sélection admissible</strong><small>Il faut une cote supérieure à 1,15 et au moins 10 bookmakers par sélection.</small></div>';
   if (!quoteAvailable(match, best.key))
     return `<div class="recommended"><strong>${html(best.label)}</strong><small>${Math.round(best.probability * 100)} % de probabilité estimée · cote bookmaker indisponible</small></div>`;
   const coverage = selectionBookmakerCount(match, best.key);
   const offer = offerFreshness(match.bookmakerOffers, best.key);
-  const source = match.oddsCachedMarkets?.includes(best.key) ? 'Offre conservée' : 'PropLine';
+  const source = match.oddsCachedMarkets?.includes(best.key)
+    ? 'Offre conservée'
+    : (match.oddsSource ?? 'Cote bookmaker');
   return `<section class="selection-summary" aria-label="Sélection du match"><strong class="selection-title">${html(best.label)}</strong><dl><div><dt>Probabilité estimée</dt><dd class="selection-probability">${Math.round(best.probability * 100)} %</dd></div><div class="selection-price"><dt>Cote bookmaker</dt><dd>${decimal(best.odd, 2)}</dd></div></dl><small class="selection-source">${html(source)} · ${coverage} bookmakers · ${html(offer.label)}</small><button type="button" class="button primary match-selection selection-action" data-match="${html(match.id)}" data-market="${html(best.key)}" data-market-label="Ajouter au ticket : ${html(best.label)}">Ajouter au ticket</button></section>`;
 }
 function renderSafePicks(visible = visibleMatches()) {
@@ -1667,7 +1677,7 @@ function renderMatches() {
         const share = /^espn-[0-9]+$/.test(m.id)
           ? `<button type="button" class="button secondary match-share-action" data-share-analysis="${html(m.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Partager l’analyse</button>`
           : '';
-        return `<article id="match-${html(m.id)}" data-id="${html(m.id)}" class="match-card${m.featured ? ' featured' : ''}${m.completed ? ' completed' : ''}${live ? ' live' : ''}${state.goal?.id === m.id && state.goal.until > Date.now() ? ' goal' : ''}"><div class="match-hero">${stadiumMarkup(m)}<div class="match-head"><span class="match-league">${logoTag('league-logo small', leagueLogoUrl(m.league), m.league, null, index === 0)}<b>${html(m.league)}</b><span class="match-date">· ${longDay(m.date)}</span></span><span class="match-head-badges">${tag}</span><button type="button" class="match-header-stats" data-match-stats="${html(m.id)}" aria-haspopup="dialog" aria-controls="detail-dialog" aria-label="Voir les stats de ${html(m.home)} contre ${html(m.away)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16M8 16v-4m5 4V8m5 8V5"/></svg><span class="stats-long">Voir les stats</span><span class="stats-short">Stats</span></button></div><div class="match-teams"><div class="team-group"><button class="team home" ${teamData(m, 'home')}>${teamLogoMarkup(m, 'home', index === 0)}<strong>${html(m.home)}</strong></button>${teamFormMarkup(m.homeStats, m.home)}</div>${`<div class="match-center">${center}</div>`}<div class="team-group"><button class="team away" ${teamData(m, 'away')}>${teamLogoMarkup(m, 'away', index === 0)}<strong>${html(m.away)}</strong></button>${teamFormMarkup(m.awayStats, m.away)}</div></div></div><div class="match-overview">${!m.completed && !m.voided && !live && kickoffAt(m) > Date.now() ? quickSelection(m, best) : ''}${probs}${opportunityMarkup(a, best)}</div>${resultSelections(m, a)}<details class="match-secondary match-other-markets" data-stats="${html(m.id)}-more-picks"${expandedMatchStats.has(m.id + '-more-picks') ? ' open' : ''}><summary>Voir plus de pronostics <span aria-hidden="true">▼</span></summary>${betting}</details><p class="selection-feedback" data-selection-feedback="${html(m.id)}" hidden></p><details id="match-stats-${html(m.id)}" class="match-secondary match-explanation" data-stats="${html(m.id)}-resources"${expandedMatchStats.has(m.id + '-resources') ? ' open' : ''}><summary>Détails du modèle</summary><div class="match-resources" role="region" aria-label="Le match en chiffres"><section class="match-indicators" aria-label="Indicateurs et comparaison des cotes"><div class="match-follow-actions" role="group" aria-label="Suivre les équipes du match">${fav(m.home)}${fav(m.away)}</div>${valueBetMarkup(a)}${opportunityMarkup(a, best)}${stats}${fairOddsMarkup(a, best)}${!m.completed && !live && !m.voided ? matchPreviewMarkup(m) : ''}<p class="stat-note">Flux de cotes PropLine · ${oddsFeedDate}. Une offre conservée peut être plus ancienne.</p><button type="button" class="button secondary" data-match-model-report>Résultats du modèle</button>${share}<p class="stat-note">V : victoire · N : nul · D : défaite</p>${m.completed || live || m.voided || kickoffAt(m) <= Date.now() ? '' : bookmakerComparison(m)}</section></div></details></article>`;
+        return `<article id="match-${html(m.id)}" data-id="${html(m.id)}" class="match-card${m.featured ? ' featured' : ''}${m.completed ? ' completed' : ''}${live ? ' live' : ''}${state.goal?.id === m.id && state.goal.until > Date.now() ? ' goal' : ''}"><div class="match-hero">${stadiumMarkup(m)}<div class="match-head"><span class="match-league">${logoTag('league-logo small', leagueLogoUrl(m.league), m.league, null, index === 0)}<b>${html(m.league)}</b><span class="match-date">· ${longDay(m.date)}</span></span><span class="match-head-badges">${tag}</span><button type="button" class="match-header-stats" data-match-stats="${html(m.id)}" aria-haspopup="dialog" aria-controls="detail-dialog" aria-label="Voir les stats de ${html(m.home)} contre ${html(m.away)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16M8 16v-4m5 4V8m5 8V5"/></svg><span class="stats-long">Voir les stats</span><span class="stats-short">Stats</span></button></div><div class="match-teams"><div class="team-group"><button class="team home" ${teamData(m, 'home')}>${teamLogoMarkup(m, 'home', index === 0)}<strong>${html(m.home)}</strong></button>${teamFormMarkup(m.homeStats, m.home)}</div>${`<div class="match-center">${center}</div>`}<div class="team-group"><button class="team away" ${teamData(m, 'away')}>${teamLogoMarkup(m, 'away', index === 0)}<strong>${html(m.away)}</strong></button>${teamFormMarkup(m.awayStats, m.away)}</div></div></div><div class="match-overview">${!m.completed && !m.voided && !live && kickoffAt(m) > Date.now() ? quickSelection(m, best) : ''}${probs}${opportunityMarkup(a, best)}</div>${resultSelections(m, a)}<details class="match-secondary match-other-markets" data-stats="${html(m.id)}-more-picks"${expandedMatchStats.has(m.id + '-more-picks') ? ' open' : ''}><summary>Voir plus de pronostics <span aria-hidden="true">▼</span></summary>${betting}</details><p class="selection-feedback" data-selection-feedback="${html(m.id)}" hidden></p><details id="match-stats-${html(m.id)}" class="match-secondary match-explanation" data-stats="${html(m.id)}-resources"${expandedMatchStats.has(m.id + '-resources') ? ' open' : ''}><summary>Détails du modèle</summary><div class="match-resources" role="region" aria-label="Le match en chiffres"><section class="match-indicators" aria-label="Indicateurs et comparaison des cotes"><div class="match-follow-actions" role="group" aria-label="Suivre les équipes du match">${fav(m.home)}${fav(m.away)}</div>${valueBetMarkup(a)}${opportunityMarkup(a, best)}${stats}${fairOddsMarkup(a, best)}${!m.completed && !live && !m.voided ? matchPreviewMarkup(m) : ''}<p class="stat-note">Flux de cotes · ${oddsFeedDate}. Une offre conservée peut être plus ancienne.</p><button type="button" class="button secondary" data-match-model-report>Résultats du modèle</button>${share}<p class="stat-note">V : victoire · N : nul · D : défaite</p>${m.completed || live || m.voided || kickoffAt(m) <= Date.now() ? '' : bookmakerComparison(m)}</section></div></details></article>`;
       })
       .join('') || (showTodayEmpty ? '' : matchListEmpty())
   );
@@ -2967,7 +2977,7 @@ const fixtureVersion = (data) => data.fixtureVersion ?? JSON.stringify(data);
 function prepareFixtureAnalyses(data, version) {
   const key = `${state.dateFilter}:${version}`;
   if (!fixtureAnalyses.has(key)) {
-    const matches = matchesWithBookmakers(data.matches.filter(inPeriod)).map((match) => ({
+    const matches = matchesForCalendar(data.matches.filter(inPeriod)).map((match) => ({
       ...match,
       analysisStatus: match.analysisStatus ?? (match.statsSource ? 'ready' : 'unavailable')
     }));
@@ -2991,7 +3001,7 @@ async function refreshFixtures() {
     fixturesStatus = 'ready';
     if (version !== lastFixtureVersion) {
       writeFixtureCache(data);
-      if (!fixturePreview) await showFixturePreview(matchesWithBookmakers(data.matches));
+      if (!fixturePreview) await showFixturePreview(matchesForCalendar(data.matches));
       markFixtureNetwork?.('analyse-debut');
       await prepareFixtureAnalyses(data, version);
       markFixtureNetwork?.('analyse-fin');
@@ -5073,7 +5083,7 @@ readFixtureCache()
   .then(async (cached) => {
     if (!Array.isArray(cached?.matches) || fixtureDataLoaded) return;
     mobileDiagnostics?.mark('cache-lu');
-    await showFixturePreview(matchesWithBookmakers(cached.matches));
+    await showFixturePreview(matchesForCalendar(cached.matches));
     mobileDiagnostics?.mark('cache-analyse-debut');
     await prepareFixtureAnalyses(cached, fixtureVersion(cached));
     mobileDiagnostics?.mark('cache-analyse-fin');

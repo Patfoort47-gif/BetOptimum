@@ -1,6 +1,6 @@
 // BET-276 : HTML public généré au déploiement, sans appel réseau ni serveur permanent.
 import { analyseMatch, parisDate } from '../src/model/model.js';
-import { matchesWithBookmakers } from '../src/model/calendar-model.js';
+import { matchesForCalendar } from '../src/model/calendar-model.js';
 const escape = (s) =>
   String(s ?? '').replace(
     /[&<>"']/g,
@@ -10,8 +10,8 @@ export function prerenderMatches(data, now = Date.now()) {
   if (!Array.isArray(data.matches)) throw new Error('Calendrier public manquant');
   const day = parisDate(now),
     end = parisDate(now + 7 * 864e5);
-  const matches = data.matches
-    .filter((m) => !m.voided && m.date >= day && m.date <= end && matchesWithBookmakers([m]).length)
+  const matches = matchesForCalendar(data.matches)
+    .filter((m) => !m.voided && m.date >= day && m.date <= end)
     .sort(
       (a, b) =>
         String(a.kickoff).localeCompare(String(b.kickoff)) ||

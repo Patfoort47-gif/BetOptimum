@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { prerenderSeo } from './prerender-seo.mjs';
 import { renderPublicPredictionResults } from './prerender-prediction-results.mjs';
-import { matchesWithBookmakers } from '../src/model/calendar-model.js';
+import { matchesForCalendar } from '../src/model/calendar-model.js';
 import { prematchProjection } from '../src/matches/match-insights.js';
 const root = new URL('../', import.meta.url);
 export async function preparePages(out = new URL('../_site/', import.meta.url)) {
@@ -108,7 +108,7 @@ export async function preparePages(out = new URL('../_site/', import.meta.url)) 
       fixtureVersion: createHash('sha256').update(JSON.stringify(fixtures)).digest('hex')
     })
   );
-  const preview = matchesWithBookmakers(fixtures.matches).map(
+  const preview = matchesForCalendar(fixtures.matches).map(
     ({ id, date, kickoff, time, league, home, away, completed, voided, homeScore, awayScore }) => ({
       id,
       date,
