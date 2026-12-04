@@ -73,3 +73,10 @@ test('BET-170 : défi figé avec compteurs par issue ou cote égale au consensus
     false
   );
 });
+
+test('BET-439 : le backtest vérifie l’expiration à la date du pronostic', () => {
+  const historical = match(10, 'score1_0');
+  historical.marketValidUntil.score1_0 = '2026-01-02T00:00:00Z';
+  assert.equal(quoteAvailable(historical, 'score1_0', Date.parse('2026-01-01T23:59:59Z')), true);
+  assert.equal(quoteAvailable(historical, 'score1_0', Date.parse('2026-01-02T00:00:00Z')), false);
+});

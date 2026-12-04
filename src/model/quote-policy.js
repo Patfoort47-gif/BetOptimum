@@ -16,14 +16,14 @@ export function selectionBookmakerCount(match, key) {
   const count = match?.oddsBookmakerCounts?.[key];
   return Number.isSafeInteger(count) && count >= 0 ? count : 0;
 }
-export function quoteAvailable(match, key) {
+export function quoteAvailable(match, key, now = Date.now()) {
   return (
     !/^h1/.test(key) &&
     match?.realOddsMarkets?.includes(key) === true &&
     Number.isFinite(Number(match.odds?.[key])) &&
     Number(match.odds[key]) > 1 &&
     selectionBookmakerCount(match, key) >= MIN_BOOKMAKERS &&
-    extendedPriceAvailable(match, key)
+    extendedPriceAvailable(match, key, now)
   );
 }
 export function dailyQuoteAvailable(pick, match, key) {

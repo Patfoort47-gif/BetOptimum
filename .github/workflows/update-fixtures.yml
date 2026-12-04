@@ -29,6 +29,8 @@ concurrency:
 
 jobs:
   update:
+    outputs:
+      published_sha: ${{ steps.publish.outputs.sha }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -89,6 +91,7 @@ jobs:
           node scripts/enrich-stadium-venues.mjs
           node scripts/check-stadium-coverage.mjs --report
       - name: Publier les nouvelles données
+        id: publish
         if: steps.schedule.outputs.run == 'true'
         run: |
           git config user.name "betmaster-fixtures[bot]"
@@ -96,6 +99,7 @@ jobs:
           git add data/fixtures.json data/offers
           git diff --cached --quiet || git commit -m "chore: actualise les matchs officiels"
           git push
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Configurer la synchronisation des comptes
         if: steps.schedule.outputs.run == 'true'
         env:
@@ -127,3 +131,28 @@ jobs:
           NOTIFICATION_WORKER_SECRET: ${{ secrets.NOTIFICATION_WORKER_SECRET }}
           BRIEFING_AFTER_UPDATE: 'true'
         run: node scripts/run-notifications.mjs
+
+  shadow-model:
+    needs: update
+    if: needs.update.outputs.published_sha != ''
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.update.outputs.published_sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Enregistrer les prévisions avant match
+        run: |
+          python3 scripts/extract-prediction-history.py "$RUNNER_TEMP/model-history.json"
+          node scripts/record-shadow-model.mjs data/fixtures.json "$RUNNER_TEMP/model-history.json" "$RUNNER_TEMP/model-shadow.json" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: model-shadow-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/model-shadow.json
+          retention-days: 90
+          if-no-files-found: error
