@@ -64,6 +64,13 @@ test('publication avec sitemap sans ancres, robots et image sociale', async () =
       assert.ok(page.includes('<link rel="canonical" href="' + base + path + '">'));
       const linkedPath = path === 'lexique-des-paris/' ? path + '#paris-safe' : path;
       if (path) assert.ok(html.includes('href="./' + linkedPath + '"'));
+      if (path === 'bilan-des-pronostics/') {
+        assert.match(page, /le bilan compte \d+ pronostics réglés sur cotes vérifiées/);
+        assert.match(page, /<dt>ROI simulé<\/dt><dd>/);
+        assert.match(page, /<tbody><tr><td>/);
+        assert.match(page, /Un exemple où le modèle s’est trompé/);
+        assert.doesNotMatch(page, /<!-- prediction-results -->/);
+      }
       if (path === 'lexique-des-paris/') assert.match(page, /<h2 id="paris-safe">/);
     }
     assert.match(await readFile(dir + '/robots.txt', 'utf8'), /User-agent: \*\nAllow: \/\n/);

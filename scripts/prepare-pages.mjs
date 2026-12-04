@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { prerenderSeo } from './prerender-seo.mjs';
+import { renderPublicPredictionResults } from './prerender-prediction-results.mjs';
 import { matchesWithBookmakers } from '../src/model/calendar-model.js';
 import { prematchProjection } from '../src/matches/match-insights.js';
 const root = new URL('../', import.meta.url);
@@ -55,6 +56,18 @@ export async function preparePages(out = new URL('../_site/', import.meta.url)) 
     'lexique-des-paris'
   ])
     await cp(new URL(name, root), new URL(name, out), { recursive: true });
+  const publicBilan = new URL('bilan-des-pronostics/index.html', out);
+  const predictionHistory = JSON.parse(
+    await readFile(new URL('data/predictions-history.json', out), 'utf8')
+  );
+  const bilanTemplate = await readFile(publicBilan, 'utf8');
+  await writeFile(
+    publicBilan,
+    bilanTemplate.replace(
+      /<!-- prediction-results -->[\s\S]*?<!-- \/prediction-results -->/,
+      () => renderPublicPredictionResults(predictionHistory)
+    )
+  );
   await mkdir(new URL('vendor/', out), { recursive: true });
   for (const name of ['LICENSES.json', 'SHA256.json'])
     await copyFile(new URL('vendor/' + name, root), new URL('vendor/' + name, out));
