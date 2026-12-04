@@ -1,0 +1,52 @@
+name: Bilan hebdomadaire des modèles
+
+on:
+  schedule:
+    - cron: '15 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: weekly-shadow-report
+  cancel-in-progress: false
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Télécharger les archives récentes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/model-snapshots"
+          cutoff=$(date -u -d '16 days ago' '+%Y-%m-%dT%H:%M:%SZ')
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" |
+            jq -r --arg cutoff "$cutoff" '.artifacts[] | select(.expired == false and .created_at >= $cutoff and (.name | test("^model-shadow-[0-9]+-[0-9]+$"))) | [.name, .workflow_run.id] | @tsv' > "$RUNNER_TEMP/model-artifacts.tsv"
+          while IFS=$'\t' read -r name run_id; do
+            gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name "$name" --dir "$RUNNER_TEMP/model-snapshots/$name"
+          done < "$RUNNER_TEMP/model-artifacts.tsv"
+      - name: Comparer les résultats
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          python3 scripts/extract-prediction-history.py "$RUNNER_TEMP/model-history.json"
+          node scripts/weekly-shadow-report.mjs "$RUNNER_TEMP/model-history.json" "$RUNNER_TEMP/model-weekly-report.json" \
+            "$RUNNER_TEMP"/model-snapshots/*/model-shadow.json | tee "$RUNNER_TEMP/model-weekly-report.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: model-weekly-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/model-weekly-report.json
+            ${{ runner.temp }}/model-weekly-report.md
+          retention-days: 90
+          if-no-files-found: error
