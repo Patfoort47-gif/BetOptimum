@@ -274,7 +274,7 @@ test('les prochaines actualisations suivent 6 h et 18 h à Paris', () => {
     tomorrow: true
   });
 });
-test('le fournisseur de cotes est appelé uniquement par la planification quotidienne', async () => {
+test('les fournisseurs de cotes sont appelés uniquement par le workflow de collecte', async () => {
   const workflow = await readFile(
     new URL('../.github/workflows/update-fixtures.yml', import.meta.url),
     'utf8'
@@ -287,7 +287,7 @@ test('le fournisseur de cotes est appelé uniquement par la planification quotid
   assert.match(workflow, /workflow_dispatch:/);
   assert.match(workflow, /PROPLINE_MARKET_STAGE: '3'/);
   assert.match(workflow, /PROPLINE_API_KEY/);
-  assert.doesNotMatch(workflow, /THE_ODDS_API_KEY/);
+  assert.match(workflow, /THE_ODDS_API_KEY: \$\{\{ secrets\.THE_ODDS_API_KEY \}\}/);
 });
 test('BET-262 : la fenêtre des marchés secondaires couvre les sept prochains jours', () => {
   const now = Date.parse('2026-10-22T12:00:00Z');
