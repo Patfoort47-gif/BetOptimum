@@ -1,0 +1,38 @@
+# Évaluation d’un modèle enrichi (BET-439)
+
+Le script compare la distribution de scores utilisée par PronoSafe et des variantes qui ajoutent l’historique à domicile et à l’extérieur, les confrontations directes, les xG observés et les absences confirmées. Il lit des archives, calcule les scores de probabilité du 1N2 et écrit un rapport JSON. Les pronostics du site continuent d’utiliser les paramètres de production.
+
+## Données
+
+- L’extracteur retient un snapshot produit au moins une heure avant le coup d’envoi et publié dans Git avant le match. Les résultats d’autres rencontres deviennent utilisables après leur publication attestée. Les coupes sont exclues de l’évaluation.
+- L’historique à domicile et à l’extérieur utilise les résultats publiés et la forme déjà présente dans le snapshot. Il faut au moins deux scores par équipe dans la configuration pertinente. Les confrontations demandent au moins deux rencontres avec le même domicile.
+- Le fichier facultatif de signaux est indexé par identifiant de match ESPN. Les deux valeurs sont nécessaires. Pour les xG, la date d’observation se situe après le début du match historique et avant le snapshot évalué. Les équipes doivent avoir chacune au moins trois observations issues d’une même source. Pour les absences, les valeurs sont des nombres de joueurs confirmés absents avant le snapshot, par équipe. Le poids testé par absence est une hypothèse de recherche.
+- Les signaux facultatifs demandent une source et un horodatage réel de disponibilité. Les archives actuelles ne fournissent pas de série suffisamment renseignée pour mesurer l’effet des xG ou des absences.
+
+Format du fichier facultatif, avec des valeurs fictives :
+
+```json
+{
+  "xg": {
+    "espn-100": { "home": 1.4, "away": 0.8, "source": "Fournisseur xG", "availableAt": "2026-11-18T21:15:00Z" }
+  },
+  "absences": {
+    "espn-101": { "home": 2, "away": 1, "source": "Fournisseur des absences", "availableAt": "2026-11-21T09:00:00Z" }
+  }
+}
+```
+
+## Exécution
+
+```sh
+python3 scripts/extract-prediction-history.py /tmp/pronosafe-snapshots.json 0c0f0ea
+node scripts/evaluate-enriched-model.mjs /tmp/pronosafe-snapshots.json
+```
+
+Le script réserve les dernières dates au test. Il choisit le candidat sur le score de Brier de validation, puis rapporte sur la période finale le Brier, la perte logarithmique et l’erreur de calibration pour la référence et le candidat retenu. Les métriques baissent quand la performance s’améliore. Le rapport donne aussi la couverture de chaque signal.
+
+## Résultat sur les archives PronoSafe
+
+Sur les 161 matchs de validation à partir du 6 novembre 2026, le Brier du 1N2 est de 0,59816 pour la référence et de 0,60055 avec l’historique domicile/extérieur. Cet historique est exploitable pour 102 matchs de validation et 95 des 126 matchs du test. La référence est retenue par le critère annoncé. Son Brier sur le test à partir du 23 novembre est de 0,63574.
+
+Aucune confrontation ne remplit le minimum de deux rencontres dans les archives évaluées. Les xG et les absences ne disposent pas de série horodatée dans ces snapshots. Leur effet reste à mesurer sur des données réellement disponibles avant le pronostic.

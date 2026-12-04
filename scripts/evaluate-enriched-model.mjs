@@ -1,0 +1,203 @@
+import { readFile } from 'node:fs/promises';
+import { forecastMatch } from '../src/model/prediction-model.js';
+import { sameTeam } from '../src/matches/team-match.js';
+import { scoreProbabilities } from '../src/model/xg-evaluation.js';
+
+const [archivePath, signalsPath] = process.argv.slice(2);
+if (!archivePath)
+  throw new Error('Usage : node scripts/evaluate-enriched-model.mjs archive.json [signaux.json]');
+const archive = JSON.parse(await readFile(archivePath, 'utf8'));
+const signals = signalsPath ? JSON.parse(await readFile(signalsPath, 'utf8')) : {};
+const rows = archive.rows
+  .filter(
+    (row) =>
+      row.match.homeId &&
+      row.match.awayId &&
+      !row.match.knockout &&
+      !/coupe|cup|copa|pokal|qualifications/i.test(row.match.league) &&
+      Number.isFinite(row.resultSeenAt) &&
+      row.resultSeenAt > row.kickoff &&
+      row.captured < row.kickoff &&
+      [row.homeScore, row.awayScore].every((value) => Number.isInteger(value) && value >= 0)
+  )
+  .sort((a, b) => a.captured - b.captured);
+
+const mean = (values) => values.reduce((sum, value) => sum + value, 0) / values.length;
+const blend = (base, observed, weight) => base * (1 - weight) + observed * weight;
+const bounded = (value) => Math.min(3.5, Math.max(0.3, value));
+const knownBefore = (signal, row) =>
+  typeof signal?.source === 'string' &&
+  signal.source.trim() &&
+  Date.parse(signal.availableAt) < row.captured * 1000;
+const sides = ['home', 'away'];
+
+function historicalSignals(row, past) {
+  const match = row.match;
+  const recent = (side) => {
+    const id = match[side + 'Id'];
+    return past
+      .filter(
+        ({ match: previous }) => previous.league === match.league && previous[side + 'Id'] === id
+      )
+      .slice(0, 6);
+  };
+  const home = recent('home');
+  const away = recent('away');
+  const meetings = past
+    .filter(({ match: previous }) =>
+      sides.every((side) => previous[side + 'Id'] === match[side + 'Id'])
+    )
+    .slice(0, 3);
+  const xg = (history) =>
+    history
+      .map((previous) => {
+        const observed = signals.xg?.[previous.match.id];
+        if (
+          knownBefore(observed, row) &&
+          Date.parse(observed.availableAt) >= previous.kickoff * 1000 &&
+          sides.every((side) => Number.isFinite(observed[side]) && observed[side] >= 0)
+        )
+          return observed;
+        return null;
+      })
+      .filter(Boolean);
+  const scoreHistory = (side, archived) => {
+    const snapshotForm = (match[side + 'Stats']?.recent ?? []).filter((game) => {
+      const kickoff = Date.parse(game.date) / 1000;
+      return (
+        kickoff < row.captured &&
+        kickoff > row.captured - 90 * 86400 &&
+        sameTeam(game[side], match[side]) &&
+        sides.every((team) => Number.isInteger(game[team + 'Score']) && game[team + 'Score'] >= 0)
+      );
+    });
+    return archived.length >= snapshotForm.length ? archived : snapshotForm;
+  };
+  const homeScores = scoreHistory('home', home);
+  const awayScores = scoreHistory('away', away);
+  const homeXg = xg(home);
+  const awayXg = xg(away);
+  const comparableXg = new Set([...homeXg, ...awayXg].map((value) => value.source)).size === 1;
+  const absences = signals.absences?.[match.id];
+  return {
+    venue:
+      homeScores.length >= 2 && awayScores.length >= 2
+        ? sides.map(
+            (side) =>
+              (mean(homeScores.map((game) => game[side + 'Score'])) +
+                mean(awayScores.map((game) => game[side + 'Score']))) /
+              2
+          )
+        : null,
+    meetings:
+      meetings.length >= 2
+        ? sides.map((side) => mean(meetings.map((previous) => previous[side + 'Score'])))
+        : null,
+    xg:
+      comparableXg && homeXg.length >= 3 && awayXg.length >= 3
+        ? sides.map((side) => mean([...homeXg, ...awayXg].map((value) => value[side])))
+        : null,
+    absences:
+      knownBefore(absences, row) &&
+      sides.every((side) => Number.isInteger(absences[side]) && absences[side] >= 0)
+        ? sides.map((side) => absences[side])
+        : null
+  };
+}
+
+const variants = [
+  { name: 'Référence', venue: 0 },
+  { name: 'Historique domicile/extérieur', venue: 0.25 },
+  { name: 'Historique et confrontations', venue: 0.25, meetings: 0.1 },
+  { name: 'Historique et xG', venue: 0.25, xg: 0.25 },
+  { name: 'Historique et absences confirmées', venue: 0.25, absences: 0.03 },
+  {
+    name: 'Historique, confrontations, xG et absences',
+    venue: 0.25,
+    meetings: 0.1,
+    xg: 0.25,
+    absences: 0.03
+  }
+];
+const dates = [...new Set(rows.map(({ match }) => match.date))].sort();
+if (dates.length < 10) throw new Error('Archive insuffisante : au moins dix dates requises');
+const validationStart = dates[Math.floor(dates.length * 0.4)];
+const testStart = dates[Math.floor(dates.length * 0.7)];
+const scored = [];
+for (const row of rows) {
+  if (row.match.date < validationStart) continue;
+  const past = rows
+    .filter((previous) => previous.resultSeenAt < row.captured)
+    .sort((a, b) => b.kickoff - a.kickoff);
+  const features = historicalSignals(row, past);
+  const outcome =
+    row.homeScore > row.awayScore ? 'home' : row.homeScore < row.awayScore ? 'away' : 'draw';
+  const scores = variants.map((variant) => {
+    const [homeGoals, awayGoals] = sides.map((side, index) => {
+      const base = row.match[side + 'Goals'];
+      let goals = base;
+      for (const key of ['venue', 'meetings', 'xg'])
+        if (features[key] && variant[key]) goals = blend(goals, features[key][index], variant[key]);
+      if (features.absences && variant.absences)
+        goals *= 1 - variant.absences * Math.min(features.absences[index], 5);
+      return goals === base ? base : bounded(goals);
+    });
+    const { probs } = forecastMatch({ ...row.match, homeGoals, awayGoals });
+    return { ...scoreProbabilities(probs, outcome), probs };
+  });
+  scored.push({ date: row.match.date, outcome, scores, features });
+}
+const summarize = (sample, variant) => {
+  const bins = Array.from({ length: 10 }, () => 0);
+  for (const row of sample)
+    for (const key of ['home', 'draw', 'away']) {
+      const probability = row.scores[variant].probs[key];
+      bins[Math.min(9, Math.floor(probability * 10))] += probability - Number(row.outcome === key);
+    }
+  return {
+    count: sample.length,
+    brier: mean(sample.map((row) => row.scores[variant].brier)),
+    logLoss: mean(sample.map((row) => row.scores[variant].logLoss)),
+    calibrationError: bins.reduce((sum, value) => sum + Math.abs(value), 0) / (3 * sample.length)
+  };
+};
+const validation = scored.filter((row) => row.date < testStart);
+const test = scored.filter((row) => row.date >= testStart);
+if (!validation.length || !test.length) throw new Error('Découpage chronologique insuffisant');
+const eligible = variants
+  .map((variant, index) => ({
+    index,
+    name: variant.name,
+    ...summarize(validation, index)
+  }))
+  .filter(({ index }) =>
+    ['venue', 'meetings', 'xg', 'absences'].every(
+      (key) => !variants[index][key] || validation.some((row) => row.features[key])
+    )
+  );
+const selected = eligible.slice().sort((a, b) => a.brier - b.brier)[0];
+console.log(
+  JSON.stringify(
+    {
+      validationStart,
+      testStart,
+      validation: eligible,
+      test: {
+        reference: summarize(test, 0),
+        selected: selected.name,
+        result: summarize(test, selected.index)
+      },
+      coverage: Object.fromEntries(
+        ['venue', 'meetings', 'xg', 'absences'].map((key) => [
+          key,
+          {
+            validation: validation.filter((row) => row.features[key]).length,
+            test: test.filter((row) => row.features[key]).length
+          }
+        ])
+      )
+    },
+    null,
+    2
+  )
+);

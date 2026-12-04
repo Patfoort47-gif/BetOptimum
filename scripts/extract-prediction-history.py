@@ -25,7 +25,7 @@ for c in commits:
   kick=stamp(m.get('kickoff',''))
   if kick and captured<kick and not m.get('completed') and not m.get('voided') and all(isinstance(m.get(k),(int,float)) and m[k]>0 for k in ['homeGoals','awayGoals']):
    # Last snapshot at least 1h before kickoff, all inputs still prematch.
-   if kick-captured>=3600 and (m['id'] not in rows or captured>rows[m['id']]['captured']):rows[m['id']]={'match':m,'captured':captured,'kickoff':kick,'commit':c}
+   if captured <= observed < kick and kick-captured>=3600 and (m['id'] not in rows or captured>rows[m['id']]['captured']):rows[m['id']]={'match':m,'captured':captured,'kickoff':kick,'commit':c}
 data=[dict(r,**results[i]) for i,r in rows.items() if i in results];data.sort(key=lambda r:r['kickoff'])
 json.dump({'snapshots':snapshots,'rows':data},open(sys.argv[1],'w'))
 print(json.dumps({'snapshots':snapshots,'matched':len(data),'dates':[data[0]['match']['date'],data[-1]['match']['date']] if data else [],'real1N2':sum(all(k in r['match'].get('realOddsMarkets',[]) for k in ['home','draw','away']) for r in data),'storedPicks':dict(collections.Counter((r['match'].get('suggestedPick') or {}).get('key') for r in data))}))
