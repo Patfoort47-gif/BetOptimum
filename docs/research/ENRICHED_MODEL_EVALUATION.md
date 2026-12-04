@@ -81,3 +81,9 @@ node scripts/score-shadow-model.mjs /tmp/model-history.json /tmp/lot1/model-shad
 ```
 
 Le rapport retient, par match et par sélection, la dernière prévision disponible au moins une heure avant le coup d’envoi et indique le Brier de chaque modèle, les remboursements et le nombre de matchs effectivement ajustés. Pour les matchs avec prolongation, le score réglementaire est indispensable.
+
+## Bilan hebdomadaire automatique (BET-440)
+
+Le workflow **Bilan hebdomadaire des modèles** s’exécute le lundi à 07 h 15 UTC. Un lancement manuel produit le même bilan pour les sept dernières journées révolues en heure de Paris. Il télécharge les archives de prévisions récentes, les rapproche des résultats officiels archivés et publie le résumé dans GitHub Actions, avec les fichiers Markdown et JSON en artefact.
+
+Le résumé affiche le 1N2, le plus de 2,5 buts et le BTTS, puis le détail des sélections évaluées. Le 1N2 exige les trois cotes admissibles dans un même snapshot. L’erreur de calibration utilise dix tranches de probabilités. Le rapport indique le nombre de sélections réglées, remboursées et réellement ajustées. Avec un échantillon vide, les métriques restent indisponibles. Le bilan ne modifie aucun pronostic du site.
