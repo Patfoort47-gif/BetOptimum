@@ -51,3 +51,18 @@ Les variantes testées mélangent l’estimation ajustée à 50 % avec la réfé
 | Erreur de calibration 1N2 | 0,03954 | 0,06585 |
 
 Les résultats sont mixtes. Les chiffres couvrent aussi les matchs sans estimation ajustée, pour lesquels les variantes utilisent la référence. Le calcul du site reste inchangé pendant la recherche.
+
+## Évaluation par sélection cotée
+
+Le rapport JSON `quotedMarkets` détaille les sélections proposées dans les snapshots de validation et de test. Il affiche la cote moyenne, le nombre de cotes admissibles, de résultats évalués et de remboursements, ainsi que le Brier du candidat et de la référence. L’admissibilité est vérifiée à la date du pronostic, avec le seuil usuel de dix bookmakers et l’expiration applicable aux marchés étendus. Les sélections remboursées si nul sont évaluées en probabilité conditionnelle, en excluant les nuls. Les marchés de mi-temps demandent un modèle et des scores à la pause. Pour les choix manuels, les probabilités calculées ici servent à la recherche.
+
+Le choix du candidat conserve le critère annoncé sur le 1N2, le plus de 2,5 buts et le BTTS. Cette règle évite qu’une famille comportant de nombreuses sélections corrélées, comme le score exact, domine le classement.
+
+Les 126 matchs de test contiennent 160 sélections avec des prix réels enregistrés sur au moins un snapshot. Parmi elles, 53 ont au moins une cote admissible et un résultat évalué, dont 25 scores exacts et 18 totaux. Aucune des 39 sélections de handicap européen ni des 10 sélections de marge de victoire ne disposait d’une cote admissible dans ce test. Ces sélections restent visibles dans le rapport avec un motif d’exclusion et sans score de Brier.
+
+| Sélection | Résultats évalués | Brier référence | Brier candidat |
+| --- | ---: | ---: | ---: |
+| Double chance 1N | 108 | 0,21251 | 0,20914 |
+| Domicile remboursé si nul | 87 | 0,23293 | 0,22720 |
+| Score exact 1–0 | 99 | 0,07816 | 0,07794 |
+| Plus de 4,5 buts | 99 | 0,14802 | 0,14803 |

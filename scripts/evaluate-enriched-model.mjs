@@ -2,6 +2,8 @@ import { readFile } from 'node:fs/promises';
 import { opponentAdjustedGoals } from '../src/model/opponent-strength.js';
 import { forecastMatch } from '../src/model/prediction-model.js';
 import { sameTeam } from '../src/matches/team-match.js';
+import { marketSpec, scoreOutcome } from '../src/model/markets.js';
+import { quoteAvailable } from '../src/model/quote-policy.js';
 import { scoreProbabilities } from '../src/model/xg-evaluation.js';
 
 const [archivePath, signalsPath] = process.argv.slice(2);
@@ -137,6 +139,24 @@ for (const row of rows) {
   const features = historicalSignals(row, past);
   const outcome =
     row.homeScore > row.awayScore ? 'home' : row.homeScore < row.awayScore ? 'away' : 'draw';
+  const quotedKeys = [...new Set(row.match.realOddsMarkets ?? [])];
+  const quotes = quotedKeys.flatMap((key) => {
+    const spec = marketSpec(key);
+    if (!spec) return [];
+    const exclusion = spec.period
+      ? 'score de mi-temps requis'
+      : !quoteAvailable(row.match, key, row.captured * 1000)
+        ? 'cote non admissible au moment du pronostic'
+        : null;
+    return [
+      {
+        key,
+        odd: row.match.odds[key],
+        exclusion,
+        outcome: exclusion ? null : scoreOutcome(key, row.homeScore, row.awayScore, spec)
+      }
+    ];
+  });
   const scores = variants.map((variant) => {
     const [homeGoals, awayGoals] = sides.map((side, index) => {
       const base = row.match[side + 'Goals'];
@@ -147,7 +167,10 @@ for (const row of rows) {
         goals *= 1 - variant.absences * Math.min(features.absences[index], 5);
       return goals === base ? base : bounded(goals);
     });
-    const { probs } = forecastMatch({ ...row.match, homeGoals, awayGoals });
+    const { probs } = forecastMatch(
+      { ...row.match, homeGoals, awayGoals },
+      { includeExtended: true }
+    );
     return { ...scoreProbabilities(probs, outcome), probs };
   });
   scored.push({
@@ -156,6 +179,7 @@ for (const row of rows) {
     over: Number(row.homeScore + row.awayScore >= 3),
     btts: Number(row.homeScore > 0 && row.awayScore > 0),
     scores,
+    quotes,
     features
   });
 }
@@ -191,6 +215,58 @@ const eligible = variants
   );
 const composite = (item) => (item.brier / 3 + item.brierOver25 + item.brierBtts) / 3;
 const selected = eligible.slice().sort((a, b) => composite(a) - composite(b))[0];
+function marketBreakdown(sample, candidate) {
+  const groups = new Map();
+  for (const row of sample)
+    for (const quote of row.quotes) {
+      const spec = marketSpec(quote.key);
+      const group = groups.get(quote.key) ?? {
+        count: 0,
+        voided: 0,
+        scored: 0,
+        odds: 0,
+        scores: [0, 0],
+        excluded: {}
+      };
+      groups.set(quote.key, group);
+      if (quote.exclusion) {
+        group.excluded[quote.exclusion] = (group.excluded[quote.exclusion] ?? 0) + 1;
+        continue;
+      }
+      group.count++;
+      group.odds += quote.odd;
+      if (quote.outcome === 'void') {
+        group.voided++;
+        continue;
+      }
+      const probabilities = [0, candidate].map((index) => {
+        const { probs } = row.scores[index];
+        return spec.dnb ? probs[quote.key] / (1 - probs.draw) : probs[quote.key];
+      });
+      if (!probabilities.every(Number.isFinite)) continue;
+      group.scored++;
+      for (const [index, probability] of probabilities.entries())
+        group.scores[index] += (probability - Number(quote.outcome === 'won')) ** 2;
+    }
+  return [...groups.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, group]) => {
+      const spec = marketSpec(key);
+      return {
+        key,
+        label: spec.label,
+        family: spec.family,
+        manual: Boolean(spec.manual),
+        quotes: group.count,
+        settled: group.scored,
+        refunded: group.voided,
+        averageOdds: group.count ? group.odds / group.count : null,
+        excluded: group.excluded,
+        referenceBrier: group.scored ? group.scores[0] / group.scored : null,
+        candidateBrier: group.scored ? group.scores[1] / group.scored : null
+      };
+    });
+}
 console.log(
   JSON.stringify(
     {
@@ -201,6 +277,10 @@ console.log(
         reference: summarize(test, 0),
         selected: selected.name,
         result: summarize(test, selected.index)
+      },
+      quotedMarkets: {
+        validation: marketBreakdown(validation, selected.index),
+        test: marketBreakdown(test, selected.index)
       },
       coverage: Object.fromEntries(
         ['opponent', 'venue', 'meetings', 'xg', 'absences'].map((key) => [
