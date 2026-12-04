@@ -15,7 +15,7 @@ for c in commits:
  snapshots+=1
  observed=int(subprocess.check_output(['git','show','-s','--format=%ct',c],text=True).strip())
  for m in d.get('matches',[])+d.get('settlements',[]):
-  if m.get('completed') and all(isinstance(m.get(k),(int,float)) for k in ['homeScore','awayScore']):
+  if m.get('completed') and not m.get('voided') and all(isinstance(m.get(k),(int,float)) for k in ['homeScore','awayScore']):
    result={'homeScore':m['homeScore'],'awayScore':m['awayScore']}
    old=results.get(m['id'],{})
    result['resultSeenAt']=old.get('resultSeenAt',observed) if all(old.get(k)==v for k,v in result.items()) else observed

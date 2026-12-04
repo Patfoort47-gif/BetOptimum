@@ -66,3 +66,18 @@ Les 126 matchs de test contiennent 160 sélections avec des prix réels enregist
 | Domicile remboursé si nul | 87 | 0,23293 | 0,22720 |
 | Score exact 1–0 | 99 | 0,07816 | 0,07794 |
 | Plus de 4,5 buts | 99 | 0,14802 | 0,14803 |
+
+## Enregistrement parallèle en production
+
+Après chaque actualisation réussie du calendrier, le workflow enregistre les cotes admissibles et les prévisions des deux modèles pour les matchs dont le coup d’envoi est encore à venir. L’artefact Actions `model-shadow-<run>-<attempt>` contient l’heure de capture, l’identifiant du match, l’heure prévue du coup d’envoi et les probabilités par sélection. Le candidat reprend la prévision de référence lorsque l’historique ne permet pas l’ajustement. Le champ `adjusted` identifie les matchs effectivement ajustés.
+
+Les artefacts sont demandés avec une rétention de 90 jours, dans la limite de la politique du dépôt. L’enregistrement utilise le calendrier produit et les archives Git. Il ne fait aucun appel supplémentaire aux fournisseurs de cotes et ne publie aucune nouvelle page du site.
+
+Pour comparer les lots déjà réglés, télécharger les fichiers `model-shadow.json` depuis les exécutions Actions et les donner au script avec une extraction récente des résultats :
+
+```sh
+python3 scripts/extract-prediction-history.py /tmp/model-history.json
+node scripts/score-shadow-model.mjs /tmp/model-history.json /tmp/lot1/model-shadow.json /tmp/lot2/model-shadow.json
+```
+
+Le rapport retient, par match et par sélection, la dernière prévision disponible au moins une heure avant le coup d’envoi et indique le Brier de chaque modèle, les remboursements et le nombre de matchs effectivement ajustés. Pour les matchs avec prolongation, le score réglementaire est indispensable.
