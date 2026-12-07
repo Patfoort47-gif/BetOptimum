@@ -365,16 +365,19 @@ const oddsFailures = [...propLineResult.failures, ...oddsApiResult.failures];
 const pricedMatches = propLineResult.offersByMatch.size + oddsApiResult.offersByMatch.size;
 providerFailures.push(...oddsFailures);
 const forecastCapturedAt = new Date().toISOString();
+const usableForm = (stats) =>
+  stats?.sample >= 2 &&
+  [stats.avgScored, stats.avgConceded].every((mean) => Number.isFinite(mean) && mean >= 0);
 const enriched = unique.map((match) => {
   const observed = (side) => {
     const primary = teamForm(match[side], history);
-    return primary.sample >= 2
+    return usableForm(primary)
       ? { ...primary, source: 'football-data.org' }
       : (espnForms.forms.get(teamHistoryKey(match.league, match[side + 'Id'])) ?? primary);
   };
   const homeStats = observed('home'),
     awayStats = observed('away');
-  if (homeStats.sample >= 2 && awayStats.sample >= 2) {
+  if (usableForm(homeStats) && usableForm(awayStats)) {
     match.homeGoals = Number(
       clamp(((homeStats.avgScored + awayStats.avgConceded) / 2) * 1.08).toFixed(2)
     );

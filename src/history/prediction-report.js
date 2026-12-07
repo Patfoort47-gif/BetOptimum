@@ -1,8 +1,8 @@
 import { predictionOddsSource } from './prediction-provenance.js';
 export const PUBLIC_RESULTS_START = '2026-11-01';
 export const publicPredictionHistory = (history) =>
-  (history ?? []).filter(
-    (item) => typeof item.date === 'string' && item.date >= PUBLIC_RESULTS_START
+  (Array.isArray(history) ? history : []).filter(
+    (item) => typeof item?.date === 'string' && item.date >= PUBLIC_RESULTS_START
   );
 const dateInParis = (time) =>
   new Intl.DateTimeFormat('en-CA', {
@@ -19,10 +19,17 @@ export function predictionReport(history, filters = {}, now = Date.now()) {
   const days = Number(filters.period),
     today = dateInParis(now),
     dayStart = new Date(today + 'T12:00:00Z');
-  if (Number.isFinite(days) && days > 0) dayStart.setUTCDate(dayStart.getUTCDate() - days + 1);
+  const hasPeriod = Number.isSafeInteger(days) && days > 0;
+  if (hasPeriod) {
+    const publicDays = Math.max(
+      1,
+      Math.round((dayStart - new Date(PUBLIC_RESULTS_START + 'T12:00:00Z')) / 86400000) + 1
+    );
+    dayStart.setUTCDate(dayStart.getUTCDate() - Math.min(days, publicDays) + 1);
+  }
   if (filters.period === 'yesterday') dayStart.setUTCDate(dayStart.getUTCDate() - 1);
   const first =
-      days > 0 || filters.period === 'yesterday'
+      hasPeriod || filters.period === 'yesterday'
         ? [PUBLIC_RESULTS_START, dayStart.toISOString().slice(0, 10)].sort().at(-1)
         : PUBLIC_RESULTS_START,
     last = filters.period === 'yesterday' ? first : today;

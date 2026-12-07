@@ -79,9 +79,10 @@ export function forecastMatch(
       base[key] += p;
       total += p;
     }
+  if (!Number.isFinite(total) || total <= 0) throw new Error('Masse de probabilité invalide');
   for (const k of OUTCOMES) base[k] /= total;
   const reference = marketReference(match),
-    weight = reference ? marketWeight : 0,
+    weight = reference && OUTCOMES.every((key) => base[key] > 0) ? marketWeight : 0,
     probs = Object.fromEntries(
       marketKeys(match.odds)
         .filter((key) => !marketSpec(key)?.period && (includeExtended || !isExtendedMarket(key)))

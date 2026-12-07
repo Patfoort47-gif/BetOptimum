@@ -17,7 +17,7 @@ import {
 import { shareVisualCard } from './src/sharing/visual-card.js';
 import { closingMarkup } from './src/history/closing-odds.js';
 import { matchPreviewMarkup } from './src/matches/match-preview.js';
-import { decimal } from './src/core/number-format.js';
+import { decimal, outcomePercentages, probabilityPercent } from './src/core/number-format.js';
 import { escapeHtml as html } from './src/core/html.js';
 import { installImageFallbacks } from './src/core/image-fallback.js';
 import { renderCalibration } from './src/history/prediction-calibration.js';
@@ -57,7 +57,7 @@ import {
   selectionBookmakerCount
 } from './src/model/quote-policy.js';
 import { stadiumMarkup, bindStadiumImages } from './src/matches/stadiums.js';
-import { LEGACY_MARKETS, selectionCondition } from './src/model/markets.js';
+import { LEGACY_MARKETS, marketKeys, marketSpec, selectionCondition } from './src/model/markets.js';
 import { marketCard } from './src/matches/market-card.js?v=bet409';
 import { initPersonalDashboard } from './src/history/personal-dashboard.js?v=bet409';
 import { historyReport, historyCard } from './src/history/bet-history.js?v=bet409';
@@ -1190,7 +1190,9 @@ function bookmakerComparison(match) {
       ? '<p class="bookmaker-unavailable" role="status">Offres détaillées indisponibles.</p><button type="button" class="button secondary" data-retry-bookmakers>Réessayer</button>'
       : '<p class="bookmaker-loading" role="status">Chargement des offres…</p>',
     markets = offers?.length
-      ? analyseMatch(match).markets.filter((market) => quoteAvailable(match, market.key))
+      ? marketKeys(match.odds)
+          .filter((key) => quoteAvailable({ ...match, bookmakerOffers: offers }, key))
+          .map((key) => ({ key, label: marketSpec(key, match).label }))
       : [];
   if (!markets.length)
     return `<details class="bookmaker-comparison" data-bookmakers="${html(match.id)}" open><summary>Comparaison des bookmakers · ${count}</summary>${offers ? '<p class="bookmaker-unavailable">Aucune offre détaillée admissible pour ce match.</p>' : status}</details>`;
@@ -1198,7 +1200,7 @@ function bookmakerComparison(match) {
     Number(offer[key]) > 1
       ? `${decimal(Number(offer[key]), 2)}${offer[`${key}Cached`] ? ' · cache' : ''}`
       : '-';
-  return `<details class="bookmaker-comparison" data-bookmakers="${html(match.id)}" open><summary>Comparaison des bookmakers · ${offers.length}</summary><div class="bookmaker-table" tabindex="0" role="region" aria-label="Comparaison des cotes par marché et ligne"><table><thead><tr><th>Bookmaker</th>${markets.map((m) => `<th>${html(m.label)}</th>`).join('')}</tr></thead><tbody>${offers.map((offer) => `<tr><td>${html(offer.name)}</td>${markets.map((m) => `<td>${price(offer, m.key)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><small>PropLine : moyenne par sélection et par ligne disponible. Exchanges et marchés prédictifs exclus. « - » indique une cote absente de la collecte. « cache » signale une offre conservée, potentiellement ancienne.</small></details>`;
+  return `<details class="bookmaker-comparison" data-bookmakers="${html(match.id)}" open><summary>Comparaison des bookmakers · ${offers.length}</summary><div class="bookmaker-table" tabindex="0" role="region" aria-label="Comparaison des cotes par marché et ligne"><table><thead><tr><th>Bookmaker</th>${markets.map((m) => `<th>${html(m.label)}</th>`).join('')}</tr></thead><tbody>${offers.map((offer) => `<tr><td>${html(offer.name)}</td>${markets.map((m) => `<td>${price(offer, m.key)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><small>Cotes collectées par sélection et par ligne disponible. Exchanges et marchés prédictifs exclus. « - » indique une cote absente de la collecte. « cache » signale une offre conservée, potentiellement ancienne.</small></details>`;
 }
 let bookmakerSchema = null,
   bookmakerFixtureVersion = null;
@@ -1221,7 +1223,8 @@ async function loadBookmakerOffers(match) {
     const daily = await loadJson(`data/offers/${match.date}.json`);
     offers = daily?.matches?.[match.id] ?? [];
   }
-  if (!Array.isArray(offers)) throw new Error('Offres indisponibles');
+  if (!Array.isArray(offers) || offers.some((offer) => !offer || typeof offer !== 'object'))
+    throw new Error('Offres indisponibles');
   if (bookmakerFixtureVersion === version) bookmakerCache.set(key, offers);
   return offers;
 }
@@ -1632,7 +1635,8 @@ function renderMatches() {
               : recommendedMarket(m),
           live = isLive(m) ? state.live[m.id] : null,
           isSpot = m.id === spotlight,
-          pct = (x) => Math.round(x * 100),
+          outcomes = outcomePercentages(a.probs),
+          archivedPercent = probabilityPercent(best?.probability),
           stats = matchStats(m),
           pastStatus =
             m.completed && best ? selectionResult({ ...best, matchId: m.id }, [m]).status : null,
@@ -1651,15 +1655,15 @@ function renderMatches() {
               : `<div class="kickoff"><small>${dayLabel}</small><strong>${html(m.time)}</strong>${state.liveErrors[m.id] ? '<small class="live-error">Direct ESPN momentanément indisponible</small>' : ''}</div>`,
           probs = m.completed
             ? ''
-            : a.available === false
+            : !outcomes
               ? '<p class="analysis-note" role="status">Probabilités indisponibles : données du modèle insuffisantes.</p>'
-              : `<div class="prob-bar match-outcome" role="img" aria-label="Probabilités du modèle : 1 ${pct(a.probs.home)} %, nul ${pct(a.probs.draw)} %, 2 ${pct(a.probs.away)} %"><h3>${isSpot && !best ? 'Le choc du jour : les probabilités du modèle' : 'Issue du match'}</h3><div class="prob-track"><i class="p-home" style="--w:${pct(a.probs.home)}%"></i><i class="p-draw" style="--w:${pct(a.probs.draw)}%"></i><i class="p-away" style="--w:${pct(a.probs.away)}%"></i></div><div class="prob-legend"><span>${html(m.home)}<b>${pct(a.probs.home)} %</b></span><span>Nul<b>${pct(a.probs.draw)} %</b></span><span>${html(m.away)}<b>${pct(a.probs.away)} %</b></span></div></div>`,
+              : `<div class="prob-bar match-outcome" role="img" aria-label="Probabilités du modèle : 1 ${outcomes.home} %, nul ${outcomes.draw} %, 2 ${outcomes.away} %"><h3>${isSpot && !best ? 'Le choc du jour : les probabilités du modèle' : 'Issue du match'}</h3><div class="prob-track"><i class="p-home" style="--w:${outcomes.home}%"></i><i class="p-draw" style="--w:${outcomes.draw}%"></i><i class="p-away" style="--w:${outcomes.away}%"></i></div><div class="prob-legend"><span>${html(m.home)}<b>${outcomes.home} %</b></span><span>Nul<b>${outcomes.draw} %</b></span><span>${html(m.away)}<b>${outcomes.away} %</b></span></div></div>`,
           betting = m.voided
             ? '<div class="live-note"><span>Match annulé</span><strong>Paris remboursés</strong></div>'
             : m.completed && !best
               ? '<p class="live-note">Aucun pronostic archivé pour ce match.</p>'
               : m.completed
-                ? `<div class="past-prediction ${pastStatus}"><div><span>PRONOSTIC PROPOSÉ</span><strong>${html(best.label)}</strong><small>Cote ${decimal(best.odd, 2)} · ${pct(best.probability)} % estimés</small></div><b>${pastStatus === 'won' ? `${ICONS.check}GAGNANT` : `${ICONS.cross}PERDANT`}</b></div>`
+                ? `<div class="past-prediction ${pastStatus}"><div><span>PRONOSTIC PROPOSÉ</span><strong>${html(best.label)}</strong><small>Cote ${decimal(best.odd, 2)} · ${archivedPercent == null ? 'Probabilité indisponible' : `${archivedPercent} % estimés`}</small></div><b>${pastStatus === 'won' ? `${ICONS.check}GAGNANT` : `${ICONS.cross}PERDANT`}</b></div>`
                 : live || kickoffAt(m) <= Date.now()
                   ? `<div class="live-note"><span>Match commencé : paris fermés</span><strong>${best ? `Prono d'avant-match : ${html(best.label)} · ${decimal(best.odd, 2)}` : 'Aucun pronostic archivé'}</strong></div>`
                   : `<div class="market-grid-wrap">${renderMarketFamilies(m, a.markets)}</div>`,
@@ -2066,7 +2070,7 @@ function updateFreshness() {
 function showConfidence(match) {
   const dialog = $('#confidence-dialog'),
     metrics = confidenceMetrics(),
-    pct = (value) => (value == null ? null : Math.round(value * 100));
+    pct = probabilityPercent;
   if (match) {
     const best =
         match.completed || isLive(match) || kickoffAt(match) <= Date.now()

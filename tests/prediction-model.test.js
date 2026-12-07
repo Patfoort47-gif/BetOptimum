@@ -154,3 +154,15 @@ test('BET-341 : les paramètres génériques et données invalides ne produisent
   assert.equal(analyseMatch({ ...fixture, homeGoals: null }).available, false);
   assert.equal(analyseMatch({ ...fixture, analysisStatus: 'ready' }).available, true);
 });
+
+test('les cotes absentes laissent calculer le 1N2 sans générer de conseil', () => {
+  for (const odds of [undefined, null, {}, { home: 2 }]) {
+    const match = { ...fixture, odds };
+    const { available, probs, markets } = analyseMatch(match);
+    assert.equal(available, true);
+    assert.ok(Math.abs(probs.home + probs.draw + probs.away - 1) < 1e-12);
+    assert.ok(markets.every(({ value }) => value === null));
+    assert.equal(recommendedMarket(match), null);
+  }
+  assert.equal(analyseMatch({ ...fixture, homeGoals: NaN }).available, false);
+});

@@ -35,7 +35,7 @@ function computeAnalysis(match) {
       return [key, label, family, dnb];
     })
     .map(([key, label, family, dnb]) => {
-      const odd = Number(match.odds[key]),
+      const odd = Number(match.odds?.[key]),
         real = match.realOddsMarkets?.includes(key) === true;
       const refundProbability = dnb ? probs.draw : 0;
       const marketProbability = fairMarket(match, key);

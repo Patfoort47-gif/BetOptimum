@@ -145,3 +145,20 @@ test('le seuil de 10 % est inclus et les probabilités invalides gardent la mise
     [5, 5, 15, 15, 10, 10]
   );
 });
+
+test('une entrée absente ne bloque pas le ROI et la mise de repli reste à 10 euros', () => {
+  const rows = [
+    null,
+    { ...base, status: 'won', probability: 0.6 },
+    { ...base, status: 'lost', probability: 0.5 },
+    { ...base, status: 'lost' }
+  ];
+  const report = predictionReport(rows, { period: Number.MAX_SAFE_INTEGER }, now);
+  assert.deepEqual(
+    report.items.map(({ stake }) => stake),
+    [15, 5, 10]
+  );
+  assert.equal(report.returned, 30);
+  assert.equal(report.roi, 0);
+  assert.equal(predictionReport([null], {}, now).roi, null);
+});

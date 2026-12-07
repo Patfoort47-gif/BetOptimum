@@ -112,7 +112,7 @@ export function marketSpec(key, match = {}) {
 export function marketKeys(odds = {}) {
   return [
     ...LEGACY_MARKETS,
-    ...Object.keys(odds).filter((key) => !LEGACY_MARKETS.includes(key) && marketSpec(key))
+    ...Object.keys(odds ?? {}).filter((key) => !LEGACY_MARKETS.includes(key) && marketSpec(key))
   ];
 }
 export function scoreOutcome(key, home, away, spec = marketSpec(key)) {
