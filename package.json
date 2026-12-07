@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "start": "python3 -m http.server 4173",
+    "start": "node scripts/prepare-pages.mjs && python3 -m http.server 4173 --directory _site",
     "format": "prettier --write \"**/*.{js,mjs,cjs,ts,css}\"",
     "format:check": "prettier --check \"**/*.{js,mjs,cjs,ts,css}\""
   },

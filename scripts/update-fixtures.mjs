@@ -1,3 +1,5 @@
+import { collectSeoStandings } from './seo/standings.mjs';
+import { updateForecasts } from './seo/snapshots.mjs';
 import { oddsHealth } from '../src/core/odds-health.js';
 import { trackClosingOdds } from '../src/history/closing-odds.js';
 import { buildMatchPreview } from '../src/matches/match-preview.js';
@@ -460,7 +462,9 @@ const health = oddsHealth(enriched, {
   refreshedAt: oddsRefreshedAt
 });
 console.info('Santé des cotes :', JSON.stringify(health));
+const standings = await collectSeoStandings(previousData.standings);
 await publishFixtures({
+  standings,
   oddsHealth: health,
   generatedAt: refreshedAt,
   oddsRefreshedAt,
@@ -499,6 +503,7 @@ await publishFixtures({
   settlements,
   matches: enriched
 });
+await updateForecasts({ matches: enriched, settlements }, new Date().toISOString());
 console.log(
   `${enriched.length} rencontres, ${settlements.length} résultats récents, ${history.length} historiques, ${pricedMatches} rencontres cotées.`
 );

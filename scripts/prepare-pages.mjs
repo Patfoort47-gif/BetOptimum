@@ -3,6 +3,9 @@ import { mkdir, copyFile, cp, rm, readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { seoPages } from './seo/pages.mjs';
+import { writePages } from './seo/render.mjs';
+import { readForecasts } from './seo/snapshots.mjs';
 import { prerenderSeo } from './prerender-seo.mjs';
 import { renderPublicPredictionResults } from './prerender-prediction-results.mjs';
 import { matchesForCalendar } from '../src/model/calendar-model.js';
@@ -42,7 +45,6 @@ export async function preparePages(out = new URL('../_site/', import.meta.url)) 
     'manifest.webmanifest',
     'robots.txt',
     'ads.txt',
-    'sitemap.xml',
     'google9d3b820d95b3f0f8.html'
   ])
     await copyFile(new URL(name, root), new URL(name, out));
@@ -158,6 +160,7 @@ export async function preparePages(out = new URL('../_site/', import.meta.url)) 
 </html>
 `
   );
+  await writePages(out, seoPages(fixtures, await readForecasts(), predictionHistory));
   const index = prerenderSeo(indexSource, fixtures);
   await writeFile(
     new URL('index.html', out),

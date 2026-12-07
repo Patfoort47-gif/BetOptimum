@@ -1,3 +1,4 @@
+import { emitMeasurementEvent } from './src/core/measurement-events.js';
 import { readMagicDestination, takeNotificationReturn } from './src/account/auth-return.js';
 import { syncStudy } from './src/core/sync-study.js';
 import { vizCurve } from './src/core/design-viz.js';
@@ -1378,7 +1379,7 @@ function visibleMatches() {
 let fixturesStatus = 'loading',
   fixtureDataLoaded = false;
 function matchListEmpty() {
-  if (!fixtureDataLoaded && !fixturePreview && fixturesStatus === 'loading')
+  if (!fixtureDataLoaded && fixturesStatus !== 'error')
     return '<div class="match-loading" role="status"><p>Chargement des matchs…</p><div class="match-skeleton" aria-hidden="true"></div><div class="match-skeleton" aria-hidden="true"></div></div>';
   if (!fixtureDataLoaded && fixturesStatus === 'error')
     return '<div class="empty match-list-error" role="status"><p>Le calendrier est indisponible. Vérifiez votre connexion puis réessayez.</p><button class="button secondary" data-retry-matches>Réessayer</button></div>';
@@ -1543,10 +1544,7 @@ function renderMatches() {
   renderFixtureNotice();
   const today = isoDate(0),
     showTodayEmpty =
-      (fixtureDataLoaded || fixturePreview) &&
-      state.dateFilter === today &&
-      !matches.length &&
-      !hasMatchFilters(),
+      fixtureDataLoaded && state.dateFilter === today && !matches.length && !hasMatchFilters(),
     notice = $('#today-empty'),
     nextButton = $('#next-match-day');
   const heroTitle = $('#calendar-hero-title');
@@ -2655,7 +2653,11 @@ async function openJoin(mode = 'login') {
       getLeagues: () => Object.keys(LEAGUES),
       toast,
       onDone: async (event) => {
-        if (event === 'signup') syncTrial?.created();
+        if (event === 'signup') {
+          emitMeasurementEvent('sign_up');
+          syncTrial?.created();
+        }
+        if (event === 'login') emitMeasurementEvent('login');
         if (accountAuthenticated) {
           try {
             await accountApi.refreshServer();
@@ -4239,7 +4241,10 @@ $('#filters').addEventListener('click', (e) => {
     state.favoriteLeagues = state.favoriteLeagues.includes(name)
       ? state.favoriteLeagues.filter((item) => item !== name)
       : [...state.favoriteLeagues, name];
-    if (state.favoriteLeagues.includes(name)) mobileDiagnostics?.mark('ajout-favori');
+    if (state.favoriteLeagues.includes(name)) {
+      mobileDiagnostics?.mark('ajout-favori');
+      emitMeasurementEvent('add_to_favorites');
+    }
     persist();
     renderFilters();
     renderMatches();
@@ -4317,7 +4322,10 @@ $('#match-list').addEventListener('click', (e) => {
     state.favoriteTeams = state.favoriteTeams.includes(name)
       ? state.favoriteTeams.filter((item) => item !== name)
       : [...state.favoriteTeams, name];
-    if (state.favoriteTeams.includes(name)) mobileDiagnostics?.mark('ajout-favori');
+    if (state.favoriteTeams.includes(name)) {
+      mobileDiagnostics?.mark('ajout-favori');
+      emitMeasurementEvent('add_to_favorites');
+    }
     persist();
     renderFilters();
     renderMatches();
@@ -4703,6 +4711,7 @@ $('#place-bet').addEventListener('click', async () => {
       $('#bet-feedback').textContent = 'Pari invité enregistré. Retrouvez-le dans Mes paris.';
       setBuilderDrawer(false);
       render();
+      emitMeasurementEvent('create_virtual_ticket');
       toast('Pari virtuel enregistré en mode invité.');
     } catch (error) {
       toast(error.message);
@@ -4805,6 +4814,7 @@ $('#place-bet').addEventListener('click', async () => {
   }
   if (result.busy) return;
   if (result.complete) {
+    emitMeasurementEvent('create_virtual_ticket');
     lastSharedTicket = {
       items: state.ticket.map((item) => ({ ...item })),
       stake,
@@ -5268,6 +5278,7 @@ function ensureAccount() {
             }
           }
           if (event === 'EMAIL_CONFIRMED') {
+            emitMeasurementEvent('sign_up');
             syncTrial?.created();
             toast('Adresse confirmée. Bienvenue au Club !');
             if (!syncReturnActive) setActiveTab('community', true);

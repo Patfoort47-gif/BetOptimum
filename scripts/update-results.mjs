@@ -1,3 +1,4 @@
+import { updateForecasts } from './seo/snapshots.mjs';
 import { predictionProvenance } from '../src/history/prediction-provenance.js';
 import { enrichHalfTimeResults, RESULT_SLUGS } from './h1-results.mjs';
 import { selectionSnapshot } from '../src/model/selection-snapshot.js';
@@ -115,6 +116,7 @@ for (const match of data.matches ?? []) match.suggestedPick = selectionSnapshot(
 data.scoresUpdatedAt = new Date().toISOString();
 data.coverage = { ...data.coverage, settlements: data.settlements.length };
 await writeFixtureIndex(data, file);
+await updateForecasts(data);
 const historyFile = 'data/predictions-history.json';
 let predictionHistory = [];
 try {
