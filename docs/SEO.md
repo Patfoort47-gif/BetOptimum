@@ -1,5 +1,7 @@
 # BET-270 : référencement PronoSafe
 
+Voir [l’audit et la livraison SEO actuelle](SEO_AUDIT.md). Les sections suivantes retracent le référencement initial et les opérations sur les domaines.
+
 À la demande du propriétaire, PronoSafe est le nom principal du titre, des métadonnées sociales et du schéma WebApplication ; « ValueStats » du ticket initial est remplacé. La description souligne football, Value Bets, bankroll virtuelle et les limites du service. Aucun mot-clé caché, avis fictif ou score inventé.
 
 Les balises sont dans le HTML initial : canonique, og:url, titre/description, image PNG 1200 × 630, texte alternatif et Twitter summary_large_image. `icons/pronosafe-social.png` est une capture du tableau de bord, sans donnée de compte réel. Le JSON-LD décrit une application web gratuite en français. Il ne promet pas un résultat enrichi Google.

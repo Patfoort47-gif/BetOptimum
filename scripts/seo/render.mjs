@@ -1,0 +1,130 @@
+import { mkdir, writeFile } from 'node:fs/promises';
+import { escapeHtml as e } from '../../src/core/html.js';
+
+export const origin = 'https://pronosafe.fr';
+export const link = (path, label) => `<a href="${e(path)}">${e(label)}</a>`;
+export const list = (items) => `<ul>${items.map((item) => `<li>${item}</li>`).join('')}</ul>`;
+export const section = (title, body) => `<section><h2>${e(title)}</h2>${body}</section>`;
+export const paragraph = (value) => `<p>${e(value)}</p>`;
+export const table = (headers, rows, label) =>
+  `<div class="seo-table" role="region" aria-label="${e(label)}" tabindex="0"><table><thead><tr>${headers.map((value) => `<th scope="col">${e(value)}</th>`).join('')}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((value, i) => (i ? `<td>${value}</td>` : `<th scope="row">${value}</th>`)).join('')}</tr>`).join('')}</tbody></table></div>`;
+
+const schema = (values) =>
+  `<script type="application/ld+json">${JSON.stringify({
+    '@context': 'https://schema.org',
+    ...values
+  }).replaceAll('<', '\\u003c')}</script>`;
+
+export function renderPage({
+  path,
+  title,
+  heading = title,
+  description,
+  body,
+  parent,
+  index = true,
+  data,
+  measurementPage
+}) {
+  const fullTitle = e(`${title} | PronoSafe`),
+    desc = e(description),
+    canonical = e(origin + path);
+  const trail = [['/', 'Accueil'], ...(parent ? [parent] : []), [path, title]];
+  const viewEvent =
+    measurementPage ??
+    (data?.['@type'] === 'SportsTeam'
+      ? 'view_team'
+      : parent?.[0] === '/competitions/'
+        ? 'view_competition'
+        : '');
+  const breadcrumbs = {
+    '@type': 'BreadcrumbList',
+    itemListElement: trail.map(([href, name], i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name,
+      item: origin + href
+    }))
+  };
+  return `<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090D16">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>${fullTitle}</title>
+<meta name="description" content="${desc}">
+<link rel="canonical" href="${canonical}">
+${index ? '' : '<meta name="robots" content="noindex,follow">'}
+<meta property="og:type" content="${data?.['@type'] === 'Article' ? 'article' : 'website'}">
+<meta property="og:site_name" content="PronoSafe">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="${fullTitle}">
+<meta property="og:description" content="${desc}">
+<meta property="og:url" content="${canonical}">
+<meta property="og:image" content="${origin}/icons/pronosafe-social.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${fullTitle}">
+<meta name="twitter:description" content="${desc}">
+<meta name="twitter:image" content="${origin}/icons/pronosafe-social.png">
+<link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
+<script src="/theme-bootstrap.js"></script>
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/styles/seo.css">
+${schema(breadcrumbs)}
+${data ? schema(data) : ''}
+</head>
+<body>
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+<main id="contenu" class="seo-page"${viewEvent ? ` data-measurement-page="${viewEvent}"` : ''}>
+<nav aria-label="Fil d’Ariane">${trail
+    .slice(0, -1)
+    .map(([href, name]) => link(href, name))
+    .join(' · ')}</nav>
+<article class="card seo-content">
+<h1>${e(heading)}</h1>
+<p>${desc}</p>
+${body}
+</article>
+<footer>
+<nav aria-label="Explorer PronoSafe">${[
+    ['/pronostics-foot/', 'Pronostics'],
+    ['/analyses/', 'Analyses'],
+    ['/competitions/', 'Compétitions'],
+    ['/equipes/', 'Équipes'],
+    ['/conseils/', 'Conseils'],
+    ['/performances/', 'Performances']
+  ]
+    .filter(([href]) => href !== path)
+    .map(([href, label]) => link(href, label))
+    .join(' · ')}</nav>
+<p>Paris virtuels · 18+ · Aucune garantie de gain. ${link('/confidentialite/', 'Confidentialité')}</p>
+</footer>
+</main>
+</body>
+</html>`;
+}
+
+export async function writePages(out, pages) {
+  for (const page of pages) {
+    const file = new URL(
+      page.path === '/404.html' ? '404.html' : page.path.slice(1) + 'index.html',
+      out
+    );
+    await mkdir(new URL('./', file), { recursive: true });
+    await writeFile(file, renderPage(page));
+  }
+  const paths = [
+    '/',
+    '/bilan-des-pronostics/',
+    '/lexique-des-paris/',
+    ...pages.filter((page) => page.index !== false).map((page) => page.path)
+  ];
+  await writeFile(
+    new URL('sitemap.xml', out),
+    '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+      paths.map((path) => `  <url><loc>${e(origin + path)}</loc></url>`).join('\n') +
+      '\n</urlset>\n'
+  );
+}

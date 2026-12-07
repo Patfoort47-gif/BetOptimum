@@ -10,7 +10,7 @@ test('SEO PronoSafe présent dans le HTML initial et cohérent avec le canonique
     meta = (key, attr = 'name') =>
       html.match(new RegExp(`<meta ${attr}="${key}" content="([^"]*)"`))?.[1],
     title = html.match(/<title>([^<]+)<\/title>/)[1];
-  assert.match(title, /^PronoSafe - Pronostics foot du jour/);
+  assert.match(title, /^Pronostics football gratuits et statistiques/);
   assert.equal(meta('og:title', 'property'), title);
   assert.equal(meta('twitter:title'), title);
   assert.equal(meta('description'), meta('og:description', 'property'));
@@ -55,10 +55,34 @@ test('publication avec sitemap sans ancres, robots et image sociale', async () =
     const sitemap = await readFile(dir + '/sitemap.xml', 'utf8');
     const urls = Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), ([, url]) => url);
     const paths = ['', 'bilan-des-pronostics/', 'lexique-des-paris/'];
-    assert.deepEqual(
-      urls,
-      paths.map((path) => base + path)
-    );
+    assert.equal(new Set(urls).size, urls.length);
+    for (const path of [
+      ...paths,
+      'performances/',
+      'methodologie/',
+      'conseils/',
+      'analyses/',
+      'competitions/'
+    ]) {
+      assert.ok(urls.includes(base + path));
+    }
+    const titles = new Set();
+    for (const url of urls) {
+      const path = new URL(url).pathname;
+      const page = await readFile(dir + path + 'index.html', 'utf8');
+      assert.ok(page.includes('<link rel="canonical" href="' + url + '">'));
+      assert.doesNotMatch(page, /<meta name="robots" content="noindex/);
+      assert.equal((page.match(/<h1\b/g) || []).length, 1);
+      const title = page.match(/<title>([^<]+)<\/title>/)[1];
+      assert.ok(!titles.has(title), title);
+      titles.add(title);
+      for (const [, json] of page.matchAll(
+        /<script type="application\/ld\+json">([^<]+)<\/script>/g
+      ))
+        assert.ok(JSON.parse(json)['@type']);
+    }
+    const missing = await readFile(dir + '/404.html', 'utf8');
+    assert.match(missing, /noindex,follow/);
     for (const path of paths) {
       const page = await readFile(dir + '/' + path + 'index.html', 'utf8');
       assert.ok(page.includes('<link rel="canonical" href="' + base + path + '">'));
@@ -82,7 +106,8 @@ test('publication avec sitemap sans ancres, robots et image sociale', async () =
 test('un seul h1 initial, court et lisible', async () => {
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   assert.equal((html.match(/<h1\b/g) || []).length, 1);
-  assert.match(html, /<h1 id="calendar-hero-title">Vos matchs du jour<\/h1>/);
+  assert.match(html, /<h1>Pronostics football et statistiques<\/h1>/);
+  assert.match(html, /<h2 id="calendar-hero-title">Vos matchs du jour<\/h2>/);
   assert.match(html, /<h2>Résultats du modèle<\/h2>/);
   assert.match(html, /<h2>Rejoignez le club<\/h2>/);
 });
@@ -123,5 +148,13 @@ test('HTML public lisible sans JS, échappé et sans match ancien ni donnée pri
   assert.match(html, /&lt;script&gt;/);
   assert.doesNotMatch(html, /<script>|Ancien|Masquer ce match|private@example/);
   assert.match(html, /18\+/);
+  const unavailable = prerenderSeo(
+    '<div id="match-list" class="match-list" aria-live="polite"></div>',
+    { ...data, matches: [{ ...m, analysisStatus: 'unavailable' }] },
+    now
+  );
+  assert.match(unavailable, /Probabilités d’avant-match indisponibles/);
+  assert.doesNotMatch(unavailable, /NaN|Probabilités du modèle/);
+
   assert.throws(() => prerenderSeo('', data, now), /Conteneur/);
 });

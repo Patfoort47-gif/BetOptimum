@@ -35,7 +35,7 @@
   --radius: 20px;
   --page-width: 1200px;
   --page-gutter: clamp(12px, 2.4vw, 28px);
-  --header-offset: 50px;
+  --header-offset: 62px;
   --display: 'Plus Jakarta Sans', Inter, system-ui, sans-serif;
   --numeric: Inter, system-ui, sans-serif;
 }
@@ -273,6 +273,16 @@ body .hero h1 {
   font: 800 clamp(30px, 4vw, 52px) / 1.08 var(--display);
   letter-spacing: -0.06em;
   text-transform: none;
+}
+
+body #calendar-hero-title {
+  color: var(--muted);
+  font-size: 1rem;
+  margin: 0;
+}
+
+body #dashboard:has(#matches:not(.tab-hidden)) {
+  min-block-size: 100svh;
 }
 
 body .hero-intro {
