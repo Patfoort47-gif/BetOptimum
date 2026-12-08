@@ -163,15 +163,18 @@ export function seoPages(fixtures, forecasts, history, now = Date.now()) {
       'pronostics-foot': [
         ['/pronostic-foot-du-jour/', 'Pronostic foot du jour'],
         ['/analyses/', 'Analyses de rencontres'],
-        ['/probabilites-football/', 'Interpréter le 1N2']
+        ['/probabilites-football/', 'Interpréter le 1N2'],
+        ['/conseils/analyser-match-football/', 'Suivre une méthode d’analyse de match']
       ],
       'statistiques-football': [
         ['/equipes/', 'Données par équipe'],
-        ['/competitions/', 'Données par compétition']
+        ['/competitions/', 'Données par compétition'],
+        ['/conseils/statistiques-equipe/', 'Comparer la forme de deux équipes']
       ],
       'probabilites-football': [
         ['/methodologie/', 'Calcul des probabilités par Poisson'],
-        ['/performances/', 'Résultats du modèle']
+        ['/performances/', 'Résultats du modèle'],
+        ['/lexique-des-paris/', 'Définitions des cotes et de la value']
       ],
       'comparateur-cotes': [
         ['/', 'Ouvrir les marchés de l’application'],
@@ -339,7 +342,12 @@ export function seoPages(fixtures, forecasts, history, now = Date.now()) {
       .sort(recent)
       .slice(0, 4);
     const title = `${label(m)} : analyse du ${m.date}`;
-    const description = `Analyse de ${label(m)} en ${m.league}. Retrouvez la date du match, les données de forme et les probabilités disponibles.`;
+    const details = hasScore(m)
+      ? `Score final ESPN ${score(m)}. Retrouvez la forme des équipes et les probabilités archivées disponibles.`
+      : m.probabilities
+        ? 'Consultez la forme des équipes et les probabilités 1N2 enregistrées avant le coup d’envoi.'
+        : 'Retrouvez les données de forme disponibles et la date de la rencontre.';
+    const description = `${m.home} - ${m.away}, ${m.league}, le ${m.date}. ${details}`;
     add(
       path,
       title,
@@ -368,7 +376,6 @@ export function seoPages(fixtures, forecasts, history, now = Date.now()) {
         ]) +
         (other.length ? section('Autres analyses de la compétition', matchRows(other)) : ''),
       {
-        heading: `${label(m)} : analyse du match`,
         parent: ['/analyses/', 'Analyses'],
         index: Boolean(
           m.probabilities &&
