@@ -176,3 +176,34 @@ test('BET-361 : catalogue vérifié même pour un championnat connu, clé canoni
   });
   assert.equal(limited.length, 1);
 });
+
+test('BET-445 : la collecte interroge toutes les compétitions couvertes au-delà de huit appels', async () => {
+  const competitionNames = [
+    'Premier League',
+    'Ligue 1',
+    'La Liga',
+    'Serie A',
+    'Bundesliga',
+    'Ligue des champions',
+    'Europa League',
+    'Conference League',
+    'DFB-Pokal'
+  ];
+  const calls = [];
+  const result = await collectCalendarOdds(
+    [...competitionNames.map((league) => match(league)), match('Premier League', 3)],
+    {
+      key: 'test',
+      now,
+      fetchImpl: async (url) => {
+        calls.push(url);
+        return { ok: true, json: async () => [] };
+      }
+    }
+  );
+  assert.equal(result.requested, 10);
+  assert.equal(result.discoveryRequests, 1);
+  assert.equal(result.succeeded, 9);
+  assert.equal(new Set(calls).size, 10);
+  assert.deepEqual(result.failures, []);
+});
