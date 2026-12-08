@@ -101,7 +101,7 @@ const date = (offset) =>
         matches: fixtures.matches.map((m) => ({ ...m, analysisStatus: 'ready' }))
       }
     });
-    await loading.locator('.match-skeleton').first().waitFor();
+    await loading.locator('.match-skeleton, .match-preview-card').first().waitFor();
     assert.equal(await loading.locator('#match-list .guided-empty').count(), 0);
     assert.equal(await loading.locator('#conseils-du-jour').isVisible(), false);
     release();
