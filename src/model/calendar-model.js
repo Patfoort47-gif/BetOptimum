@@ -1,15 +1,13 @@
+import { parisDate } from './model.js';
 import { matchHasAvailableQuote } from './quote-policy.js';
+export function calendarDate(offset = 0, now = Date.now()) {
+  const date = new Date(`${parisDate(now)}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + offset);
+  return date.toISOString().slice(0, 10);
+}
 // Présentation du calendrier uniquement : les données de règlement restent intactes.
 export function matchesWithBookmakers(matches) {
   return matches.filter(matchHasAvailableQuote);
-}
-export function matchesForCalendar(matches) {
-  return matches.filter(
-    (match) =>
-      match.league === 'Ligue 2' ||
-      match.league === 'Ligue des champions' ||
-      matchHasAvailableQuote(match)
-  );
 }
 export function orderCalendar(matches, { spotlight, favorite, isLive, kickoff }) {
   const group = (m) =>

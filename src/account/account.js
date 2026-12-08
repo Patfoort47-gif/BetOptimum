@@ -1105,10 +1105,11 @@ export async function initAccountSync({
     }
   };
   const queueSave = (payload) => {
-    if (!readyToSaveUserId) return;
+    if (!readyToSaveUserId || readyToSaveUserId !== currentUser?.id) return false;
     queuedSave = { userId: readyToSaveUserId, key: JSON.stringify(payload) };
     clearTimeout(saveTimer);
     saveTimer = setTimeout(saveNow, 600);
+    return true;
   };
   retry?.addEventListener('click', saveNow);
   globalThis.addEventListener?.('online', saveNow);

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  matchesForCalendar,
+  calendarDate,
   matchesWithBookmakers,
   orderCalendar,
   byConfidence
@@ -81,10 +81,12 @@ test('BET-278 : dix bookmakers distincts pour une même sélection', () => {
   assert.equal(rows.length, 5);
 });
 
-test('La Ligue 2 et la Ligue des champions restent consultables sans cote', () => {
-  const league2 = { id: 'l2', league: 'Ligue 2' };
-  const champions = { id: 'ucl', league: 'Ligue des champions' };
-  const withoutPrice = { id: 'other', league: 'Ligue 1' };
-  assert.deepEqual(matchesForCalendar([league2, champions, withoutPrice]), [league2, champions]);
-  assert.deepEqual(matchesWithBookmakers([league2, champions]), []);
+test('le calendrier suit minuit à Paris, y compris au changement d’heure', () => {
+  const before = Date.parse('2026-03-28T22:59:59Z');
+  const after = Date.parse('2026-03-28T23:00:00Z');
+  assert.equal(calendarDate(0, before), '2026-03-28');
+  assert.equal(calendarDate(0, after), '2026-03-29');
+  assert.equal(calendarDate(-1, after), '2026-03-28');
+  assert.equal(calendarDate(1, after), '2026-03-30');
+  assert.equal(calendarDate(0, Date.parse('2026-07-01T22:00:00Z')), '2026-07-02');
 });

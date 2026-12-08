@@ -68,12 +68,7 @@ import {
   writeFixtureCache,
   clearLegacyFixtureCache
 } from './src/core/fixture-cache.js';
-import {
-  matchesForCalendar,
-  matchesWithBookmakers,
-  orderCalendar,
-  byConfidence
-} from './src/model/calendar-model.js';
+import { calendarDate, orderCalendar, byConfidence } from './src/model/calendar-model.js';
 const motionBehavior = () =>
   typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
     ? 'auto'
@@ -109,7 +104,6 @@ import {
   leagueEligibility,
   WEEKLY_QUOTA,
   LEAGUE_ODDS_CAP,
-  parisDate,
   weekKey,
   levelFromXp,
   titleForLevel,
@@ -158,214 +152,7 @@ import {
   soundEnabled
 } from './src/club/celebration-model.js';
 const STORAGE_KEY = 'betmaster-state-v1';
-const isoDate = (offset) => {
-  const d = new Date();
-  d.setHours(12, 0, 0, 0);
-  d.setDate(d.getDate() + offset);
-  return d.toISOString().slice(0, 10);
-};
-const DEFAULT_MATCHES = [
-  {
-    id: 'psg-om',
-    date: isoDate(0),
-    priority: 100,
-    featured: true,
-    league: 'Ligue 1',
-    time: '21:00',
-    home: 'Paris SG',
-    away: 'Marseille',
-    homeGoals: 2.4,
-    awayGoals: 1.1,
-    odds: { home: 1.62, draw: 4.2, away: 5.1, over: 1.72, btts: 1.86 }
-  },
-  {
-    id: 'ars-che',
-    date: isoDate(0),
-    priority: 94,
-    featured: true,
-    league: 'Premier League',
-    time: '18:30',
-    home: 'Arsenal',
-    away: 'Chelsea',
-    homeGoals: 2.0,
-    awayGoals: 1.3,
-    odds: { home: 1.88, draw: 3.75, away: 4.1, over: 1.78, btts: 1.7 }
-  },
-  {
-    id: 'lyo-lil',
-    date: isoDate(0),
-    priority: 72,
-    league: 'Ligue 1',
-    time: '19:00',
-    home: 'Lyon',
-    away: 'Lille',
-    homeGoals: 1.6,
-    awayGoals: 1.4,
-    odds: { home: 2.35, draw: 3.3, away: 2.9, over: 1.92, btts: 1.72 }
-  },
-  {
-    id: 'rea-sev',
-    date: isoDate(1),
-    priority: 86,
-    featured: true,
-    league: 'La Liga',
-    time: '20:45',
-    home: 'Real Madrid',
-    away: 'Séville',
-    homeGoals: 2.3,
-    awayGoals: 0.9,
-    odds: { home: 1.42, draw: 4.9, away: 7.2, over: 1.65, btts: 1.95 }
-  },
-  {
-    id: 'juv-nap',
-    date: isoDate(1),
-    priority: 91,
-    featured: true,
-    league: 'Serie A',
-    time: '20:45',
-    home: 'Juventus',
-    away: 'Naples',
-    homeGoals: 1.6,
-    awayGoals: 1.5,
-    odds: { home: 2.25, draw: 3.25, away: 3.2, over: 2.05, btts: 1.74 }
-  },
-  {
-    id: 'mon-nic',
-    date: isoDate(1),
-    priority: 64,
-    league: 'Ligue 1',
-    time: '19:00',
-    home: 'Monaco',
-    away: 'Nice',
-    homeGoals: 1.8,
-    awayGoals: 1.2,
-    odds: { home: 1.95, draw: 3.55, away: 3.7, over: 1.75, btts: 1.68 }
-  },
-  {
-    id: 'bay-lei',
-    date: isoDate(2),
-    priority: 90,
-    featured: true,
-    league: 'Bundesliga',
-    time: '20:30',
-    home: 'Bayern Munich',
-    away: 'RB Leipzig',
-    homeGoals: 2.5,
-    awayGoals: 1.6,
-    odds: { home: 1.58, draw: 4.5, away: 5.2, over: 1.48, btts: 1.57 }
-  },
-  {
-    id: 'liv-new',
-    date: isoDate(2),
-    priority: 84,
-    league: 'Premier League',
-    time: '21:00',
-    home: 'Liverpool',
-    away: 'Newcastle',
-    homeGoals: 2.2,
-    awayGoals: 1.2,
-    odds: { home: 1.65, draw: 4.1, away: 4.8, over: 1.55, btts: 1.69 }
-  },
-  {
-    id: 'bar-ath',
-    date: isoDate(3),
-    priority: 88,
-    featured: true,
-    league: 'La Liga',
-    time: '21:00',
-    home: 'FC Barcelone',
-    away: 'Atlético Madrid',
-    homeGoals: 2.1,
-    awayGoals: 1.2,
-    odds: { home: 1.78, draw: 3.8, away: 4.4, over: 1.73, btts: 1.67 }
-  },
-  {
-    id: 'int-ata',
-    date: isoDate(3),
-    priority: 76,
-    league: 'Serie A',
-    time: '20:45',
-    home: 'Inter Milan',
-    away: 'Atalanta',
-    homeGoals: 1.9,
-    awayGoals: 1.5,
-    odds: { home: 1.92, draw: 3.65, away: 3.95, over: 1.68, btts: 1.62 }
-  },
-  {
-    id: 'dor-lev',
-    date: isoDate(4),
-    priority: 80,
-    league: 'Bundesliga',
-    time: '20:30',
-    home: 'Dortmund',
-    away: 'Leverkusen',
-    homeGoals: 1.9,
-    awayGoals: 1.8,
-    odds: { home: 2.4, draw: 3.7, away: 2.65, over: 1.48, btts: 1.46 }
-  },
-  {
-    id: 'mil-rom',
-    date: isoDate(4),
-    priority: 73,
-    league: 'Serie A',
-    time: '20:45',
-    home: 'AC Milan',
-    away: 'AS Roma',
-    homeGoals: 1.7,
-    awayGoals: 1.3,
-    odds: { home: 2.05, draw: 3.35, away: 3.6, over: 1.9, btts: 1.7 }
-  },
-  {
-    id: 'mci-mun',
-    date: isoDate(5),
-    priority: 99,
-    featured: true,
-    league: 'Premier League',
-    time: '17:30',
-    home: 'Manchester City',
-    away: 'Manchester United',
-    homeGoals: 2.4,
-    awayGoals: 1.2,
-    odds: { home: 1.55, draw: 4.5, away: 5.4, over: 1.52, btts: 1.65 }
-  },
-  {
-    id: 'mar-mon',
-    date: isoDate(5),
-    priority: 75,
-    league: 'Ligue 1',
-    time: '21:00',
-    home: 'Marseille',
-    away: 'Monaco',
-    homeGoals: 1.7,
-    awayGoals: 1.6,
-    odds: { home: 2.2, draw: 3.55, away: 3.0, over: 1.66, btts: 1.58 }
-  },
-  {
-    id: 'rea-bar',
-    date: isoDate(6),
-    priority: 100,
-    featured: true,
-    league: 'La Liga',
-    time: '21:00',
-    home: 'Real Madrid',
-    away: 'FC Barcelone',
-    homeGoals: 2.0,
-    awayGoals: 1.9,
-    odds: { home: 2.05, draw: 3.65, away: 3.3, over: 1.52, btts: 1.48 }
-  },
-  {
-    id: 'psg-lyo',
-    date: isoDate(6),
-    priority: 78,
-    league: 'Ligue 1',
-    time: '20:45',
-    home: 'Paris SG',
-    away: 'Lyon',
-    homeGoals: 2.3,
-    awayGoals: 1.1,
-    odds: { home: 1.52, draw: 4.4, away: 5.8, over: 1.57, btts: 1.78 }
-  }
-];
+const isoDate = (offset) => calendarDate(offset);
 let saved = null;
 try {
   saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
@@ -375,7 +162,8 @@ try {
   guestStorage = globalThis.localStorage;
 } catch {}
 let guestWallet = readGuestWallet(guestStorage),
-  guestStorageReady = saveGuestWallet(guestWallet, guestStorage);
+  guestStorageReady = saveGuestWallet(guestWallet, guestStorage),
+  accountGuestWallet = null;
 const syncOfferKey = 'betoptimum-sync-offer';
 let syncPromptChoice = null,
   syncPromptDate = null,
@@ -511,7 +299,7 @@ const state = {
 const $ = (s) => document.querySelector(s);
 const money = (n) =>
   new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(n);
-const allMatches = () => [...(state.liveMatches.length ? state.liveMatches : DEFAULT_MATCHES)];
+const allMatches = () => state.liveMatches;
 let activeTab = 'matches',
   detailsPromise = null;
 let attention = null;
@@ -595,7 +383,16 @@ let cloudSave = () => {},
   betConfirmed = false,
   lastSharedTicket = null,
   join = null;
-const profileHash = /^#joueur-(.+)$/.exec(location.hash);
+function profileNickname(hash) {
+  const match = /^#joueur-(.+)$/.exec(hash);
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return null;
+  }
+}
+const linkedProfile = profileNickname(location.hash);
 const hasAccountCallback = () =>
   [new URLSearchParams(location.search), new URLSearchParams(location.hash.slice(1))].some(
     (params) =>
@@ -769,7 +566,7 @@ function saveLocalState() {
     localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
-        ...userStatePayload(state.predictionHistory),
+        ...userStatePayload(state.predictionHistory, false),
         privatePredictionVariants: archivedForecastVariants,
         publicPredictionIds: publicForecastArchive.map((entry) => entry.id)
       })
@@ -782,11 +579,11 @@ function cloudForecasts() {
     (entry) => !publicRows.has(entry) && !isPublicForecast(entry)
   );
 }
-function userStatePayload(predictionHistory = cloudForecasts()) {
+function userStatePayload(predictionHistory = cloudForecasts(), includeGuestCopy = true) {
   return {
     bankroll: state.bankroll,
     initial: state.initial,
-    guestSimulation: guestWallet,
+    ...(includeGuestCopy && accountGuestWallet && { guestSimulation: accountGuestWallet }),
     history: state.legacy,
     capitalEvents: state.capitalEvents,
     favoriteTeams: state.favoriteTeams,
@@ -802,10 +599,7 @@ function persist() {
 }
 function applySyncedState(data) {
   if (!data || typeof data !== 'object') return;
-  if (data.guestSimulation) {
-    guestWallet = guestWalletFrom(data.guestSimulation);
-    guestStorageReady = saveGuestWallet(guestWallet, guestStorage);
-  }
+  accountGuestWallet = data.guestSimulation ? guestWalletFrom(data.guestSimulation) : null;
   state.bankroll = Number.isFinite(Number(data.bankroll))
     ? Math.max(0, Number(data.bankroll))
     : 1000;
@@ -831,6 +625,7 @@ function applySyncedState(data) {
   toast('Données synchronisées');
 }
 function resetSyncedState() {
+  accountGuestWallet = null;
   lastSharedTicket = null;
   const success = $('#bet-success');
   if (success) success.hidden = true;
@@ -1073,7 +868,7 @@ const inPeriod = (m) =>
     kickoffAt(m) > Date.now()) ||
   m.date === state.dateFilter;
 // Compétitions classées par importance : celles qui ont des matchs sur la période affichée d'abord.
-const calendarMatches = () => fixturePreview ?? matchesForCalendar(allMatches());
+const calendarMatches = () => fixturePreview ?? allMatches();
 function rankedLeagues() {
   const counts = {};
   for (const name of Object.keys(LEAGUES)) counts[name] = 0;
@@ -1181,13 +976,13 @@ const unavailableBookmakers = new Set();
 function bookmakerComparison(match) {
   const count = match.bookmakerOffers?.length ?? match.bookmakerCount ?? 0;
   if (!count)
-    return '<p class="bookmaker-unavailable">Cotes indisponibles : au moins 10 bookmakers par sélection.</p>';
+    return '<p class="bookmaker-unavailable">Aucune offre de bookmaker publiée pour ce match.</p>';
   if (!expandedBookmakers.has(match.id))
     return `<details class="bookmaker-comparison" data-bookmakers="${html(match.id)}"><summary>Comparaison des bookmakers · ${count}</summary></details>`;
   const key = bookmakerKey(match),
     offers = match.bookmakerOffers ?? bookmakerCache.get(key),
     status = unavailableBookmakers.has(key)
-      ? '<p class="bookmaker-unavailable" role="status">Offres détaillées indisponibles.</p><button type="button" class="button secondary" data-retry-bookmakers>Réessayer</button>'
+      ? '<p class="bookmaker-unavailable" role="status">Impossible de charger le détail des cotes.</p><button type="button" class="button secondary" data-retry-bookmakers>Réessayer</button>'
       : '<p class="bookmaker-loading" role="status">Chargement des offres…</p>',
     markets = offers?.length
       ? marketKeys(match.odds)
@@ -1221,7 +1016,8 @@ async function loadBookmakerOffers(match) {
     // Compatibilité avec un calendrier mis en cache avant la publication par match.
     if (!/^\d{4}-\d{2}-\d{2}$/.test(match.date)) throw new Error('Date invalide');
     const daily = await loadJson(`data/offers/${match.date}.json`);
-    offers = daily?.matches?.[match.id] ?? [];
+    if (!daily?.matches || typeof daily.matches !== 'object') throw new Error('Offres invalides');
+    offers = daily.matches[match.id] ?? [];
   }
   if (!Array.isArray(offers) || offers.some((offer) => !offer || typeof offer !== 'object'))
     throw new Error('Offres indisponibles');
@@ -1268,7 +1064,7 @@ function renderFilters() {
     ].join(' · ');
   const leagues = rankedLeagues().filter((x) => x.count || state.selectedLeagues.includes(x.name));
   $('#filters').innerHTML =
-    `<button class="filter filter-menu ${state.selectedLeagues.length ? 'has-filter' : ''}" data-league-menu aria-haspopup="dialog"><span class="filter-all">${ICONS.all}</span>Compétitions${ICONS.chevron}</button><button class="filter favorite-filter ${state.filter === 'Favoris' ? 'active' : ''}" data-filter="Favoris" aria-pressed="${state.filter === 'Favoris'}" title="Favoris parmi les compétitions sélectionnées">★ Favoris<em>${calendarMatches().filter((m) => inPeriod(m) && (state.favoriteLeagues.includes(m.league) || state.favoriteTeams.includes(m.home) || state.favoriteTeams.includes(m.away))).length}</em></button>${leagues.map((x) => `<span class="filter-wrap"><button class="filter ${state.selectedLeagues.includes(x.name) ? 'active' : ''}" data-filter="${html(x.name)}" aria-pressed="${state.selectedLeagues.includes(x.name)}">${logoTag('league-logo', leagueLogoUrl(x.name), x.name)}${html(x.name)}<em>${x.count}</em></button><button class="favorite-toggle ${state.favoriteLeagues.includes(x.name) ? 'active' : ''}" data-favorite-league="${html(x.name)}" aria-label="${state.favoriteLeagues.includes(x.name) ? 'Retirer' : 'Ajouter'} ${html(x.name)} des favoris">★</button></span>`).join('')}`;
+    `<button class="filter filter-menu ${state.selectedLeagues.length ? 'has-filter' : ''}" data-league-menu aria-haspopup="dialog"><span class="filter-all">${ICONS.all}</span>Compétitions${ICONS.chevron}</button><button class="filter favorite-filter ${state.filter === 'Favoris' ? 'active' : ''}" data-filter="Favoris" aria-pressed="${state.filter === 'Favoris'}" title="Favoris parmi les compétitions sélectionnées">★ Favoris<em>${calendarMatches().filter((m) => inPeriod(m) && selectedCompetition(m) && followsMatch(m)).length}</em></button>${leagues.map((x) => `<span class="filter-wrap"><button class="filter ${state.selectedLeagues.includes(x.name) ? 'active' : ''}" data-filter="${html(x.name)}" aria-pressed="${state.selectedLeagues.includes(x.name)}">${logoTag('league-logo', leagueLogoUrl(x.name), x.name)}${html(x.name)}<em>${x.count}</em></button><button class="favorite-toggle ${state.favoriteLeagues.includes(x.name) ? 'active' : ''}" data-favorite-league="${html(x.name)}" aria-label="${state.favoriteLeagues.includes(x.name) ? 'Retirer' : 'Ajouter'} ${html(x.name)} des favoris">★</button></span>`).join('')}`;
   renderLeagueMenu();
   updateScrollers();
 }
@@ -1316,10 +1112,11 @@ const longDay = (date) =>
   );
 function renderDateNavigator() {
   const days = Array.from({ length: 10 }, (_, i) => isoDate(i - 3));
+  if (state.dateFilter !== 'week' && !days.includes(state.dateFilter)) days.push(state.dateFilter);
   $('#date-navigator').innerHTML =
-    `<button class="date-chip week ${state.dateFilter === 'week' ? 'active' : ''}" data-date="week"><strong>7 jours</strong><span>À venir</span></button>${days
+    `<button class="date-chip week ${state.dateFilter === 'week' ? 'active' : ''}" data-date="week" aria-pressed="${state.dateFilter === 'week'}"><strong>7 jours</strong><span>À venir</span></button>${days
       .map((date, i) => {
-        const offset = i - 3,
+        const offset = i < 10 ? i - 3 : null,
           label =
             offset === 0
               ? "Aujourd'hui"
@@ -1328,7 +1125,7 @@ function renderDateNavigator() {
                 : offset === 1
                   ? 'Demain'
                   : shortDay(date).split(' ')[0];
-        return `<button class="date-chip ${state.dateFilter === date ? 'active' : ''}" data-date="${date}"><strong>${label}</strong><span>${shortDay(date).split(' ').slice(1).join(' ')}</span></button>`;
+        return `<button class="date-chip ${state.dateFilter === date ? 'active' : ''}" data-date="${date}" aria-pressed="${state.dateFilter === date}"><strong>${label}</strong><span>${shortDay(date).split(' ').slice(1).join(' ')}</span></button>`;
       })
       .join('')}`;
 }
@@ -1382,13 +1179,16 @@ function visibleMatches() {
 let fixturesStatus = 'loading',
   fixtureDataLoaded = false;
 function matchListEmpty() {
-  if (!fixtureDataLoaded && fixturesStatus !== 'error')
+  if (!fixtureDataLoaded && fixturesStatus === 'loading')
     return '<div class="match-loading" role="status"><p>Chargement des matchs…</p><div class="match-skeleton" aria-hidden="true"></div><div class="match-skeleton" aria-hidden="true"></div></div>';
-  if (!fixtureDataLoaded && fixturesStatus === 'error')
+  if (!fixtureDataLoaded && !fixturePreview && fixturesStatus === 'error')
     return '<div class="empty match-list-error" role="status"><p>Le calendrier est indisponible. Vérifiez votre connexion puis réessayez.</p><button class="button secondary" data-retry-matches>Réessayer</button></div>';
-  if (state.filter === 'Favoris')
+  if (fixtureDataLoaded && sourceFreshness(state.feedDates?.calendar).status === 'stale')
+    return '<div class="empty" role="status"><p>Aucune rencontre dans la dernière version du calendrier. Les données sont anciennes et peuvent être incomplètes.</p><button class="button secondary" data-retry-matches>Actualiser le calendrier</button></div>';
+  const periodHasMatches = calendarMatches().some(inPeriod);
+  if (periodHasMatches && state.filter === 'Favoris')
     return '<div class="empty"><p>Aucun match favori sur cette période.</p><button class="button secondary" data-leave-favorites>Revenir au calendrier</button></div>';
-  return emptyState('matches', hasMatchFilters());
+  return emptyState('matches', periodHasMatches && hasMatchFilters());
 }
 function resultSelections(match, analysis) {
   if (match.completed || match.voided || isLive(match) || kickoffAt(match) <= Date.now()) return '';
@@ -1448,6 +1248,13 @@ function renderDailyAdvice() {
   if (!box) return;
   box.hidden = location.hash !== '#conseils-du-jour';
   if (box.hidden) return;
+  if (!fixtureDataLoaded) {
+    box.innerHTML =
+      fixturesStatus === 'error'
+        ? '<p role="status">Conseils indisponibles : le calendrier n’a pas pu être chargé.</p><button class="button secondary" data-retry-matches>Réessayer</button>'
+        : '<p role="status">Chargement des conseils…</p>';
+    return;
+  }
   let timezone = 'Europe/Paris';
   try {
     const requested = new URL(location.href).searchParams.get('conseils_tz');
@@ -1545,9 +1352,15 @@ function renderMatches() {
   const matches = visibleMatches();
   if ($('#generator-panel')?.hidden === false) refreshGenerator();
   renderFixtureNotice();
+  renderDailyAdvice();
   const today = isoDate(0),
     showTodayEmpty =
-      fixtureDataLoaded && state.dateFilter === today && !matches.length && !hasMatchFilters(),
+      fixtureDataLoaded &&
+      fixturesStatus === 'ready' &&
+      sourceFreshness(state.feedDates?.calendar).status !== 'stale' &&
+      state.dateFilter === today &&
+      !matches.length &&
+      !hasMatchFilters(),
     notice = $('#today-empty'),
     nextButton = $('#next-match-day');
   const heroTitle = $('#calendar-hero-title');
@@ -1589,7 +1402,10 @@ function renderMatches() {
       : state.dateFilter === 'week'
         ? 'Les grandes affiches des 7 prochains jours'
         : `Les matchs du ${longDay(state.dateFilter)}`;
-  $('#match-count').textContent = `${matches.length} rencontre${matches.length > 1 ? 's' : ''}`;
+  $('#match-count').textContent =
+    fixtureDataLoaded || matches.length
+      ? `${matches.length} rencontre${matches.length > 1 ? 's' : ''}`
+      : '';
   const shown = state.dateFilter === 'week' ? matches.slice(0, visibleWeekLimit) : matches;
   const more = $('#match-list-more');
   more.hidden = shown.length === matches.length;
@@ -1622,7 +1438,6 @@ function renderMatches() {
     Date.now(),
     new Set(matches.filter(isLive).map((match) => match.id))
   )?.id;
-  renderDailyAdvice();
   if ($('#generator-panel')?.hidden === false) renderSafePicks(matches);
   const oddsFeedDate = html(sourceFreshness(state.oddsUpdatedAt, 'odds').label);
   reconcileMatchCards(
@@ -1640,6 +1455,12 @@ function renderMatches() {
           stats = matchStats(m),
           pastStatus =
             m.completed && best ? selectionResult({ ...best, matchId: m.id }, [m]).status : null,
+          pastOutcome =
+            {
+              won: `${ICONS.check}GAGNANT`,
+              lost: `${ICONS.cross}PERDANT`,
+              void: 'REMBOURSÉ'
+            }[pastStatus] ?? 'RÈGLEMENT EN ATTENTE',
           dayLabel =
             m.date === isoDate(0)
               ? "Aujourd'hui"
@@ -1663,7 +1484,7 @@ function renderMatches() {
             : m.completed && !best
               ? '<p class="live-note">Aucun pronostic archivé pour ce match.</p>'
               : m.completed
-                ? `<div class="past-prediction ${pastStatus}"><div><span>PRONOSTIC PROPOSÉ</span><strong>${html(best.label)}</strong><small>Cote ${decimal(best.odd, 2)} · ${archivedPercent == null ? 'Probabilité indisponible' : `${archivedPercent} % estimés`}</small></div><b>${pastStatus === 'won' ? `${ICONS.check}GAGNANT` : `${ICONS.cross}PERDANT`}</b></div>`
+                ? `<div class="past-prediction ${pastStatus}"><div><span>PRONOSTIC PROPOSÉ</span><strong>${html(best.label)}</strong><small>Cote ${decimal(best.odd, 2)} · ${archivedPercent == null ? 'Probabilité indisponible' : `${archivedPercent} % estimés`}</small></div><b>${pastOutcome}</b></div>`
                 : live || kickoffAt(m) <= Date.now()
                   ? `<div class="live-note"><span>Match commencé : paris fermés</span><strong>${best ? `Prono d'avant-match : ${html(best.label)} · ${decimal(best.odd, 2)}` : 'Aucun pronostic archivé'}</strong></div>`
                   : `<div class="market-grid-wrap">${renderMarketFamilies(m, a.markets)}</div>`,
@@ -1846,15 +1667,24 @@ const analytics = initAnalytics($('#prediction-analytics'), {
 function renderPredictionStats() {
   if (activeTab !== 'predictions') return;
   const status = $('#prediction-load-status');
+  const retry = $('#retry-predictions');
+  if (retry) retry.disabled = archiveStatus === 'loading';
   if (status)
     status.textContent =
-      archiveStatus === 'error'
+      archiveStatus === 'loading'
         ? archiveLoadedAt
-          ? 'Actualisation impossible : derniers résultats conservés.'
-          : 'Bilan indisponible : réessayez le chargement.'
-        : archiveLoadedAt
-          ? 'Bilan synchronisé.'
-          : 'Chargement des résultats du modèle…';
+          ? 'Actualisation du bilan… Les derniers résultats restent affichés.'
+          : 'Chargement des résultats du modèle…'
+        : archiveStatus === 'error'
+          ? archiveLoadedAt
+            ? 'Actualisation impossible : derniers résultats conservés.'
+            : 'Bilan indisponible : réessayez le chargement.'
+          : archiveLoadedAt
+            ? 'Bilan synchronisé.'
+            : '';
+  const content = $('#prediction-content');
+  if (content) content.hidden = !archiveLoadedAt;
+  if (!archiveLoadedAt) return;
   analytics.render(state);
   const allItems = publicPredictionHistory(state.predictionHistory).filter((item) =>
       ['won', 'lost'].includes(item.status)
@@ -2421,12 +2251,14 @@ function renderHistory() {
   }
   const guest = $('#bankroll-guest');
   if (guest) {
-    guest.hidden = accountAuthenticated && !guestWallet.history.length;
+    const wallet = (accountAuthenticated && accountGuestWallet) || guestWallet;
+    const canSave = accountAuthenticated && guestWallet.history.length;
+    guest.hidden = accountAuthenticated && !wallet.history.length;
     const offer = guestSyncOffer(),
-      empty = !guestWallet.history.length
+      empty = !wallet.history.length
         ? '<p>Aucun pari simulé pour le moment.</p><button class="button primary" type="button" data-guest-see-matches>Voir les matchs</button>'
         : '',
-      history = guestWallet.history
+      history = wallet.history
         .map((bet) =>
           historyCard(
             { ...bet, id: null },
@@ -2434,7 +2266,14 @@ function renderHistory() {
           )
         )
         .join('');
-    guest.innerHTML = `<h3>${accountAuthenticated ? 'Ma simulation invitée' : 'Mode invité'}</h3><p>Bankroll virtuelle : <strong>${money(guestWallet.bankroll)}</strong></p><p>Paris de simulation privés, distincts des paris certifiés du compte.</p>${!guestStorageReady ? '<p role="status">Sauvegarde locale indisponible : vos paris ne seront pas conservés après fermeture.</p>' : ''}${!accountAuthenticated ? '<p>Vos paris sont sauvegardés sur cet appareil.</p>' : '<button class="button secondary" data-save-guest>Sauvegarder cette simulation dans mon compte</button>'}${empty}${accountAuthenticated ? '' : offer || '<button class="button secondary" data-open-join>Créer un compte</button>'}<div class="personal-tickets">${history}</div>`;
+    const description =
+      accountAuthenticated && accountGuestWallet
+        ? 'Copie privée sauvegardée dans votre compte.'
+        : 'Cette simulation est enregistrée sur cet appareil.';
+    const saveButton = canSave
+      ? `<button class="button secondary" data-save-guest>${accountGuestWallet ? 'Remplacer la copie par la simulation de cet appareil' : 'Sauvegarder cette simulation dans mon compte'}</button>`
+      : '';
+    guest.innerHTML = `<h3>${accountAuthenticated ? 'Ma simulation invitée' : 'Mode invité'}</h3><p>Bankroll virtuelle : <strong>${money(wallet.bankroll)}</strong></p><p>${description} La simulation est distincte des paris certifiés du compte.</p>${!guestStorageReady && wallet === guestWallet ? '<p role="status">Sauvegarde locale indisponible : vos paris ne seront pas conservés après fermeture.</p>' : ''}${saveButton}${empty}${accountAuthenticated ? '' : offer || '<button class="button secondary" data-open-join>Créer un compte</button>'}<div class="personal-tickets">${history}</div>`;
   }
   if (!accountAuthenticated) {
     personalDashboard?.clear();
@@ -2800,10 +2639,17 @@ function settlePendingBets(results) {
     guestWallet = result.wallet;
     guestStorageReady = saveGuestWallet(guestWallet, guestStorage);
     if (!accountAuthenticated) state.bankroll = guestWallet.bankroll;
-    else cloudSave(userStatePayload());
   }
   if (!accountAuthenticated) return result.settled;
   let settled = result.settled;
+  if (accountGuestWallet) {
+    const snapshot = settleGuestWallet(accountGuestWallet, results);
+    if (snapshot.settled) {
+      accountGuestWallet = snapshot.wallet;
+      cloudSave(userStatePayload());
+      settled += snapshot.settled;
+    }
+  }
   for (const bet of state.history) {
     if (bet.status !== 'pending' || bet.certified) continue;
     const system = bet.betType === 'multiple' ? settleSystemBet(bet, results) : null,
@@ -2837,7 +2683,6 @@ function applyFixtureData(data, cached = false) {
     analysisStatus: match.analysisStatus ?? (match.statsSource ? 'ready' : 'unavailable')
   }));
   const calendarDateChanged = chooseInitialCalendarDate();
-  if (!cached) findInitialCalendarDate = false;
   if (!betAttempt?.busy && !betAttempt?.uncertain)
     state.ticket = state.ticket.filter((item) => {
       const match = allMatches().find((m) => m.id === item.matchId);
@@ -2850,11 +2695,7 @@ function applyFixtureData(data, cached = false) {
       );
     });
   if (!cached && syncTrial)
-    syncTrial.calendar(
-      matchesWithBookmakers(data.matches).some(
-        (match) => match.date === isoDate(0) && !match.voided
-      )
-    );
+    syncTrial.calendar(data.matches.some((match) => match.date === isoDate(0) && !match.voided));
   state.dailyChallenge = data.dailyChallenge ?? null;
   state.results = [...(data.settlements ?? []), ...data.matches.filter((match) => match.completed)];
   for (const match of data.matches.filter((item) => item.completed)) {
@@ -2902,6 +2743,8 @@ function applyFixtureData(data, cached = false) {
 async function loadPredictionArchive(force = false) {
   if (!force && archiveLoadedAt && Date.now() - archiveLoadedAt < 5 * 60 * 1000) return;
   if (archivePromise) return archivePromise;
+  archiveStatus = 'loading';
+  renderPredictionStats();
   archivePromise = (async () => {
     try {
       const archive = await loadJson('data/predictions-history.json');
@@ -2977,7 +2820,7 @@ const fixtureVersion = (data) => data.fixtureVersion ?? JSON.stringify(data);
 function prepareFixtureAnalyses(data, version) {
   const key = `${state.dateFilter}:${version}`;
   if (!fixtureAnalyses.has(key)) {
-    const matches = matchesForCalendar(data.matches.filter(inPeriod)).map((match) => ({
+    const matches = data.matches.filter(inPeriod).map((match) => ({
       ...match,
       analysisStatus: match.analysisStatus ?? (match.statsSource ? 'ready' : 'unavailable')
     }));
@@ -2991,17 +2834,19 @@ function prepareFixtureAnalyses(data, version) {
 async function refreshFixtures() {
   const source = $('#data-source');
   try {
-    if (!fixtureDataLoaded && fixturesStatus === 'error') {
+    if (!fixtureDataLoaded && !fixturePreview && fixturesStatus === 'error') {
       fixturesStatus = 'loading';
       renderMatches();
     }
     const data = await loadJson('data/fixtures.json', markFixtureNetwork ?? undefined);
     if (!Array.isArray(data.matches)) throw new Error('Calendrier invalide');
     const version = fixtureVersion(data);
-    fixturesStatus = 'ready';
     if (version !== lastFixtureVersion) {
       writeFixtureCache(data);
-      if (!fixturePreview) await showFixturePreview(matchesForCalendar(data.matches));
+      if (!fixtureDataLoaded) {
+        fixturePreview = null;
+        await showFixturePreview(data.matches);
+      }
       markFixtureNetwork?.('analyse-debut');
       await prepareFixtureAnalyses(data, version);
       markFixtureNetwork?.('analyse-fin');
@@ -3009,7 +2854,13 @@ async function refreshFixtures() {
       restoreSharedTicket();
       lastFixtureVersion = version;
     } else {
+      fixturesStatus = 'ready';
+      const calendarDateChanged = chooseInitialCalendarDate();
       updateFreshness();
+      renderDateNavigator();
+      renderFilters();
+      renderMatches();
+      if (calendarDateChanged && activeTab === 'matches') revealActive($('#date-navigator'), false);
       source.innerHTML = lastFixturesSource;
       renderFixtureNotice();
     }
@@ -3021,6 +2872,7 @@ async function refreshFixtures() {
     updateFreshness();
     if (accountAuthenticated) loadPredictionArchive();
     if (fixtureDataLoaded) {
+      renderMatches();
       source.textContent = `Actualisation impossible : dernier calendrier conservé (${sourceFreshness(state.feedDates?.calendar, 'calendar').label}). Vérifiez la date des cotes.`;
     } else {
       source.textContent =
@@ -4502,12 +4354,7 @@ document.querySelectorAll('[data-builder-tab]').forEach((button) => {
   });
 });
 const comboPeriod = $('#combo-period');
-function comboDate(offset = 0) {
-  const date = new Date(`${parisDate(Date.now())}T12:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + offset);
-  return date;
-}
-const comboDay = (offset) => comboDate(offset).toISOString().slice(0, 10);
+const comboDay = isoDate;
 comboPeriod?.addEventListener('change', () => {
   const custom = comboPeriod.value === 'custom';
   $('#combo-dates').hidden = !custom;
@@ -4522,7 +4369,7 @@ for (const id of ['#combo-start', '#combo-end', '#risk-profile'])
 function generatorMatches() {
   const period = comboPeriod?.value ?? 'calendar';
   if (period === 'calendar') return visibleMatches();
-  const day = comboDate().getUTCDay(),
+  const day = new Date(`${comboDay(0)}T12:00:00Z`).getUTCDay(),
     saturday = day === 0 ? -1 : 6 - day;
   const ranges = {
     today: [comboDay(0), comboDay(0)],
@@ -4888,7 +4735,17 @@ $('#bankroll-guest')?.addEventListener('click', (event) => {
     return;
   }
   if (event.target.closest('[data-save-guest]')) {
-    cloudSave(userStatePayload());
+    if (!accountAuthenticated || !guestWallet.history.length) return;
+    if (accountGuestWallet && !window.confirm('Remplacer la copie sauvegardée dans ce compte ?'))
+      return;
+    const previous = accountGuestWallet;
+    accountGuestWallet = guestWallet;
+    if (!cloudSave(userStatePayload())) {
+      accountGuestWallet = previous;
+      toast('Sauvegarde indisponible pendant le chargement du compte. Réessayez.');
+      return;
+    }
+    renderHistory();
     toast('Sauvegarde de la simulation demandée.');
     return;
   }
@@ -5063,7 +4920,7 @@ document.querySelectorAll('a.brand').forEach((link) =>
 );
 document.querySelector('.tabs').addEventListener('click', (e) => {
   const button = e.target.closest('[data-tab]');
-  if (button) setActiveTab(button.dataset.tab, true);
+  if (button) setActiveTab(button.dataset.tab, true, null, 'push');
 });
 document
   .querySelectorAll('[data-open-tab]')
@@ -5091,17 +4948,18 @@ readFixtureCache()
   .then(async (cached) => {
     if (!Array.isArray(cached?.matches) || fixtureDataLoaded) return;
     mobileDiagnostics?.mark('cache-lu');
-    await showFixturePreview(matchesForCalendar(cached.matches));
+    await showFixturePreview(cached.matches);
     mobileDiagnostics?.mark('cache-analyse-debut');
     await prepareFixtureAnalyses(cached, fixtureVersion(cached));
     mobileDiagnostics?.mark('cache-analyse-fin');
-    if (!fixtureDataLoaded) applyFixtureData(cached, true);
+    if (!fixtureDataLoaded && (fixturePreview === cached.matches || fixturesStatus === 'error'))
+      applyFixtureData(cached, true);
   })
   .catch(() => {});
 setActiveTab(
   location.hash === '#boutique'
     ? 'shop'
-    : ['#profil', '#mes-alertes'].includes(location.hash) || location.hash.startsWith('#joueur-')
+    : ['#profil', '#mes-alertes'].includes(location.hash) || linkedProfile
       ? 'profile'
       : location.hash === '#bankroll'
         ? 'bankroll'
@@ -5114,8 +4972,8 @@ setActiveTab(
               ? 'predictions'
               : 'matches',
   false,
-  profileHash
-    ? { nickname: decodeURIComponent(profileHash[1]), self: false }
+  linkedProfile
+    ? { nickname: linkedProfile, self: false }
     : location.hash === '#mes-alertes'
       ? { self: true, tab: 'notifications' }
       : null
@@ -5209,7 +5067,7 @@ if (typeof window !== 'undefined') {
 }
 function ensureAccount() {
   if (accountPromise) return accountPromise;
-  accountPromise = import('./src/account/account.js?v=accounts-bet309')
+  accountPromise = import('./src/account/account.js?v=guest-copy')
     .then(({ initAccountSync }) =>
       initAccountSync({
         getState: userStatePayload,
@@ -5220,6 +5078,7 @@ function ensureAccount() {
           cloudSave = save;
         },
         onAuthChange: (authenticated, user) => {
+          if (accountUserId !== (user?.id ?? null)) accountGuestWallet = null;
           accountAuthenticated = authenticated;
           accountUserId = user?.id ?? null;
           if (authenticated && accountCallbackOnLoad) {
@@ -5457,6 +5316,12 @@ globalThis.addEventListener?.('hashchange', () => {
   }
   if (location.hash === '#profil') {
     setActiveTab('profile', true);
+    return;
+  }
+  const nickname = profileNickname(location.hash);
+  if (nickname || location.hash.startsWith('#joueur-')) {
+    if (nickname) setActiveTab('profile', true, { nickname, self: false });
+    else setActiveTab('matches', true);
     return;
   }
   const sharedMatch = /^#match-(espn-[0-9]+)$/.exec(location.hash);
