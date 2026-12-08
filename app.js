@@ -453,7 +453,10 @@ function loadDetailStyles() {
 }
 function ensureDetails() {
   if (!detailsPromise)
-    detailsPromise = Promise.all([import('./src/matches/details.js?v=bet409'), loadDetailStyles()])
+    detailsPromise = Promise.all([
+      import('./src/matches/details.js?v=bet409-ux4'),
+      loadDetailStyles()
+    ])
       .then(
         ([module]) =>
           (details = module.initDetails({
@@ -2545,7 +2548,7 @@ function renderAccountMenu() {
     button.hidden =
       button.dataset.menu === 'login'
         ? accountAuthenticated
-        : !['theme', 'login'].includes(button.dataset.menu) && !accountAuthenticated;
+        : !['theme', 'login', 'bets'].includes(button.dataset.menu) && !accountAuthenticated;
   });
   const sync = $('#sync-status');
   if (sync) sync.hidden = !accountAuthenticated;
@@ -2601,7 +2604,8 @@ function menuAction(action) {
   } else if (action === 'notifications') {
     setActiveTab('profile', true, { self: true, tab: 'notifications' });
   } else if (action === 'bets') {
-    setActiveTab('bankroll', true);
+    setActiveTab('bankroll', true, null, 'push');
+    $('#bankroll h2')?.focus({ preventScroll: true });
   } else if (action === 'logout')
     accountApi?.auth
       .signOut()
@@ -2900,7 +2904,8 @@ async function refreshFixtures() {
 }
 let lastFixturesSource = '';
 function setActiveTab(tab, scroll = false, profileTarget = null, historyMode = 'replace') {
-  if (tab === 'community') tab = 'matches';
+  const analyses = tab === 'analyses';
+  if (analyses || tab === 'community') tab = 'matches';
   if (tab === 'shop') {
     tab = 'profile';
     profileTarget = { self: true };
@@ -2919,13 +2924,14 @@ function setActiveTab(tab, scroll = false, profileTarget = null, historyMode = '
   document
     .querySelectorAll('[data-view]')
     .forEach((view) => view.classList.toggle('tab-hidden', view.dataset.view !== tab));
-  document.querySelectorAll('[data-tab]').forEach((button) => {
-    const active = button.dataset.tab === (tab === 'standings' ? 'matches' : tab);
+  const navTarget = analyses ? 'analyses' : tab === 'standings' ? 'matches' : tab;
+  document.querySelectorAll('.tabs [data-tab]').forEach((button) => {
+    const active = button.dataset.tab === navTarget;
     button.classList.toggle('active', active);
     button.setAttribute('aria-current', active ? 'page' : 'false');
   });
   document.querySelectorAll('[data-mobile-target]').forEach((button) => {
-    const active = button.dataset.mobileTarget === (tab === 'standings' ? 'matches' : tab);
+    const active = button.dataset.mobileTarget === navTarget;
     button.classList.toggle('active', active);
     button.setAttribute('aria-current', active ? 'page' : 'false');
   });
@@ -2961,8 +2967,9 @@ function setActiveTab(tab, scroll = false, profileTarget = null, historyMode = '
               : '#match-navigation';
   if ((scroll || changedTab) && typeof window !== 'undefined')
     window.scrollTo({ top: 0, behavior: 'instant' });
-  const hash =
-    tab === 'profile'
+  const hash = analyses
+    ? '#analyses'
+    : tab === 'profile'
       ? profileTarget && !profileTarget.self
         ? `#joueur-${encodeURIComponent(profileTarget.nickname)}`
         : profileTarget?.tab === 'notifications'
@@ -2987,6 +2994,11 @@ function setActiveTab(tab, scroll = false, profileTarget = null, historyMode = '
         hash || location.pathname + location.search
       );
     else location.hash = hash.slice(1);
+  }
+  if (analyses && typeof window !== 'undefined') {
+    const heading = $('#analyses');
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView({ block: 'start', behavior: 'instant' });
   }
 }
 let drawerReturnFocus = null;
@@ -4589,7 +4601,7 @@ $('#place-bet').addEventListener('click', async () => {
       state.bankroll = guestWallet.bankroll;
       state.ticket = [];
       rememberTicket();
-      $('#bet-feedback').textContent = 'Pari invité enregistré. Retrouvez-le dans Mes paris.';
+      $('#bet-feedback').textContent = 'Pari invité enregistré. Retrouvez-le dans Mes simulations.';
       setBuilderDrawer(false);
       render();
       emitMeasurementEvent('create_virtual_ticket');
@@ -5006,7 +5018,9 @@ setActiveTab(
             ? 'community'
             : location.hash === '#bilan-pronos'
               ? 'predictions'
-              : 'matches',
+              : location.hash === '#analyses'
+                ? 'analyses'
+                : 'matches',
   false,
   linkedProfile
     ? { nickname: linkedProfile, self: false }
@@ -5262,7 +5276,7 @@ function ensureAccount() {
 }
 
 if (typeof window !== 'undefined')
-  import('./src/core/onboarding.js?v=bet409').then(({ initOnboarding }) =>
+  import('./src/core/onboarding.js?v=bet409-ux4').then(({ initOnboarding }) =>
     initOnboarding($('#discovery'), {
       initialSeen: state.onboardingSeen,
       onSeen: () => {
@@ -5370,6 +5384,7 @@ globalThis.addEventListener?.('hashchange', () => {
       '': 'matches',
       '#dashboard': 'matches',
       '#matches': 'matches',
+      '#analyses': 'analyses',
       '#classements': 'standings',
       '#bilan-pronos': 'predictions',
       '#communaute': 'community',

@@ -21,7 +21,10 @@ const { browser, page, fixtures, mock } = require('./ui-mobile-fixtures.cjs');
       assert.equal(await nav.isVisible(), width < 768);
       if (width < 768) {
         const buttons = await nav.getByRole('button').all();
-        assert.equal(buttons.length, 4);
+        assert.deepEqual(
+          (await nav.getByRole('button').allInnerTexts()).map((label) => label.trim()),
+          ['Matchs', 'Analyses', 'Ticket', 'Résultats']
+        );
         assert.equal(await nav.getByRole('button', { name: 'Classement des équipes' }).count(), 0);
         const navBox = await nav.boundingBox();
         assert.equal(navBox.x, 0);
@@ -35,7 +38,29 @@ const { browser, page, fixtures, mock } = require('./ui-mobile-fixtures.cjs');
         const prev = await p.getByRole('button', { name: 'Dates précédentes' }).boundingBox();
         const next = await p.getByRole('button', { name: 'Dates suivantes' }).boundingBox();
         assert.ok(prev.x + prev.width <= dates.x + 1 && dates.x + dates.width <= next.x + 1);
-        await p.locator('[data-mobile-target=bankroll]').click();
+        await nav.getByRole('button', { name: 'Analyses' }).click();
+        await p.waitForURL('**/#analyses');
+        assert.equal(
+          await p.locator('#analyses').evaluate((el) => el === document.activeElement),
+          true
+        );
+        await nav.getByRole('button', { name: 'Résultats' }).click();
+        await p.locator('#predictions:visible').waitFor();
+        await nav.locator('.mobile-ticket-action').click();
+        await p.locator('#builder[aria-modal=true]').waitFor();
+        await p.keyboard.press('Escape');
+        assert.equal(
+          await nav
+            .locator('.mobile-ticket-action')
+            .evaluate((el) => el === document.activeElement),
+          true
+        );
+        await p.goBack();
+        await p.waitForURL('**/#analyses');
+        assert.equal(
+          await nav.locator('[data-mobile-target=analyses]').getAttribute('aria-current'),
+          'page'
+        );
         await p.goBack();
         assert.ok(await p.locator('#matches').isVisible());
         await p
@@ -51,7 +76,7 @@ const { browser, page, fixtures, mock } = require('./ui-mobile-fixtures.cjs');
         assert.ok(await p.locator('#matches').isVisible());
         await p.locator('.match-card .match-selection').first().click();
         assert.equal(await nav.locator('#mobile-ticket-count').innerText(), '1');
-        assert.equal(await p.locator('[data-open-ticket]:visible').count(), 1);
+        assert.equal(await nav.locator('[data-open-ticket]:visible').count(), 1);
         if (width === 360) {
           const ticket = nav.locator('.mobile-ticket-action');
           await ticket.click();
@@ -66,17 +91,20 @@ const { browser, page, fixtures, mock } = require('./ui-mobile-fixtures.cjs');
           await p.locator('#stake').fill('20,50');
           const potential = await p.locator('#potential-win').innerText();
           await p.locator('#place-bet').click();
-          await nav.locator('[data-mobile-target=bankroll]').click();
+          await p.locator('#account-button').click();
+          await p.locator('#account-menu [data-menu=bets]').click();
           const guestReturn = p.locator('#bankroll-guest .ticket-figures dd').nth(2);
           assert.equal((await guestReturn.innerText()).split('\n')[0], potential);
           await p.reload();
           assert.equal((await guestReturn.innerText()).split('\n')[0], potential);
-          await p.evaluate(() => {
-            window.__logged = true;
-          });
           await p.locator('#account-button').click();
           await p.locator('#account-menu [data-menu=login]').click();
-          await p.locator('.join-close').click();
+          await p.locator('#join-email').fill('recette@example.test');
+          await p.locator('#join-password').fill('recette-sans-compte-reel');
+          await p
+            .locator('#rejoindre')
+            .getByRole('button', { name: 'Se connecter', exact: true })
+            .click();
           await p.locator('[data-save-guest]').click();
           const saved = await p.evaluate(() => window.__cloudState.guestSimulation);
           assert.equal(saved.history[0].stake, 20.5);

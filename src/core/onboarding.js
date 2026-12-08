@@ -13,7 +13,7 @@ const steps = [
   },
   {
     title: 'Suivre votre progression',
-    text: 'Mes paris affiche vos tickets et votre bankroll virtuelle. En mode invité, vos tickets restent sur cet appareil. Un compte permet de sauvegarder votre simulation et de placer des paris certifiés par le serveur. Résultats du modèle présente le bilan public des pronostics : il est distinct de vos propres paris.',
+    text: 'La rubrique Mes simulations affiche vos tickets et votre bankroll virtuelle. En mode invité, vos tickets restent sur cet appareil. Un compte permet de sauvegarder votre simulation et de placer des paris certifiés par le serveur. Résultats du modèle présente le bilan public des pronostics : il est distinct de vos propres paris.',
     action: 'Consulter les résultats du modèle',
     tab: 'predictions'
   }
