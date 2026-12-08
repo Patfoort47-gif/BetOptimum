@@ -15,6 +15,7 @@ const data = JSON.parse(await readFile('data/fixtures.json', 'utf8')),
 if (!matches.length) throw new Error('Aucun match dans la fenêtre de sept jours');
 const samples = {};
 const result = await collectCalendarOdds(matches, {
+  maxRequests: 8,
   fetchImpl: async (...args) => {
     const response = await fetch(...args);
     if (response.ok && Number(process.env.PROPLINE_MARKET_STAGE) > 1) {

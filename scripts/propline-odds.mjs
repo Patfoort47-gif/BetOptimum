@@ -267,7 +267,8 @@ export async function collectPropLine(
       !match.voided &&
       leagueSports[match.league]
   );
-  for (const sport of [...new Set(eligible.map((match) => leagueSports[match.league]))]) {
+  const sports = new Set(eligible.map((match) => leagueSports[match.league]));
+  for (const sport of sports) {
     if (result.requested >= maxRequests) {
       result.failures.push('PropLine : budget de requêtes atteint');
       break;
@@ -287,7 +288,7 @@ export async function collectPropLine(
       if (stage >= 4)
         query.set('markets', query.get('markets') + ',' + COMPOSITE_MARKETS.join(','));
       console.info(
-        `[PropLine] ${new Date(now).toISOString()} sport=${sport} requête=${result.requested}/${maxRequests}`
+        `[PropLine] ${new Date(now).toISOString()} sport=${sport} requête=${result.requested}/${Math.min(maxRequests, sports.size)}`
       );
       const response = await fetchImpl(
         `https://api.prop-line.com/v1/sports/${encodeURIComponent(sport)}/odds?${query}`,

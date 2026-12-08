@@ -12,7 +12,7 @@ Le bouton Actualiser relit le JSON publié ; il ne contacte jamais un fournisseu
 
 ## BET-361 : rattrapage et suivi des cotes
 
-Les créneaux de référence restent 6 h et 18 h Paris. Un contrôle horaire léger (`27 * * * *`) relit les dates du calendrier et des cotes. Il rattrape un créneau absent ou une collecte retardée dès que le journal de quota permet une réservation : deux tentatives par 24 h, espacées de 12 h, huit requêtes maximum par tentative. Il ne force jamais le quota et ne relance pas un calendrier à jour. Les briefings ne sont pas envoyés par ce contrôle horaire ; une collecte manuelle ne les envoie pas non plus par défaut.
+Les créneaux de référence restent 6 h et 18 h Paris. Un contrôle horaire léger (`27 * * * *`) relit les dates du calendrier et des cotes. Il rattrape un créneau absent ou une collecte retardée dès que le journal de quota permet une réservation : deux tentatives par 24 h, espacées de 12 h. Chaque tentative interroge le catalogue PropLine et les compétitions couvertes ayant des matchs à venir. Il ne force jamais le quota et ne relance pas un calendrier à jour. Les briefings ne sont pas envoyés par ce contrôle horaire ; une collecte manuelle ne les envoie pas non plus par défaut.
 
 Le flux publie `oddsHealth` : date de contrôle, état fresh/cache/delayed/partial/unavailable, raison collecte/cache-quota et couverture des matchs à venir et du jour avec au moins une cote admissible. Un flux récemment généré ne rend pas les anciennes cotes fraîches et un jour sans cote réelle ne produit plus un statut fournisseur vert. Le résumé Actions conserve les dates, la couverture et les échecs, sans secret ni réponse fournisseur brute.
 

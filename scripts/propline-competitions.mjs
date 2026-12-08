@@ -70,7 +70,7 @@ export async function collectCalendarOdds(
     key = process.env.PROPLINE_API_KEY,
     fetchImpl = fetch,
     now = Date.now(),
-    maxRequests = 8,
+    maxRequests = Infinity,
     ...options
   } = {}
 ) {
