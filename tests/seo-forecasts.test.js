@@ -43,9 +43,20 @@ test('capture horodatée pré-match et URL conservée malgré un changement de l
     (p) => p.path === snapshot.path
   );
   assert.equal(page.index, true);
-  assert.match(renderPage(page), /Score final ESPN : 0 – 2/);
-  assert.doesNotMatch(renderPage(page), /Équipe <1>/);
-  assert.match(renderPage(page), /Équipe &lt;1&gt;/);
+  const html = renderPage(page);
+  const schemas = [...html.matchAll(/<script type="application\/ld\+json">([^<]+)<\/script>/g)].map(
+    ([, json]) => JSON.parse(json)
+  );
+  assert.deepEqual(
+    schemas.map((schema) => schema['@type']),
+    ['BreadcrumbList', 'Article']
+  );
+  assert.equal(schemas[1].headline, page.title);
+  assert.equal(schemas[1].description, page.description);
+  assert.equal(schemas[1].mainEntityOfPage, 'https://pronosafe.fr' + page.path);
+  assert.match(html, /Score final ESPN : 0 – 2/);
+  assert.doesNotMatch(html, /Équipe <1>/);
+  assert.match(html, /Équipe &lt;1&gt;/);
 });
 
 test('pas de rétrocalcul ni d’indexation sans données avant le coup d’envoi', () => {
