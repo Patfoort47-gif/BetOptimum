@@ -103,12 +103,14 @@ test('publication avec sitemap sans ancres, robots et image sociale', async () =
   }
 });
 
-test('un seul h1 initial, court et lisible', async () => {
+test('un seul h1 initial avec la proposition de valeur', async () => {
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   assert.equal((html.match(/<h1\b/g) || []).length, 1);
-  assert.match(html, /<h1>Pronostics football et statistiques<\/h1>/);
-  assert.match(html, /<h2 id="calendar-hero-title">Vos matchs du jour<\/h2>/);
-  assert.match(html, /<h2>Résultats du modèle<\/h2>/);
+  assert.match(
+    html,
+    /<h1 id="home-title">Comprenez les pronostics football\. Testez vos analyses\. Sans miser un euro\.<\/h1>/
+  );
+  assert.match(html, /<h2 id="predictions-title">Résultats du modèle<\/h2>/);
   assert.match(html, /<h2>Rejoignez le club<\/h2>/);
 });
 
