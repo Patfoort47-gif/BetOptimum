@@ -27,10 +27,19 @@ const date = (offset) =>
         const next = p.locator('#next-match-day');
         await next.waitFor();
         assert.match(await next.innerText(), /Voir les matchs du/);
+        const explore = p.locator('#explore-today');
+        await explore.focus();
+        await p.keyboard.press('Enter');
+        assert.equal(
+          await p.locator('#matches').evaluate((el) => el === document.activeElement),
+          true
+        );
+        await next.scrollIntoViewIfNeeded();
         const nextBox = await next.boundingBox();
-        assert.ok(nextBox.y + nextBox.height < 600);
+        assert.ok(nextBox.y >= 0 && nextBox.y + nextBox.height <= p.viewportSize().height);
         assert.equal(await p.locator('#reset-match-filters').isVisible(), false);
         assert.equal(await p.locator('#conseils-du-jour').isVisible(), false);
+        assert.equal(await p.locator('#home-probability-preview').isVisible(), false);
         await next.click();
         await p.locator('.match-card').first().waitFor();
         assert.ok(await p.locator(`[data-date="${date(1)}"].active`).count());
@@ -51,6 +60,7 @@ const date = (offset) =>
         await q.evaluate(() => (location.hash = '#conseils-du-jour'));
         await q.locator('#conseils-du-jour').waitFor();
         assert.equal(await q.locator('#today-empty').isVisible(), false);
+        assert.equal(await q.locator('#home-probability-preview dd').count(), 3);
         assert.deepEqual(q.__errors, []);
         await q.close();
         console.log('OK accueil et filtres', width, dark);
@@ -69,13 +79,17 @@ const date = (offset) =>
     assert.equal(await noOddsCard.locator('[data-result-pick]:enabled').count(), 0);
     assert.equal(await noOddsCard.locator('.match-selection').count(), 0);
     assert.equal(await initial.locator('[data-date].active').getAttribute('data-date'), date(0));
-    assert.match(await initial.locator('#calendar-hero-title').innerText(), /^Vos matchs du jour/);
+    assert.match(await initial.locator('#match-period-title').innerText(), /^Les matchs du jour/);
+    assert.match(await initial.locator('#home-title').innerText(), /Sans miser un euro/);
     assert.equal(await initial.locator('#today-empty').isVisible(), false);
     await initial.locator(`[data-date="${date(1)}"]`).click();
     await initial.locator('#match-espn-3.match-card').waitFor();
     await initial.reload();
     await initial.locator('#match-espn-3.match-card').waitFor();
     assert.equal(await initial.locator('[data-date].active').getAttribute('data-date'), date(1));
+    await initial.locator('#explore-today').click();
+    await noOddsCard.waitFor();
+    assert.equal(await initial.locator('[data-date].active').getAttribute('data-date'), date(0));
     await initial.close();
 
     const badLink = await page(b, { query: '/#joueur-%ZZ' });

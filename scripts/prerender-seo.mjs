@@ -1,6 +1,7 @@
 // BET-276 : HTML public généré au déploiement, sans appel réseau ni serveur permanent.
 import { analyseMatch } from '../src/model/model.js';
 import { calendarDate } from '../src/model/calendar-model.js';
+import { predictionReport } from '../src/history/prediction-report.js';
 const escape = (s) =>
   String(s ?? '').replace(
     /[&<>"']/g,
@@ -47,4 +48,14 @@ export function prerenderSeo(html, data, now = Date.now()) {
     container,
     `<div id="match-list" class="match-list" aria-live="polite">${prerenderMatches(data, now)}</div>`
   );
+}
+
+export function prerenderModelOverview(history, now = Date.now()) {
+  if (!Array.isArray(history)) return '';
+  const report = predictionReport(history, {}, now);
+  if (!report.items.length || report.roi == null) return '';
+  const count = new Intl.NumberFormat('fr-FR');
+  const percent = new Intl.NumberFormat('fr-FR', { style: 'percent', maximumFractionDigits: 1 });
+  const date = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeZone: 'Europe/Paris' });
+  return `<dl class="model-overview"><div><dt>Pronostics réglés</dt><dd>${count.format(report.items.length)}</dd></div><div><dt>Taux de réussite</dt><dd>${percent.format(report.won.length / report.items.length)}</dd></div><div><dt>ROI simulé</dt><dd>${percent.format(report.roi / 100)}</dd></div></dl><p class="archive-note">Cotes réelles vérifiées · Période du ${date.format(new Date(report.first))} au ${date.format(new Date(report.last))}.</p>`;
 }

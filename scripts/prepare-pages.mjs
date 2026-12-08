@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { seoPages } from './seo/pages.mjs';
 import { writePages } from './seo/render.mjs';
 import { readForecasts } from './seo/snapshots.mjs';
-import { prerenderSeo } from './prerender-seo.mjs';
+import { prerenderModelOverview, prerenderSeo } from './prerender-seo.mjs';
 import { renderPublicPredictionResults } from './prerender-prediction-results.mjs';
 import { prematchProjection } from '../src/matches/match-insights.js';
 const root = new URL('../', import.meta.url);
@@ -164,7 +164,10 @@ export async function preparePages(out = new URL('../_site/', import.meta.url)) 
 `
   );
   await writePages(out, seoPages(fixtures, await readForecasts(), predictionHistory));
-  const index = prerenderSeo(indexSource, fixtures);
+  const index = prerenderSeo(indexSource, fixtures).replace(
+    '<!-- home-history-preview -->',
+    prerenderModelOverview(predictionHistory)
+  );
   await writeFile(
     new URL('index.html', out),
     index.replace(

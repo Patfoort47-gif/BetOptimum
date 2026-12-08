@@ -1854,3 +1854,174 @@ body .match-card .selection-summary .match-selection.selected {
   color: var(--text);
   background: var(--surface-2);
 }
+
+body #dashboard > .home-hero .hero-main {
+  gap: clamp(12px, 2vw, 18px);
+}
+
+body .home-hero h1 {
+  max-width: 24ch;
+  margin: 0;
+  font-size: clamp(28px, 5vw, 56px);
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+body .home-hero .hero-intro {
+  max-width: 64ch;
+  color: var(--muted);
+  font-size: clamp(14px, 1.6vw, 17px);
+}
+
+.home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.home-actions .button,
+.home-panel > .button {
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+}
+
+.home-reassurance {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.home-reassurance li::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-inline-end: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  vertical-align: 0.15em;
+}
+
+body .home-hero .hero-copy {
+  margin: 0;
+  max-width: 76ch;
+}
+
+.home-content:not(.tab-hidden) {
+  display: grid;
+  gap: 12px;
+}
+
+.home-panel {
+  min-width: 0;
+  padding: clamp(16px, 3vw, 28px);
+}
+
+.home-panel h2 {
+  margin: 0 0 8px;
+  font-size: clamp(19px, 3vw, 26px);
+}
+
+.home-panel p {
+  margin: 0 0 12px;
+  max-width: 76ch;
+}
+
+.home-panel .model-overview {
+  max-width: 38rem;
+  margin-block: 10px 6px;
+}
+
+.home-markets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-markets li {
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+}
+
+.home-markets span {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+}
+
+.home-steps {
+  margin: 0 0 14px;
+  padding-inline-start: 1.25em;
+}
+
+.home-steps li + li {
+  margin-top: 6px;
+}
+
+.home-panel #discovery:not([hidden]) {
+  margin-top: 12px;
+}
+
+.home-faq details {
+  border-top: 1px solid var(--line);
+}
+
+.home-faq summary {
+  display: list-item;
+  min-height: 44px;
+  padding: 12px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#matches {
+  scroll-margin-top: calc(var(--header-offset) + 10px);
+}
+
+@media (max-width: 700px) {
+  body #dashboard > .home-hero .hero-main.card {
+    padding: 16px;
+    border: 1px solid var(--line);
+    background-color: var(--surface);
+    background-image: radial-gradient(ellipse at 96% 8%, var(--accent-soft), transparent 69%);
+  }
+
+  .home-hero .home-actions .button {
+    width: 100%;
+  }
+
+  .home-markets {
+    grid-template-columns: 1fr;
+  }
+
+  main > .home-content {
+    order: 4;
+  }
+
+  body #matches {
+    padding-bottom: 0;
+  }
+
+  #matches > #today-empty {
+    order: 3;
+  }
+}
+
+#home-probability-preview {
+  margin-bottom: 14px;
+}
+
+#home-probability-preview p {
+  margin-bottom: 6px;
+}

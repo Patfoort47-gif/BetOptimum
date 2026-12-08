@@ -1342,6 +1342,7 @@ function updateSelectedMarkets() {
     );
   });
 }
+let lastHomeProbabilityMarkup = '';
 function renderMatches() {
   if (activeTab !== 'matches') return;
   const focusedMarket =
@@ -1363,14 +1364,6 @@ function renderMatches() {
       !hasMatchFilters(),
     notice = $('#today-empty'),
     nextButton = $('#next-match-day');
-  const heroTitle = $('#calendar-hero-title');
-  if (heroTitle)
-    heroTitle.textContent =
-      state.dateFilter === today
-        ? 'Vos matchs du jour'
-        : state.dateFilter === 'week'
-          ? 'Vos matchs des 7 prochains jours'
-          : `Vos matchs du ${longDay(state.dateFilter)}`;
   notice.hidden = !showTodayEmpty;
   if (showTodayEmpty) {
     const lastDay = isoDate(6);
@@ -1401,11 +1394,14 @@ function renderMatches() {
       ? 'Vos matchs favoris'
       : state.dateFilter === 'week'
         ? 'Les grandes affiches des 7 prochains jours'
-        : `Les matchs du ${longDay(state.dateFilter)}`;
+        : state.dateFilter === today
+          ? 'Les matchs du jour'
+          : `Les matchs du ${longDay(state.dateFilter)}`;
   $('#match-count').textContent =
     fixtureDataLoaded || matches.length
       ? `${matches.length} rencontre${matches.length > 1 ? 's' : ''}`
       : '';
+  const probabilityPreview = $('#home-probability-preview');
   const shown = state.dateFilter === 'week' ? matches.slice(0, visibleWeekLimit) : matches;
   const more = $('#match-list-more');
   more.hidden = shown.length === matches.length;
@@ -1418,6 +1414,7 @@ function renderMatches() {
   )
     return;
   if (fixturePreview) {
+    if (probabilityPreview) probabilityPreview.hidden = true;
     reconcileMatchCards(
       shown
         .map((match) => {
@@ -1440,6 +1437,7 @@ function renderMatches() {
   )?.id;
   if ($('#generator-panel')?.hidden === false) renderSafePicks(matches);
   const oddsFeedDate = html(sourceFreshness(state.oddsUpdatedAt, 'odds').label);
+  let previewMarkup = '';
   reconcileMatchCards(
     shown
       .map((m, index) => {
@@ -1497,6 +1495,17 @@ function renderMatches() {
                 : m.featured
                   ? '<span class="big-match">Grande affiche</span>'
                   : '';
+        if (
+          probabilityPreview &&
+          !previewMarkup &&
+          fixtureDataLoaded &&
+          !m.completed &&
+          !m.voided &&
+          kickoffAt(m) > Date.now() &&
+          a.available !== false
+        ) {
+          previewMarkup = `<p><strong>${html(m.home)} – ${html(m.away)}</strong> · ${longDay(m.date)}</p><dl class="model-overview"><div><dt>Domicile</dt><dd>${pct(a.probs.home)} %</dd></div><div><dt>Nul</dt><dd>${pct(a.probs.draw)} %</dd></div><div><dt>Extérieur</dt><dd>${pct(a.probs.away)} %</dd></div></dl>`;
+        }
         const share = /^espn-[0-9]+$/.test(m.id)
           ? `<button type="button" class="button secondary match-share-action" data-share-analysis="${html(m.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Partager l’analyse</button>`
           : '';
@@ -1504,6 +1513,13 @@ function renderMatches() {
       })
       .join('') || (showTodayEmpty ? '' : matchListEmpty())
   );
+  if (probabilityPreview) {
+    probabilityPreview.hidden = !previewMarkup;
+    if (lastHomeProbabilityMarkup !== previewMarkup) {
+      probabilityPreview.innerHTML = previewMarkup;
+      lastHomeProbabilityMarkup = previewMarkup;
+    }
+  }
   if (mobileDiagnostics && fixtureDataLoaded) {
     mobileDiagnostics.mark(matches.length ? 'calendrier-match' : 'calendrier-vide', true);
     mobileDiagnostics.markOnce('calendrier-enrichi');
@@ -4034,6 +4050,25 @@ function render() {
   renderTicket();
   updateStats();
 }
+const plainLinkClick = (event) =>
+  event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+$('#explore-today')?.addEventListener('click', (event) => {
+  if (!plainLinkClick(event)) return;
+  event.preventDefault();
+  document.querySelector(`#date-navigator [data-date="${isoDate(0)}"]`)?.click();
+  const calendar = $('#matches');
+  calendar.focus({ preventScroll: true });
+  calendar.scrollIntoView({ block: 'start', behavior: motionBehavior() });
+});
+document.querySelectorAll('[data-home-tab]').forEach((link) =>
+  link.addEventListener('click', (event) => {
+    if (!plainLinkClick(event)) return;
+    event.preventDefault();
+    const tab = link.dataset.homeTab;
+    setActiveTab(tab, true, null, 'push');
+    document.getElementById(tab)?.focus({ preventScroll: true });
+  })
+);
 $('#next-match-day')?.addEventListener('click', (event) => {
   const date = event.currentTarget.dataset.nextDate;
   document.querySelector(`[data-date="${date}"]`)?.click();
@@ -4042,6 +4077,7 @@ $('#next-match-day')?.addEventListener('click', (event) => {
 $('#date-navigator').addEventListener('click', (e) => {
   const b = e.target.closest('[data-date]');
   if (!b) return;
+  findInitialCalendarDate = false;
   if (state.dateFilter !== b.dataset.date) visibleWeekLimit = WEEK_MATCH_BATCH;
   state.dateFilter = chosenCalendarDate = b.dataset.date;
   rememberCalendarContext();
