@@ -5143,7 +5143,7 @@ body.join-open {
 .analytics-card {
   padding: var(--panel-padding);
 }
-#predictions > details.card,
+#prediction-content > details.card,
 #boutique > .card {
   padding: var(--panel-padding);
   margin-bottom: 16px;

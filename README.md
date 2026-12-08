@@ -20,7 +20,7 @@ Ouvrir ensuite `http://localhost:4173`. Le démarrage prépare le site statique 
 npm test
 ```
 
-Sans compte, les données utilisateur restent dans `localStorage`. Avec un compte Supabase, les paris sont enregistrés et réglés côté serveur (tickets certifiés), la bankroll vit sur le serveur, favoris et profil sont synchronisés ; le nom d’utilisateur, l’avatar et les statistiques calculées par le serveur alimentent les classements publics. Les probabilités sont indicatives et ne garantissent aucun résultat. 18+ — jouez de façon responsable.
+Sans compte, les données utilisateur restent dans `localStorage`. Avec un compte Supabase, les paris sont enregistrés et réglés côté serveur (tickets certifiés), la bankroll vit sur le serveur, favoris et profil sont synchronisés ; le profil et ses options de visibilité sont gérés dans le compte. Les probabilités sont indicatives et ne garantissent aucun résultat. 18+ — jouez de façon responsable.
 
 ## Données sportives
 

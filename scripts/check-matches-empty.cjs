@@ -30,7 +30,7 @@ const date = (offset) =>
         const nextBox = await next.boundingBox();
         assert.ok(nextBox.y + nextBox.height < 600);
         assert.equal(await p.locator('#reset-match-filters').isVisible(), false);
-        assert.equal(await p.locator('#daily-selection').isVisible(), false);
+        assert.equal(await p.locator('#conseils-du-jour').isVisible(), false);
         await next.click();
         await p.locator('.match-card').first().waitFor();
         assert.ok(await p.locator(`[data-date="${date(1)}"].active`).count());
@@ -47,7 +47,9 @@ const date = (offset) =>
 
         const q = await page(b, { width, dark, data: { ...fixtures, matches: ready } });
         await q.locator('.match-card').first().waitFor();
-        assert.ok(await q.locator('#daily-selection').isVisible());
+        assert.equal(await q.locator('#conseils-du-jour').isVisible(), false);
+        await q.evaluate(() => (location.hash = '#conseils-du-jour'));
+        await q.locator('#conseils-du-jour').waitFor();
         assert.equal(await q.locator('#today-empty').isVisible(), false);
         assert.deepEqual(q.__errors, []);
         await q.close();
@@ -59,21 +61,27 @@ const date = (offset) =>
       date: date(1),
       kickoff: new Date(Date.now() + 26 * 3600000).toISOString()
     };
-    const noOdds = { ...fixtures.matches[0], realOddsMarkets: [], bookmakerOffers: [] };
+    const noOdds = { ...fixtures.matches[0], odds: {}, realOddsMarkets: [], bookmakerOffers: [] };
     const initial = await page(b, { data: { ...fixtures, matches: [noOdds, future] } });
-    await initial.locator('#match-espn-3').waitFor();
-    assert.equal(await initial.locator('[data-date].active').getAttribute('data-date'), date(1));
-    assert.match(await initial.locator('#calendar-hero-title').innerText(), /^Vos matchs du /);
-    assert.equal(
-      await initial.evaluate(() => localStorage.getItem('betoptimum-calendar-context')),
-      null
-    );
-    await initial.locator(`[data-date="${date(0)}"]`).click();
-    await initial.locator('#next-match-day').waitFor();
-    await initial.reload();
-    await initial.locator('#next-match-day').waitFor();
+    const noOddsCard = initial.locator('#match-espn-1.match-card');
+    await noOddsCard.waitFor();
+    assert.match(await noOddsCard.innerText(), /Indisponible/);
+    assert.equal(await noOddsCard.locator('[data-result-pick]:enabled').count(), 0);
+    assert.equal(await noOddsCard.locator('.match-selection').count(), 0);
     assert.equal(await initial.locator('[data-date].active').getAttribute('data-date'), date(0));
+    assert.match(await initial.locator('#calendar-hero-title').innerText(), /^Vos matchs du jour/);
+    assert.equal(await initial.locator('#today-empty').isVisible(), false);
+    await initial.locator(`[data-date="${date(1)}"]`).click();
+    await initial.locator('#match-espn-3.match-card').waitFor();
+    await initial.reload();
+    await initial.locator('#match-espn-3.match-card').waitFor();
+    assert.equal(await initial.locator('[data-date].active').getAttribute('data-date'), date(1));
     await initial.close();
+
+    const badLink = await page(b, { query: '/#joueur-%ZZ' });
+    await badLink.locator('.match-card').first().waitFor();
+    assert.deepEqual(badLink.__errors, []);
+    await badLink.close();
     const noUpcoming = await page(b, { data: { ...fixtures, matches: [] } });
     await noUpcoming.locator('#today-empty').waitFor();
     assert.equal(await noUpcoming.locator('#next-match-day').isVisible(), false);
@@ -93,17 +101,69 @@ const date = (offset) =>
         matches: fixtures.matches.map((m) => ({ ...m, analysisStatus: 'ready' }))
       }
     });
-    await loading.locator('.match-skeleton').first().waitFor();
+    await loading.locator('.match-skeleton, .match-preview-card').first().waitFor();
     assert.equal(await loading.locator('#match-list .guided-empty').count(), 0);
-    assert.equal(await loading.locator('#daily-selection').isVisible(), false);
+    assert.equal(await loading.locator('#conseils-du-jour').isVisible(), false);
     release();
     await loading.locator('.match-card').first().waitFor();
     await loading.close();
     const failed = await page(b, { network: true });
     await failed.locator('#match-list [data-retry-matches]').waitFor();
     assert.equal(await failed.locator('#match-list .guided-empty').count(), 0);
-    assert.equal(await failed.locator('#daily-selection').isVisible(), false);
+    assert.equal(await failed.locator('#conseils-du-jour').isVisible(), false);
     await failed.close();
+
+    const odds = await page(b, {
+      data: {
+        ...fixtures,
+        matchOffersSchema: 1,
+        matches: fixtures.matches.map(({ bookmakerOffers, ...match }) => ({
+          ...match,
+          bookmakerCount: bookmakerOffers.length,
+          oddsBookmakerCounts: { home: bookmakerOffers.length },
+          offerVersion: 'recette',
+          analysisStatus: 'ready'
+        }))
+      }
+    });
+    let resolveOffers;
+    const offersResponse = new Promise((resolve) => (resolveOffers = resolve));
+    await odds.route('**/data/match-offers/**', async (route) => {
+      await offersResponse;
+      await route.fulfill({ status: 503, body: 'Indisponible' });
+    });
+    await odds.locator('#match-espn-1 .match-explanation > summary').click();
+    await odds.locator('#match-espn-1 .bookmaker-comparison > summary').click();
+    await odds.getByText('Chargement des offres…', { exact: true }).waitFor();
+    resolveOffers();
+    await odds.getByText('Impossible de charger le détail des cotes.').waitFor();
+    await odds.route('**/data/match-offers/**', (route) => route.fulfill({ json: [] }));
+    await odds.locator('[data-retry-bookmakers]').click();
+    await odds.getByText('Aucune offre détaillée admissible pour ce match.').waitFor();
+    await odds.close();
+
+    const archive = await page(b);
+    let resolveArchive;
+    const archiveResponse = new Promise((resolve) => (resolveArchive = resolve));
+    await archive.route('**/data/predictions-history.json', async (route) => {
+      await archiveResponse;
+      await route.fulfill({ status: 503, body: 'Indisponible' });
+    });
+    await archive.evaluate(() => (location.hash = '#bilan-pronos'));
+    await archive.getByText('Chargement des résultats du modèle…', { exact: true }).waitFor();
+    assert.equal(await archive.locator('#prediction-content').isVisible(), false);
+    assert.equal(await archive.locator('#retry-predictions').isDisabled(), true);
+    resolveArchive();
+    await archive.getByText('Bilan indisponible : réessayez le chargement.').waitFor();
+    assert.equal(await archive.locator('#prediction-content').isVisible(), false);
+    await archive.route('**/data/predictions-history.json', (route) => route.fulfill({ json: [] }));
+    await archive.locator('#retry-predictions').click();
+    await archive.locator('#prediction-content').waitFor();
+    assert.match(
+      await archive.locator('#prediction-history').innerText(),
+      /premiers matchs réglés/
+    );
+    await archive.close();
     console.log('OK chargement et erreur distincts');
   } finally {
     await b.close();

@@ -134,7 +134,7 @@ test('HTML public lisible sans JS, échappé et sans match ancien ni donnée pri
       generatedAt: new Date(now).toISOString(),
       matches: [
         m,
-        { ...m, id: 'ineligible', home: 'Masquer ce match', bookmakerOffers: [] },
+        { ...m, id: 'ineligible', home: 'Match sans cote', bookmakerOffers: [] },
         { ...m, id: 'old', date: '2026-11-09', home: 'Ancien' }
       ],
       accounts: [{ email: 'private@example.org' }]
@@ -146,7 +146,8 @@ test('HTML public lisible sans JS, échappé et sans match ancien ni donnée pri
     );
   assert.match(html, /Probabilités du modèle/);
   assert.match(html, /&lt;script&gt;/);
-  assert.doesNotMatch(html, /<script>|Ancien|Masquer ce match|private@example/);
+  assert.doesNotMatch(html, /<script>|Ancien|private@example/);
+  assert.match(html, /Match sans cote/);
   assert.match(html, /18\+/);
   const unavailable = prerenderSeo(
     '<div id="match-list" class="match-list" aria-live="polite"></div>',
