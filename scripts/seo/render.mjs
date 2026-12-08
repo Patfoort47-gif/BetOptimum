@@ -52,7 +52,7 @@ export function renderPage({
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#090D16">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.googletagmanager.com; style-src 'self'; font-src 'self'; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com; img-src 'self' https://*.google-analytics.com https://*.analytics.google.com; base-uri 'none'; form-action 'none'">
 <title>${fullTitle}</title>
 <meta name="description" content="${desc}">
 <link rel="canonical" href="${canonical}">
@@ -72,6 +72,7 @@ ${index ? '' : '<meta name="robots" content="noindex,follow">'}
 <script src="/theme-bootstrap.js"></script>
 <link rel="stylesheet" href="/styles.css">
 <link rel="stylesheet" href="/styles/seo.css">
+<link rel="stylesheet" href="/styles/audience-consent.css">
 ${schema(breadcrumbs)}
 ${data ? schema(data) : ''}
 </head>
@@ -100,8 +101,10 @@ ${body}
     .map(([href, label]) => link(href, label))
     .join(' · ')}</nav>
 <p>Paris virtuels · 18+ · Aucune garantie de gain. ${link('/confidentialite/', 'Confidentialité')}</p>
+<button type="button" class="button secondary" data-audience-preferences hidden>Préférences de mesure d’audience</button>
 </footer>
 </main>
+<script type="module" src="/src/core/audience-measurement.js"></script>
 </body>
 </html>`;
 }

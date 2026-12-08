@@ -8,7 +8,7 @@ test('BET-303 : CSP précoce, sources de script explicites et pas de gestionnair
   assert.ok(html.indexOf('Content-Security-Policy') < html.indexOf('<script'));
   assert.equal(
     policy.split('; ').find((directive) => directive.startsWith('script-src ')),
-    "script-src 'self' https://*.googlesyndication.com https://*.doubleclick.net https://fundingchoicesmessages.google.com"
+    "script-src 'self' https://www.googletagmanager.com https://*.googlesyndication.com https://*.doubleclick.net https://fundingchoicesmessages.google.com"
   );
   assert.match(policy, /script-src-attr 'none'/);
   assert.doesNotMatch(policy, /unsafe-eval|script-src[^;]*unsafe-inline|\*\.supabase/);
