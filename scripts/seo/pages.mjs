@@ -337,10 +337,12 @@ export function seoPages(fixtures, forecasts, history, now = Date.now()) {
       .filter((r) => r.id !== m.id && r.league === m.league && r.probabilities)
       .sort(recent)
       .slice(0, 4);
+    const title = `${label(m)} : analyse du ${m.date}`;
+    const description = `Analyse de ${label(m)} en ${m.league}. Retrouvez la date du match, les données de forme et les probabilités disponibles.`;
     add(
       path,
-      `${label(m)} : analyse du ${m.date}`,
-      `Analyse de ${label(m)} en ${m.league}. Retrouvez la date du match, les données de forme et les probabilités disponibles.`,
+      title,
+      description,
       `<p>${time(scheduledKickoff)} · ${link(leaguePath, m.league)}.</p><p>${teamLink(m.home, m.homeId)} · ${teamLink(m.away, m.awayId)}</p>` +
         section(
           'Résultat',
@@ -376,13 +378,12 @@ export function seoPages(fixtures, forecasts, history, now = Date.now()) {
         data:
           !m.voided && m.probabilities
             ? {
-                '@type': 'SportsEvent',
-                name: label(m),
-                startDate: scheduledKickoff,
-                sport: 'Football',
-                url: origin + path,
-                homeTeam: { '@type': 'SportsTeam', name: m.home },
-                awayTeam: { '@type': 'SportsTeam', name: m.away }
+                '@type': 'Article',
+                headline: title,
+                description,
+                inLanguage: 'fr',
+                mainEntityOfPage: origin + path,
+                author: { '@type': 'Organization', name: 'PronoSafe', url: origin + '/' }
               }
             : null
       }
