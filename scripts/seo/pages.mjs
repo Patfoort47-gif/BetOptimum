@@ -183,7 +183,8 @@ export function seoPages(fixtures, forecasts, history, now = Date.now()) {
       ],
       methodologie: [
         ['/statistiques-football/', 'Moyennes et échantillons'],
-        ['/performances/', 'Registre des pronostics']
+        ['/performances/', 'Registre des pronostics'],
+        ['/bilan-des-pronostics/#integrite', 'Origine et intégrité des résultats']
       ],
       faq: [
         ['/methodologie/', 'Méthodologie'],

@@ -25,13 +25,24 @@
       <!-- prediction-results -->
       <p><a href="../#bilan-pronos">Consulter les chiffres et les pronostics réglés dans l’application</a>.</p>
       <!-- /prediction-results -->
-      <h2>Comment comparer les résultats des pronostics ?</h2>
-      <p>Dans le bilan interactif, filtrez les résultats par période, compétition ou type de pari. À taux de réussite identique, deux séries de pronostics peuvent donner un profit simulé différent selon les cotes et les mises prises en compte.</p>
-      <p>La simulation mise 15 € sur un pronostic si son rendement estimé atteint au moins 10 %, et 5 € en dessous. Ce rendement se calcule en multipliant la probabilité estimée par la cote décimale, puis en soustrayant 1. La mise de repli est de 10 € si la probabilité est indisponible. Le taux de réussite indique la part des pronostics réussis. Le ROI rapporte le profit net au total des mises prises en compte. Consultez aussi le nombre de pronostics derrière ces chiffres.</p>
-      <h2>Quelles cotes sont prises en compte ?</h2>
-      <p>Par défaut, le calcul du ROI utilise les cotes réelles d’origine vérifiée. Les anciennes cotes synthétiques et les cotes d’origine inconnue restent consultables dans l’archive avec le filtre « Origine des cotes ».</p>
-      <p>Le taux de réussite et le ROI excluent les pronostics en attente et les annulations. Plusieurs pronostics peuvent concerner un même match. Les résultats passés ne garantissent pas les résultats futurs.</p>
+      <h2>Lire les résultats</h2>
+      <dl>
+        <dt><strong>Pronostics terminés</strong></dt><dd>Pronostics gagnés ou perdus avec une cote décimale exploitable, supérieure à 1.</dd>
+        <dt><strong>Gagnés et perdus</strong></dt><dd>Issues favorables ou défavorables selon le résultat du match et la règle du marché sélectionné.</dd>
+        <dt><strong>Taux de réussite</strong></dt><dd>Nombre de pronostics gagnés divisé par le nombre de pronostics comptabilisés.</dd>
+        <dt><strong>ROI simulé</strong></dt><dd>Retours moins mises, divisés par les mises et exprimés en pourcentage. Le résultat est indisponible quand aucune mise n’est comptabilisée.</dd>
+        <dt><strong>Période, marchés et historique</strong></dt><dd>La période porte sur les dates des matchs en heure de Paris. La répartition indique le nombre de gains sur le total et le profit simulé par type de pari. Le journal présente les matchs du plus récent au plus ancien.</dd>
+      </dl>
+      <h2>Mises et exclusions du ROI</h2>
+      <p>La simulation mise 15 € si le rendement estimé atteint au moins 10 %, et 5 € en dessous. Le rendement estimé de cette simulation correspond à la probabilité archivée multipliée par la cote, puis diminuée de 1. La mise de repli est de 10 € si la probabilité manque ou est invalide.</p>
+      <p>Le ROI de référence utilise les cotes réelles identifiées dans l’archive. Les pronostics en attente, remboursés ou sans cote exploitable sont hors calcul. Le filtre « Origine des cotes » donne accès aux anciennes cotes synthétiques et aux cotes d’origine inconnue pour une simulation exploratoire.</p>
+      <h2 id="integrite">Origine et intégrité des résultats</h2>
+      <p>Le bilan utilise les pronostics et les scores publiés dans l’archive du site. Le pipeline reprend la dernière sélection conservée à partir du coup d’envoi, puis ajoute un résultat par match. Lors d’une actualisation normale, une entrée déjà présente est conservée.</p>
+      <p>La date de capture et l’heure du coup d’envoi figurent dans les entrées qui disposent de ces informations. Des entrées anciennes sont incomplètes. Le jour du match est conservé. L’heure de règlement et la date de première publication ne figurent pas dans le registre. L’historique Git permet de suivre les mises à jour du fichier, qui reste modifiable par un accès privilégié.</p>
+      <p>Le journal public couvre les pronostics du site. Les paris virtuels et le solde d’un compte sont consultables dans son historique personnel.</p>
+      <p><strong>Les performances passées ne garantissent pas les résultats futurs.</strong></p>
       <a class="button primary" href="../#bilan-pronos">Voir les chiffres et l’historique des pronostics</a>
+      <p><a href="../methodologie/">Comprendre la méthodologie du modèle</a></p>
       <p><a href="../lexique-des-paris/">Comprendre les cotes et la value</a></p>
       <p class="muted">Simulation sans argent réel · Paris virtuels · 18+ · Aucune garantie de gain.</p>
       <button type="button" class="button secondary" data-audience-preferences hidden>Préférences de mesure d’audience</button>
