@@ -1411,7 +1411,7 @@ function resultSelections(match, analysis) {
   return `<div class="match-result-picks${analysis.available === false && ['home', 'draw', 'away'].some((key) => quoteAvailable(match, key)) ? ' quotes-only' : ''}" role="group" aria-label="Résultat du match : cote réelle et probabilité estimée">${buttons}</div>`;
 }
 function quickSelection(match, best) {
-  if (!best?.key && match.league === 'Ligue 2' && !matchHasAvailableQuote(match))
+  if (!best?.key && !matchHasAvailableQuote(match))
     return '<p class="analysis-note">Cotes indisponibles pour ce match. Les statistiques restent consultables.</p>';
   if (!best?.key)
     return '<div class="recommended"><span class="selection-eyebrow">LA SÉLECTION DU MATCH</span><strong>Aucune sélection admissible</strong><small>Il faut une cote supérieure à 1,15 et au moins 10 bookmakers par sélection.</small></div>';
@@ -2942,19 +2942,13 @@ function renderFixtureNotice() {
   notice.hidden = fixturesStatus !== 'error' || !fixtureDataLoaded;
   if (notice.hidden) return;
   const dates = {
-    calendar: state.feedDates?.calendar,
-    scores: state.feedDates?.scores,
-    odds: state.oddsUpdatedAt
+    Calendrier: sourceFreshness(state.feedDates?.calendar, 'calendar').label,
+    Scores: sourceFreshness(state.feedDates?.scores, 'scores').label,
+    Cotes: sourceFreshness(state.oddsUpdatedAt, 'odds').label
   };
-  const parts = [
-    'Actualisation impossible. Dernières données disponibles',
-    `calendrier ${sourceFreshness(dates?.calendar, 'calendar').label}`,
-    `scores ${sourceFreshness(dates?.scores, 'scores').label}`,
-    `cotes ${sourceFreshness(dates?.odds, 'odds').label}`
-  ];
-  const text = parts.join(' · ') + '.';
-  const status = notice.querySelector('p');
-  if (status.textContent !== text) status.textContent = text;
+  notice.querySelector('ul').innerHTML = Object.entries(dates)
+    .map(([label, date]) => `<li><strong>${label}</strong> · ${html(date)}</li>`)
+    .join('');
 }
 function resumeFixtures() {
   if (!document.hidden && Date.now() - lastFixtureRequestAt >= 60000) loadLiveFixtures();

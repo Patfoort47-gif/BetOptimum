@@ -4,12 +4,27 @@ const { browser, page, fixtures, base } = require('./ui-mobile-fixtures.cjs');
 async function run() {
   const b = await browser();
   try {
-    const next = { ...fixtures, fixtureVersion: 'network-recovered' };
+    const champions = Array.from({ length: 9 }, (_, index) => {
+      const match = {
+        ...fixtures.matches[0],
+        id: `espn-${index + 1}`,
+        league: 'Ligue des champions'
+      };
+      return index < 7 ? match : { ...match, realOddsMarkets: [], bookmakerOffers: [] };
+    });
+    const next = { ...fixtures, matches: champions, fixtureVersion: 'network-recovered' };
     const cold = await page(b, { network: true });
     await cold.locator('#match-list [data-retry-matches]').waitFor();
     await cold.route('**/data/fixtures.json', (route) => route.fulfill({ json: next }));
     await cold.locator('#match-list [data-retry-matches]').click();
     await cold.locator('#match-list .match-card').first().waitFor();
+    assert.equal(await cold.locator('#match-list .match-card').count(), 9);
+    assert.equal(await cold.locator('#match-espn-8 [data-market]:enabled').count(), 0);
+    await cold.locator('[data-league-menu]').click();
+    assert.match(
+      await cold.locator('#competition-options [data-filter="Ligue des champions"]').innerText(),
+      /9 matchs sur la période/
+    );
     assert.equal(await cold.locator('#fixture-network-notice').isVisible(), false);
     await cold.close();
 
@@ -26,8 +41,15 @@ async function run() {
     const notice = cached.locator('#fixture-network-notice');
     await notice.waitFor();
     await cached.locator('#match-list .match-card').first().waitFor();
-    for (const name of ['calendrier', 'scores', 'cotes'])
+    const summary = notice.locator('summary');
+    const retry = notice.getByRole('button', { name: 'Réessayer' });
+    assert.equal(await retry.isVisible(), false);
+    await summary.click();
+    for (const name of ['Calendrier', 'Scores', 'Cotes'])
       assert.match(await notice.innerText(), new RegExp(name + ' .*Paris'));
+    assert.equal(await retry.isVisible(), true);
+    await summary.click();
+    assert.equal(await retry.isVisible(), false);
     await cached.evaluate(() => {
       for (let i = 0; i < 5; i++) document.dispatchEvent(new Event('visibilitychange'));
     });
