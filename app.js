@@ -22,6 +22,11 @@ import { escapeHtml as html } from './src/core/html.js';
 import { installImageFallbacks } from './src/core/image-fallback.js';
 import { renderCalibration } from './src/history/prediction-calibration.js';
 import { predictionProvenance } from './src/history/prediction-provenance.js';
+import {
+  analysisGlossary,
+  capturedAtMarkup,
+  prematchGoalDisplay
+} from './src/matches/analysis-display.js';
 import { fairOddsMarkup } from './src/matches/fair-odds.js';
 import { opportunityMarkup, valueBetMarkup, dataBasisMarkup } from './src/matches/opportunity.js';
 import { prepareAnalyses } from './src/model/analysis-loader.js';
@@ -41,7 +46,7 @@ initPwa();
 import { teamFormMarkup } from './src/matches/team-form.js';
 import { copyBetSelections } from './src/ticket/copy-bet.js';
 import { UI_COPY, applyUiCopy } from './src/core/ui-copy.js';
-import { initMetricHelp } from './src/matches/metric-help.js?v=bet194';
+import { initMetricHelp } from './src/matches/metric-help.js';
 import { initHeaderOffset } from './src/core/layout-offset.js';
 import {
   adjustStake,
@@ -454,7 +459,7 @@ function loadDetailStyles() {
 function ensureDetails() {
   if (!detailsPromise)
     detailsPromise = Promise.all([
-      import('./src/matches/details.js?v=bet409-ux4'),
+      import('./src/matches/details.js?v=match-analysis'),
       loadDetailStyles()
     ])
       .then(
@@ -908,16 +913,19 @@ function statLine(label, note, home, away, scale) {
     `<div class="stat-side ${cls}"><span class="stat-num">${decimal(value, 1)}</span><span class="stat-bar"><i style="--w:${Math.min(100, (value / scale) * 100)}%"></i></span></div>`;
   return `<div class="stat-row">${side(home, 'home')}<span class="stat-label">${html(label)}${note ? `<small>${html(note)}</small>` : ''}</span>${side(away, 'away')}</div>`;
 }
+function matchGoalEstimate(match) {
+  const goals = prematchGoalDisplay(match, kickoffAt(match));
+  return `<section class="match-stats"><h3 class="match-stats-title">Estimation des buts</h3>${
+    goals
+      ? `<p class="analysis-kind">Estimation du modèle</p><dl class="analysis-goals"><div><dt>${html(match.home)}</dt><dd>${decimal(goals.home)}</dd></div><div><dt>${html(match.away)}</dt><dd>${decimal(goals.away)}</dd></div></dl>${capturedAtMarkup(goals.capturedAt)}`
+      : '<p class="analysis-unavailable">Prévision d’avant-match indisponible.</p>'
+  }</section>`;
+}
 function matchStats(m) {
   const hs = m.homeStats,
     as = m.awayStats,
     tracked = hs?.sample && as?.sample,
-    scale = Math.max(
-      3,
-      m.homeGoals,
-      m.awayGoals,
-      tracked ? Math.max(hs.avgScored, as.avgScored) : 0
-    ),
+    scale = Math.max(3, tracked ? Math.max(hs.avgScored, as.avgScored) : 0),
     short = tracked
       ? [
           [m.home, hs.sample],
@@ -932,8 +940,8 @@ function matchStats(m) {
       : '',
     rows = tracked
       ? `<div class="stat-row"><div class="stat-side home">${formDots(hs)}</div><span class="stat-label">Forme<small>5 derniers matchs</small></span><div class="stat-side away">${formDots(as)}</div></div>${statLine('Buts marqués', 'par match', hs.avgScored, as.avgScored, scale)}${statLine('Buts encaissés', 'par match', hs.avgConceded, as.avgConceded, scale)}`
-      : '<div class="stat-row"><span class="stat-na">Forme non suivie pour cette compétition</span></div>';
-  return `<div class="match-stats"><h3 class="match-stats-title">Le match en chiffres</h3><div class="stats-team-names"><span>${logoTag('crest mini', m.homeLogo, m.home)}${html(m.home)}</span><span>${logoTag('crest mini', m.awayLogo, m.away)}${html(m.away)}</span></div>${rows}${statLine('Buts attendus', m.statsSource ? 'selon la forme réelle' : 'estimation du modèle', m.homeGoals, m.awayGoals, scale)}${short ? `<p class="stat-note">${html(short)}</p>` : ''}</div>`;
+      : '<p class="analysis-unavailable">Statistiques récentes indisponibles pour cette rencontre.</p>';
+  return `<section class="match-stats"><h3 class="match-stats-title">Statistiques récentes</h3>${tracked ? `<div class="analysis-kinds"><span class="analysis-kind analysis-observed">Résultats collectés</span><span class="analysis-kind analysis-calculated">Moyennes calculées</span></div>${m.statsSource ? `<p class="analysis-source">Source ${html(m.statsSource)}</p>` : ''}` : ''}<div class="stats-team-names"><span>${logoTag('crest mini', m.homeLogo, m.home)}${html(m.home)}</span><span>${logoTag('crest mini', m.awayLogo, m.away)}${html(m.away)}</span></div>${rows}${short ? `<p class="stat-note">${html(short)}</p>` : ''}${tracked ? '<p class="stat-note">V : victoire · N : nul · D : défaite</p>' : ''}</section>`;
 }
 // Fiches équipe et match (details.js) : identifiants ESPN du pipeline, sinon lus dans l'adresse du logo.
 const teamIdOf = (m, side) =>
@@ -1439,7 +1447,10 @@ function renderMatches() {
     new Set(matches.filter(isLive).map((match) => match.id))
   )?.id;
   if ($('#generator-panel')?.hidden === false) renderSafePicks(matches);
-  const oddsFeedDate = html(sourceFreshness(state.oddsUpdatedAt, 'odds').label);
+  const calendarFeedDate = html(sourceFreshness(state.feedDates?.calendar, 'calendar').label),
+    scoresFeedDate = html(sourceFreshness(state.feedDates?.scores, 'scores').label),
+    oddsFeedDate = html(sourceFreshness(state.oddsUpdatedAt, 'odds').label),
+    glossary = analysisGlossary();
   let previewMarkup = '';
   reconcileMatchCards(
     shown
@@ -1475,11 +1486,12 @@ function renderMatches() {
             : live
               ? `<div class="live-score"><span class="live-badge"><i></i>${state.liveErrors[m.id] ? 'Direct momentanément indisponible' : `En direct · ${html(live.clock)}`}</span><strong>${html(live.home)} : ${html(live.away)}</strong><small class="live-updated" data-live-updated="${html(m.id)}">Mis à jour ${liveAge(live.updatedAt)}</small></div>`
               : `<div class="kickoff"><small>${dayLabel}</small><strong>${html(m.time)}</strong>${state.liveErrors[m.id] ? '<small class="live-error">Direct ESPN momentanément indisponible</small>' : ''}</div>`,
-          probs = m.completed
-            ? ''
-            : !outcomes
-              ? '<p class="analysis-note" role="status">Probabilités indisponibles : données du modèle insuffisantes.</p>'
-              : `<div class="prob-bar match-outcome" role="img" aria-label="Probabilités du modèle : 1 ${outcomes.home} %, nul ${outcomes.draw} %, 2 ${outcomes.away} %"><h3>${isSpot && !best ? 'Le choc du jour : les probabilités du modèle' : 'Issue du match'}</h3><div class="prob-track"><i class="p-home" style="--w:${outcomes.home}%"></i><i class="p-draw" style="--w:${outcomes.draw}%"></i><i class="p-away" style="--w:${outcomes.away}%"></i></div><div class="prob-legend"><span>${html(m.home)}<b>${outcomes.home} %</b></span><span>Nul<b>${outcomes.draw} %</b></span><span>${html(m.away)}<b>${outcomes.away} %</b></span></div></div>`,
+          probs =
+            m.completed || m.voided
+              ? ''
+              : !outcomes
+                ? '<p class="analysis-unavailable" role="status">Probabilités 1N2 indisponibles · données du modèle insuffisantes.</p>'
+                : `<div class="prob-bar match-outcome" role="img" aria-label="Probabilités 1N2 estimées : victoire à domicile ${outcomes.home} %, nul ${outcomes.draw} %, victoire à l’extérieur ${outcomes.away} %"><h3>Probabilités 1N2 <small class="analysis-kind">Estimation</small></h3><div class="prob-track"><i class="p-home" style="--w:${outcomes.home}%"></i><i class="p-draw" style="--w:${outcomes.draw}%"></i><i class="p-away" style="--w:${outcomes.away}%"></i></div><div class="prob-legend"><span>${html(m.home)}<b>${outcomes.home} %</b></span><span>Nul<b>${outcomes.draw} %</b></span><span>${html(m.away)}<b>${outcomes.away} %</b></span></div></div>`,
           betting = m.voided
             ? '<div class="live-note"><span>Match annulé</span><strong>Paris remboursés</strong></div>'
             : m.completed && !best
@@ -1512,7 +1524,7 @@ function renderMatches() {
         const share = /^espn-[0-9]+$/.test(m.id)
           ? `<button type="button" class="button secondary match-share-action" data-share-analysis="${html(m.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Partager l’analyse</button>`
           : '';
-        return `<article id="match-${html(m.id)}" data-id="${html(m.id)}" class="match-card${m.featured ? ' featured' : ''}${m.completed ? ' completed' : ''}${live ? ' live' : ''}${state.goal?.id === m.id && state.goal.until > Date.now() ? ' goal' : ''}"><div class="match-hero">${stadiumMarkup(m)}<div class="match-head"><span class="match-league">${logoTag('league-logo small', leagueLogoUrl(m.league), m.league, null, index === 0)}<b>${html(m.league)}</b><span class="match-date">· ${longDay(m.date)}</span></span><span class="match-head-badges">${tag}</span><button type="button" class="match-header-stats" data-match-stats="${html(m.id)}" aria-haspopup="dialog" aria-controls="detail-dialog" aria-label="Voir les stats de ${html(m.home)} contre ${html(m.away)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16M8 16v-4m5 4V8m5 8V5"/></svg><span class="stats-long">Voir les stats</span><span class="stats-short">Stats</span></button></div><div class="match-teams"><div class="team-group"><button class="team home" ${teamData(m, 'home')}>${teamLogoMarkup(m, 'home', index === 0)}<strong>${html(m.home)}</strong></button>${teamFormMarkup(m.homeStats, m.home)}</div>${`<div class="match-center">${center}</div>`}<div class="team-group"><button class="team away" ${teamData(m, 'away')}>${teamLogoMarkup(m, 'away', index === 0)}<strong>${html(m.away)}</strong></button>${teamFormMarkup(m.awayStats, m.away)}</div></div></div><div class="match-overview">${!m.completed && !m.voided && !live && kickoffAt(m) > Date.now() ? quickSelection(m, best) : ''}${probs}${opportunityMarkup(a, best)}</div>${resultSelections(m, a)}<details class="match-secondary match-other-markets" data-stats="${html(m.id)}-more-picks"${expandedMatchStats.has(m.id + '-more-picks') ? ' open' : ''}><summary>Voir plus de pronostics <span aria-hidden="true">▼</span></summary>${betting}</details><p class="selection-feedback" data-selection-feedback="${html(m.id)}" hidden></p><details id="match-stats-${html(m.id)}" class="match-secondary match-explanation" data-stats="${html(m.id)}-resources"${expandedMatchStats.has(m.id + '-resources') ? ' open' : ''}><summary>Détails du modèle</summary><div class="match-resources" role="region" aria-label="Le match en chiffres"><section class="match-indicators" aria-label="Indicateurs et comparaison des cotes"><div class="match-follow-actions" role="group" aria-label="Suivre les équipes du match">${fav(m.home)}${fav(m.away)}</div>${valueBetMarkup(a)}${opportunityMarkup(a, best)}${stats}${fairOddsMarkup(a, best)}${!m.completed && !live && !m.voided ? matchPreviewMarkup(m) : ''}<p class="stat-note">Flux de cotes · ${oddsFeedDate}. Une offre conservée peut être plus ancienne.</p><button type="button" class="button secondary" data-match-model-report>Résultats du modèle</button>${share}<p class="stat-note">V : victoire · N : nul · D : défaite</p>${m.completed || live || m.voided || kickoffAt(m) <= Date.now() ? '' : bookmakerComparison(m)}</section></div></details></article>`;
+        return `<article id="match-${html(m.id)}" data-id="${html(m.id)}" class="match-card${m.featured ? ' featured' : ''}${m.completed ? ' completed' : ''}${live ? ' live' : ''}${state.goal?.id === m.id && state.goal.until > Date.now() ? ' goal' : ''}"><div class="match-hero">${stadiumMarkup(m)}<div class="match-head"><span class="match-league">${logoTag('league-logo small', leagueLogoUrl(m.league), m.league, null, index === 0)}<b>${html(m.league)}</b><span class="match-date">· ${longDay(m.date)}</span></span><span class="match-head-badges">${tag}</span><button type="button" class="match-header-stats" data-match-stats="${html(m.id)}" aria-haspopup="dialog" aria-controls="detail-dialog" aria-label="Voir les stats de ${html(m.home)} contre ${html(m.away)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16M8 16v-4m5 4V8m5 8V5"/></svg><span class="stats-long">Voir les stats</span><span class="stats-short">Stats</span></button></div><div class="match-teams"><div class="team-group"><button class="team home" ${teamData(m, 'home')}>${teamLogoMarkup(m, 'home', index === 0)}<strong>${html(m.home)}</strong></button>${teamFormMarkup(m.homeStats, m.home)}</div>${`<div class="match-center">${center}</div>`}<div class="team-group"><button class="team away" ${teamData(m, 'away')}>${teamLogoMarkup(m, 'away', index === 0)}<strong>${html(m.away)}</strong></button>${teamFormMarkup(m.awayStats, m.away)}</div></div></div><div class="match-overview">${!m.completed && !m.voided && !live && kickoffAt(m) > Date.now() ? quickSelection(m, best) : ''}${probs}${opportunityMarkup(a, best)}</div>${resultSelections(m, a)}<details class="match-secondary match-other-markets" data-stats="${html(m.id)}-more-picks"${expandedMatchStats.has(m.id + '-more-picks') ? ' open' : ''}><summary>Voir plus de pronostics <span aria-hidden="true">▼</span></summary>${betting}</details><p class="selection-feedback" data-selection-feedback="${html(m.id)}" hidden></p><details id="match-stats-${html(m.id)}" class="match-secondary match-explanation" data-stats="${html(m.id)}-resources"${expandedMatchStats.has(m.id + '-resources') ? ' open' : ''}><summary>Analyse du match</summary><div class="match-resources" role="region" aria-label="Le match en chiffres"><section class="match-indicators" aria-label="Analyse du match"><div class="match-follow-actions" role="group" aria-label="Suivre les équipes du match">${fav(m.home)}${fav(m.away)}</div>${matchGoalEstimate(m)}${stats}${fairOddsMarkup(a, best)}${m.completed || live || m.voided || kickoffAt(m) <= Date.now() ? '' : bookmakerComparison(m)}<section class="match-stats"><h3 class="match-stats-title">Comment lire l’analyse</h3><p class="analysis-source">1 = victoire à domicile, N = nul, 2 = victoire à l’extérieur. À partir des buts estimés, le modèle évalue les scores possibles. Le résultat réel reste incertain.</p>${valueBetMarkup(a)}${opportunityMarkup(a, best)}${glossary}</section>${!m.completed && !live && !m.voided ? matchPreviewMarkup(m) : ''}<section class="match-stats"><h3 class="match-stats-title">Sources et mises à jour</h3><dl class="analysis-sources"><div><dt>Calendrier ESPN</dt><dd>${calendarFeedDate}</dd></div><div><dt>Flux des scores consolidés</dt><dd>${scoresFeedDate}</dd></div><div><dt>Flux de cotes PropLine</dt><dd>${oddsFeedDate}</dd></div></dl><p class="analysis-source">Les dates concernent les flux publiés. Une cote conservée peut être plus ancienne.</p></section><button type="button" class="button secondary" data-match-model-report>Résultats du modèle</button>${share}</section></div></details></article>`;
       })
       .join('') || (showTodayEmpty ? '' : matchListEmpty())
   );

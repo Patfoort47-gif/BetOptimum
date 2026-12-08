@@ -12131,7 +12131,6 @@ body {
     text-shadow: none;
   }
   body .match-card .match-overview > .recommended,
-  body .match-card .match-overview > .prob-bar,
   body .match-card .match-preview {
     display: none;
   }
@@ -12312,7 +12311,6 @@ body .filters::-webkit-scrollbar {
   body .match-card .match-overview {
     display: grid;
   }
-  body .match-card .match-overview > .prob-bar,
   body .match-card .match-overview > .opportunity {
     display: none;
   }
@@ -12710,7 +12708,6 @@ body .match-card .match-hero .stadium-placeholder-name {
     order: 10;
   }
 
-  .match-card:has(.selection-action) .match-outcome,
   .match-card:has(.selection-action) .match-overview > .opportunity {
     display: none;
   }
@@ -12819,4 +12816,101 @@ body .match-card .match-hero .stadium-placeholder-name {
   #matches > #match-list-more {
     order: 9;
   }
+}
+
+.match-explanation .match-indicators {
+  display: grid;
+  gap: 12px;
+}
+
+.match-explanation .match-stats,
+.match-explanation .fair-odds {
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--line-strong);
+}
+
+.analysis-kind,
+.analysis-unavailable {
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+.analysis-kind {
+  display: inline-block;
+  max-width: 100%;
+  margin: 0.25rem 0;
+  border-radius: 0.4rem;
+  padding: 0.2rem 0.45rem;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  white-space: normal;
+}
+
+.analysis-kind.analysis-observed {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.analysis-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.4rem;
+}
+
+.analysis-kind.analysis-calculated {
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--text);
+}
+
+.analysis-unavailable {
+  padding: 0.5rem;
+  border: 1px dashed var(--line-strong);
+  border-radius: 0.4rem;
+  color: var(--muted);
+}
+
+.analysis-goals,
+.analysis-sources,
+.analysis-glossary dl {
+  margin: 0.35rem 0;
+  display: grid;
+  gap: 0.45rem;
+  overflow-wrap: anywhere;
+}
+
+.analysis-goals {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.analysis-goals dd,
+.analysis-sources dt,
+.analysis-glossary dt {
+  font-weight: 700;
+}
+
+.analysis-goals dd,
+.analysis-sources dd,
+.analysis-glossary dd {
+  margin: 0;
+}
+
+.analysis-source,
+.analysis-sources,
+.analysis-glossary dl {
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.analysis-source,
+.analysis-sources dd,
+.analysis-glossary dd {
+  color: var(--muted);
+}
+
+.analysis-glossary > summary {
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+  font-weight: 650;
 }
