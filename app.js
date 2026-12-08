@@ -1502,9 +1502,9 @@ function renderMatches() {
           !m.completed &&
           !m.voided &&
           kickoffAt(m) > Date.now() &&
-          a.available !== false
+          outcomes
         ) {
-          previewMarkup = `<p><strong>${html(m.home)} – ${html(m.away)}</strong> · ${longDay(m.date)}</p><dl class="model-overview"><div><dt>Domicile</dt><dd>${pct(a.probs.home)} %</dd></div><div><dt>Nul</dt><dd>${pct(a.probs.draw)} %</dd></div><div><dt>Extérieur</dt><dd>${pct(a.probs.away)} %</dd></div></dl>`;
+          previewMarkup = `<p><strong>${html(m.home)} – ${html(m.away)}</strong> · ${longDay(m.date)}</p><dl class="model-overview"><div><dt>Domicile</dt><dd>${outcomes.home} %</dd></div><div><dt>Nul</dt><dd>${outcomes.draw} %</dd></div><div><dt>Extérieur</dt><dd>${outcomes.away} %</dd></div></dl>`;
         }
         const share = /^espn-[0-9]+$/.test(m.id)
           ? `<button type="button" class="button secondary match-share-action" data-share-analysis="${html(m.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Partager l’analyse</button>`
