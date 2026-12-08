@@ -21,6 +21,6 @@ export function fairOddsMarkup(analysis, pick) {
     (m) => keys.has(m.key) && m.real && m.available && fairOdd(m) != null
   );
   if (!rows.length)
-    return '<p class="analysis-note">Comparaison des cotes indisponible : modèle ou cotes réelles manquants.</p>';
-  return `<div class="fair-odds"><h3>Cote réelle et cote juste</h3><table><caption>Cote juste calculée par le modèle, sans marge et sans garantie.</caption><thead><tr><th scope="col">Sélection</th><th scope="col">Cote réelle</th><th scope="col">Cote juste</th></tr></thead><tbody>${rows.map((m) => `<tr><th scope="row">${escapeHtml(m.label)}</th><td>${decimal(m.odd, 2)}</td><td>${decimal(fairOdd(m), 2)}</td></tr>`).join('')}</tbody></table></div>`;
+    return '<p class="analysis-unavailable">Comparaison des cotes indisponible · cote réelle ou estimation manquante.</p>';
+  return `<div class="fair-odds"><h3>Cote réelle et cote juste</h3><table><caption>Cotes réelles collectées via PropLine. La cote juste est calculée à partir de la probabilité du modèle, sans marge.</caption><thead><tr><th scope="col">Sélection</th><th scope="col">Cote réelle</th><th scope="col">Cote juste</th></tr></thead><tbody>${rows.map((m) => `<tr><th scope="row">${escapeHtml(m.label)}</th><td>${decimal(m.odd, 2)}</td><td>${decimal(fairOdd(m), 2)}</td></tr>`).join('')}</tbody></table></div>`;
 }

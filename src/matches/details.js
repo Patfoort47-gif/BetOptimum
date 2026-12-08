@@ -1,3 +1,4 @@
+import { capturedAtMarkup, prematchGoalDisplay } from './analysis-display.js';
 import { createJsonLoader } from '../core/data-loader.js';
 import { escapeHtml as esc } from '../core/html.js';
 import { decimal } from '../core/number-format.js';
@@ -405,23 +406,15 @@ function goalValues(match, pair) {
 }
 
 function projectedGoals(match, kickoff) {
-  const started = match.completed || Date.now() >= kickoff;
-  const values = started
-    ? match.prematchGoals
-    : match.analysisStatus === 'unavailable'
-      ? null
-      : { home: match.homeGoals, away: match.awayGoals };
-  const valid =
-    ['home', 'away'].every(
-      (side) => Number.isFinite(values?.[side]) && values[side] > 0 && values[side] <= 10
-    ) &&
-    (!started || Date.parse(values.capturedAt) < kickoff);
+  const values = prematchGoalDisplay(match, kickoff);
   return (
     '<h3>Buts prévus par le modèle</h3>' +
-    (valid
-      ? goalValues(match, values) +
-        '<p class="sheet-note">Estimation d’avant-match du modèle de Poisson.</p>'
-      : unavailable(started ? 'Prévision d’avant-match non archivée.' : 'Prévision indisponible.'))
+    (values
+      ? '<p class="analysis-kind">Estimation du modèle</p>' +
+        goalValues(match, values) +
+        '<p class="sheet-note">La loi de Poisson utilise ces moyennes pour estimer les scores possibles.</p>' +
+        capturedAtMarkup(values.capturedAt)
+      : '<p class="analysis-unavailable">Prévision d’avant-match indisponible.</p>')
   );
 }
 
@@ -433,6 +426,7 @@ function matchGoalStats(match, feed, insights, kickoff) {
     return (
       forecast +
       '<h3>xG récents des équipes</h3>' +
+      '<p class="sheet-note">Les expected goals (xG) additionnent les chances de marquer estimées pour chaque tir.</p>' +
       (averages.home || averages.away
         ? '<dl class="info-list">' +
           ['home', 'away']
@@ -441,7 +435,7 @@ function matchGoalStats(match, feed, insights, kickoff) {
               return `<div><dt>${esc(match[side])}</dt><dd>${row ? `${decimal(row.for)} créés · ${decimal(row.against)} concédés · ${row.count} match${row.count === 1 ? '' : 's'}` : 'Historique indisponible'}</dd></div>`;
             })
             .join('') +
-          '</dl><p class="sheet-note">Moyennes des cinq derniers matchs au maximum parmi les rencontres couvertes.</p>'
+          '</dl><p class="sheet-note">Moyennes calculées à partir de cinq matchs au maximum. Sources selon la rencontre : PitchAPI ou Sportmonks.</p>'
         : unavailable('Aucun match récent couvert pour ces équipes.'))
     );
   }
@@ -457,7 +451,9 @@ function matchGoalStats(match, feed, insights, kickoff) {
     forecast +
     `<h3>${label}</h3>` +
     (xg
-      ? goalValues(match, xg) + `<p class="sheet-note">Source : ${source}.</p>`
+      ? `<p class="analysis-kind analysis-observed">Données fournisseur · estimation de la qualité des tirs</p>` +
+        goalValues(match, xg) +
+        `<p class="sheet-note">Source ${source}.</p>`
       : unavailable(
           finished
             ? 'Les xG observés ne sont pas disponibles pour cette rencontre.'
