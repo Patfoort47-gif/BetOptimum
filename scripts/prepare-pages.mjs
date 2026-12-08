@@ -14,7 +14,11 @@ const root = new URL('../', import.meta.url);
 export async function preparePages(out = new URL('../_site/', import.meta.url)) {
   await rm(out, { recursive: true, force: true });
   await mkdir(out, { recursive: true });
-  const pending = [new URL('app.js', root), new URL('notification-sw.js', root)],
+  const pending = [
+      new URL('app.js', root),
+      new URL('notification-sw.js', root),
+      new URL('src/core/audience-measurement.js', root)
+    ],
     seen = new Set();
   while (pending.length) {
     const file = pending.pop();
@@ -180,6 +184,7 @@ export async function preparePages(out = new URL('../_site/', import.meta.url)) 
       'styles.css',
       'style.css',
       'styles/components.css',
+      'styles/audience-consent.css',
       'manifest.webmanifest?v=bet407',
       'icons/favicon.svg?v=bet387',
       'icons/icon-192x192.png?v=bet387',
