@@ -65,7 +65,8 @@ const date = (offset) =>
     const initial = await page(b, { data: { ...fixtures, matches: [noOdds, future] } });
     const noOddsCard = initial.locator('#match-espn-1.match-card');
     await noOddsCard.waitFor();
-    assert.match(await noOddsCard.innerText(), /Aucune sélection admissible/);
+    assert.match(await noOddsCard.innerText(), /Indisponible/);
+    assert.equal(await noOddsCard.locator('[data-result-pick]:enabled').count(), 0);
     assert.equal(await noOddsCard.locator('.match-selection').count(), 0);
     assert.equal(await initial.locator('[data-date].active').getAttribute('data-date'), date(0));
     assert.match(await initial.locator('#calendar-hero-title').innerText(), /^Vos matchs du jour/);
