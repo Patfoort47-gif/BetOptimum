@@ -2025,3 +2025,153 @@ body .home-hero .hero-copy {
 #home-probability-preview p {
   margin-bottom: 6px;
 }
+
+.match-analysis-heading {
+  margin: 0;
+  color: var(--text);
+  font: 750 clamp(1.05rem, 2vw, 1.35rem) / 1.3 var(--display);
+  scroll-margin-block-start: calc(var(--header-offset) + 16px);
+}
+
+body .topbar .tab-button {
+  min-height: 44px;
+  font-size: 0.875rem;
+}
+
+body :is(.table-box, .bookmaker-table, .analytics-table-wrap) {
+  max-inline-size: 100%;
+  overscroll-behavior-inline: contain;
+}
+
+body :is(.table-box, .bookmaker-table, .analytics-table-wrap):focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: -2px;
+}
+
+body :is(.model-curve, .analytics-svg, .calibration-plot) text:not(.viz-peak text) {
+  fill: var(--muted);
+}
+
+body :is(.model-load, #fixture-network-notice, .match-loading) {
+  color: var(--muted);
+}
+
+body :is(#prediction-load-status, #stake-feedback, #bet-feedback, #combo-feedback) {
+  overflow-wrap: anywhere;
+}
+
+body :is(#help-dialog, #share-analysis-dialog) {
+  max-inline-size: calc(100% - 24px);
+  max-block-size: calc(100dvh - 24px);
+  overscroll-behavior: contain;
+  scroll-padding-block: 16px;
+}
+
+body #help-dialog .modal-head {
+  align-items: flex-start;
+}
+
+body #help-dialog .modal-head .icon-button {
+  flex: none;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+}
+
+@media (max-width: 767px) {
+  body .mobile-nav button {
+    min-block-size: 48px;
+    font-size: 0.75rem;
+  }
+
+  body .topbar #open-help {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
+
+  body
+    :is(.builder-controls, .ticket-stake, .personal-filters, #prediction-filters)
+    :is(input:not([type='range']), select) {
+    min-block-size: 44px;
+    max-inline-size: 100%;
+    font-size: 1rem;
+  }
+
+  body :is(.builder-tabs, .model-period-shortcuts, .personal-filters, #prediction-filters) button {
+    min-block-size: 44px;
+  }
+}
+
+@media (max-width: 700px) {
+  #matches > .match-analysis-heading {
+    order: 6;
+  }
+}
+
+@media (max-width: 380px) {
+  body .builder-controls .control-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 768px) {
+  body .topbar #open-help {
+    display: none;
+  }
+}
+
+body main.editorial-page {
+  padding-block: clamp(16px, 4vw, 48px);
+}
+
+.editorial-page .page-content {
+  inline-size: min(100%, 74ch);
+  margin-inline: auto;
+  padding: clamp(16px, 4vw, 36px);
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+.editorial-page .page-content h1 {
+  font-size: clamp(1.65rem, 3.5vw, 2.5rem);
+  line-height: 1.2;
+}
+
+.editorial-page .page-content h2 {
+  font-size: clamp(1.2rem, 2.5vw, 1.5rem);
+  line-height: 1.35;
+}
+
+.editorial-page .page-content :is(nav a, .button) {
+  min-block-size: 44px;
+}
+
+body
+  :is(
+    #matches .section-heading,
+    #bankroll .section-heading,
+    #standings .section-heading,
+    .model-page-heading
+  )
+  h2 {
+  margin-block: 0;
+  font-size: clamp(1.375rem, 2.7vw, 2.125rem);
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+  text-transform: none;
+}
+
+body .model-filter-panel {
+  padding: clamp(12px, 2.5vw, 20px);
+  border-radius: 14px;
+}
+
+body .match-card .match-hero .team strong {
+  font-size: 0.8125rem;
+  line-height: 1.2;
+}
+
+body .section-meta .freshness-badge {
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

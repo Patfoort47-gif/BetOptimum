@@ -67,7 +67,8 @@ async function page(
   const p = await b.newPage({
     viewport: { width, height: 1000 },
     hasTouch: touch,
-    reducedMotion: 'reduce'
+    reducedMotion: 'reduce',
+    serviceWorkers: 'block'
   });
   p.__errors = [];
   p.on('pageerror', (e) => p.__errors.push(e.message));
