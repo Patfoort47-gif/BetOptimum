@@ -86,16 +86,32 @@ export const guides = [
     'Découvrez les données du modèle de Poisson, le calcul du 1N2 et ses limites.',
     [
       [
-        'Des résultats aux buts attendus',
-        'Le pipeline combine les buts marqués récemment par une équipe et les buts encaissés par son adversaire, avec un ajustement domicile et extérieur. Les échantillons proviennent de football-data.org ou d’ESPN, selon la couverture.'
+        'Données et paramètres',
+        'ESPN fournit le calendrier et les scores. La forme récente vient de football-data.org, avec les historiques ESPN en repli. Le pipeline retient jusqu’à six matchs récents avec un score exploitable et exige au moins deux matchs par équipe. Pour chaque équipe, il fait la moyenne de ses buts marqués et des buts encaissés par son adversaire, multiplie par 1,08 à domicile ou 0,92 à l’extérieur, puis borne la moyenne entre 0,30 et 3,50 buts.'
       ],
       [
-        'Des buts attendus aux issues',
-        'Poisson attribue une probabilité à chaque nombre de buts. La grille de scores combine les deux distributions, puis additionne les cases correspondant à une victoire à domicile, un nul ou une victoire à l’extérieur. Le même principe donne les totaux de buts.'
+        'De la loi de Poisson aux probabilités 1N2',
+        'Une loi de Poisson donne à chaque équipe la probabilité de marquer 0, 1, 2 buts et davantage. Le modèle suppose que les deux nombres de buts sont indépendants. Il multiplie les probabilités pour chaque score et normalise la grille. Le 1 additionne les victoires à domicile, le N les égalités, le 2 les victoires à l’extérieur. Leur somme vaut 100 % avant arrondi. La même grille donne les probabilités de totaux de buts et celles des deux équipes qui marquent.'
       ],
       [
-        'Limites et contrôle',
-        'L’hypothèse d’indépendance simplifie les interactions entre équipes. Les petits échantillons, les changements d’effectif et les événements de match affectent la prévision. Comparez les probabilités conservées avant le coup d’envoi avec les résultats ultérieurs.'
+        'Cotes et recommandations',
+        'Les cotes réelles viennent de PropLine, de The Odds API pour les compétitions couvertes par ce fournisseur, ou du cache historique des offres. La recommandation retient la probabilité la plus élevée parmi les sélections admissibles, avec une cote réelle strictement supérieure à 1,15 et au moins dix bookmakers distincts sur la sélection. Une forte probabilité peut être associée à un rendement estimé faible.'
+      ],
+      [
+        'Limites des estimations',
+        'Quelques matchs de forme peuvent refléter des adversaires de niveaux différents. Les coefficients domicile et extérieur sont fixes. Les compositions, blessures, suspensions, conditions météo et xG ne font pas partie du calcul courant. La régularisation des moyennes de buts, la correction Dixon-Coles et le mélange avec le consensus 1N2 existent dans le code à titre expérimental. Leurs paramètres sont à zéro en production.'
+      ],
+      [
+        'Actualisation des données',
+        'Le calendrier et les cotes ont deux créneaux de référence, à 6 h et 18 h, heure de Paris, avec un contrôle horaire de rattrapage. La collecte des cotes dépend du quota et de la disponibilité du fournisseur. L’import des scores est programmé une fois par heure. Le pipeline peut actualiser le pronostic avant le coup d’envoi, puis reprend la sélection conservée.'
+      ],
+      [
+        'Versions repérées dans le code',
+        'Poisson audit v2 normalise la grille et distingue les cotes réelles des cotes estimées. Poisson value v3 sélectionne en tenant compte du rendement estimé et de la disponibilité des marchés. Poisson confidence v4, la version actuelle, privilégie la probabilité parmi les sélections admissibles à cote réelle. Des anciennes entrées n’ont pas de version enregistrée.'
+      ],
+      [
+        'Suivre les résultats',
+        'Le bilan public présente les gains et pertes à partir de l’archive des pronostics et de mises fictives. Les performances passées ne garantissent pas les résultats futurs.'
       ]
     ]
   ],
