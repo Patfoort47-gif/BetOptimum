@@ -4,6 +4,7 @@ import { readFile, mkdtemp, rm, access } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { preparePages } from '../scripts/prepare-pages.mjs';
+import { escapeHtml } from '../src/core/html.js';
 const base = 'https://pronosafe.fr/';
 test('SEO PronoSafe présent dans le HTML initial et cohérent avec le canonique', async () => {
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8'),
@@ -67,6 +68,7 @@ test('publication avec sitemap sans ancres, robots et image sociale', async () =
       assert.ok(urls.includes(base + path));
     }
     const titles = new Set();
+    const descriptions = new Set();
     for (const url of urls) {
       const path = new URL(url).pathname;
       const page = await readFile(dir + path + 'index.html', 'utf8');
@@ -76,13 +78,34 @@ test('publication avec sitemap sans ancres, robots et image sociale', async () =
       const title = page.match(/<title>([^<]+)<\/title>/)[1];
       assert.ok(!titles.has(title), title);
       titles.add(title);
+      const description = page.match(/<meta name="description" content="([^"]+)"/)[1];
+      assert.ok(!descriptions.has(description), description);
+      descriptions.add(description);
+      assert.ok(page.includes(`<meta property="og:url" content="${url}">`));
+      assert.ok(page.includes(`<meta property="og:title" content="${title}">`));
+      assert.ok(page.includes(`<meta name="twitter:title" content="${title}">`));
+      assert.ok(page.includes(`<meta property="og:description" content="${description}">`));
+      assert.ok(page.includes(`<meta name="twitter:description" content="${description}">`));
+      assert.match(page, /<meta name="twitter:card" content="summary_large_image">/);
       for (const [, json] of page.matchAll(
         /<script type="application\/ld\+json">([^<]+)<\/script>/g
-      ))
-        assert.ok(JSON.parse(json)['@type']);
+      )) {
+        const data = JSON.parse(json);
+        assert.ok(data['@type']);
+        assert.doesNotMatch(json, /AggregateRating|ratingValue/);
+        if (data['@type'] === 'Article') {
+          assert.ok(page.includes(`<h1>${escapeHtml(data.headline)}</h1>`), url);
+          assert.equal(data.mainEntityOfPage, url);
+        }
+      }
     }
     const missing = await readFile(dir + '/404.html', 'utf8');
     assert.match(missing, /noindex,follow/);
+    assert.doesNotMatch(missing, /rel="canonical"|application\/ld\+json|http-equiv="refresh"/);
+    const privacy = await readFile(dir + '/confidentialite/index.html', 'utf8');
+    assert.match(privacy, /<meta name="robots" content="noindex">/);
+    assert.match(privacy, /<h2 id="stockage">/);
+    assert.ok(!urls.includes(base + 'confidentialite/'));
     for (const path of paths) {
       const page = await readFile(dir + '/' + path + 'index.html', 'utf8');
       assert.ok(page.includes('<link rel="canonical" href="' + base + path + '">'));

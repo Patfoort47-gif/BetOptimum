@@ -136,7 +136,9 @@ export async function preparePages(out = new URL('../_site/', import.meta.url)) 
   const privacyContent = privacyDialog?.match(
     /<div class="page-content">([\s\S]*)<\/div>\s*$/
   )?.[1];
-  if (!privacyContent) throw new Error('Texte de la politique de confidentialité introuvable');
+  // La page autonome commence directement sous son h1.
+  const privacySections = privacyContent?.replace(/<(\/?)h3\b/g, '<$1h2');
+  if (!privacySections) throw new Error('Texte de la politique de confidentialité introuvable');
   const privacyDirectory = new URL('confidentialite/', out);
   await mkdir(privacyDirectory, { recursive: true });
   await writeFile(
@@ -147,6 +149,8 @@ export async function preparePages(out = new URL('../_site/', import.meta.url)) 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Politique de confidentialité | PronoSafe</title>
+  <meta name="description" content="Découvrez quelles données PronoSafe utilise, comment elles sont conservées et comment exercer vos droits.">
+  <meta name="robots" content="noindex">
   <link rel="canonical" href="https://pronosafe.fr/confidentialite/">
   <link rel="icon" href="../icons/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../styles.css">
@@ -156,7 +160,7 @@ export async function preparePages(out = new URL('../_site/', import.meta.url)) 
   <main class="section-block">
     <article class="card page-content">
       <nav aria-label="Navigation"><a href="../">PronoSafe · Accueil</a></nav>
-      <h1>Politique de confidentialité</h1>${privacyContent}
+      <h1>Politique de confidentialité</h1>${privacySections}
     </article>
   </main>
 </body>
