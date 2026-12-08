@@ -437,17 +437,40 @@ body #matches .match-strip {
 
 body .fixture-network-notice {
   margin-block: 8px;
-  padding: 12px;
+  padding-inline: 12px;
   border: 1px solid var(--line-strong);
   border-radius: 12px;
+  font-size: 0.875rem;
 }
 
-body .fixture-network-notice p {
+body .fixture-network-notice > summary {
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+body .fixture-network-details {
+  padding-block: 8px 12px;
+  border-top: 1px solid var(--line);
+}
+
+body .fixture-network-details p,
+body .fixture-network-details ul {
   margin: 0 0 8px;
+}
+
+body .fixture-network-details ul {
+  padding-inline-start: 1.25em;
 }
 
 body .fixture-network-notice button {
   min-height: 44px;
+}
+
+body #league-dialog-title {
+  font-size: clamp(1.25rem, 6vw, 1.875rem);
+  text-transform: none;
 }
 
 body .match-preview-card {

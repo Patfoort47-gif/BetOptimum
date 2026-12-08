@@ -4,7 +4,12 @@ export function matchesWithBookmakers(matches) {
   return matches.filter(matchHasAvailableQuote);
 }
 export function matchesForCalendar(matches) {
-  return matches.filter((match) => match.league === 'Ligue 2' || matchHasAvailableQuote(match));
+  return matches.filter(
+    (match) =>
+      match.league === 'Ligue 2' ||
+      match.league === 'Ligue des champions' ||
+      matchHasAvailableQuote(match)
+  );
 }
 export function orderCalendar(matches, { spotlight, favorite, isLive, kickoff }) {
   const group = (m) =>
