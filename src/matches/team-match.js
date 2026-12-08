@@ -10,6 +10,8 @@ const ALIASES = new Map([
   ['olympiquelyonnais', 'lyon'],
   ['manchesterutd', 'manchesterunited'],
   ['manutd', 'manchesterunited'],
+  ['mancity', 'manchestercity'],
+  ['slaviapraha', 'slaviaprague'],
   ['atleticomadrid', 'atleticomadrid'],
   ['atleticodemadrid', 'atleticomadrid'],
   ['bayernmunchen', 'bayernmunich'],

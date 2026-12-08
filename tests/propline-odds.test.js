@@ -63,6 +63,39 @@ test('PropLine : identité, date et orientation sans rapprochement ambigu', () =
     null
   );
 });
+test('BET-446 : les variantes PropLine sans identifiant ESPN gardent leurs cotes', async () => {
+  const champions = [
+    { ...match, id: 'espn-401915285', home: 'Barcelona', away: 'Manchester City' },
+    { ...match, id: 'espn-401915284', home: 'Bayern Munich', away: 'Slavia Prague' }
+  ];
+  const fixtures = champions.map((game, index) => ({
+    home_team: game.home,
+    away_team: ['Man City', 'Slavia Praha'][index],
+    commence_time: game.kickoff,
+    bookmakers: [
+      {
+        key: 'winamax',
+        markets: [
+          { key: 'h2h', last_update: stamp, outcomes: [{ name: game.away, price_decimal: 2.4 }] }
+        ]
+      }
+    ]
+  }));
+  const result = await collectPropLine(
+    champions,
+    { 'Premier League': 'test-league' },
+    {
+      key: 'test',
+      now,
+      fetchImpl: async () => ({ ok: true, json: async () => fixtures })
+    }
+  );
+  for (const game of champions) assert.equal(result.offersByMatch.get(game.id)?.[0].away, 2.4);
+  assert.equal(
+    matchPropLineEvent(champions[0], [{ ...fixtures[0], away_team: 'Leicester City' }]),
+    null
+  );
+});
 test('PropLine : une ligne par bookmaker FR et moyennes sans doublons', () => {
   const extra = propLineOffers(event, now);
   assert.equal(extra[0].over, 1.8);

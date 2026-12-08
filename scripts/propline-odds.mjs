@@ -26,14 +26,17 @@ export function decimalPrice(outcome) {
     ? Number((price > 0 ? 1 + price / 100 : 1 + 100 / Math.abs(price)).toFixed(4))
     : null;
 }
+function eventsNearKickoff(match, events) {
+  const kickoff = Date.parse(match.kickoff);
+  return events.filter(
+    (event) =>
+      !event.live &&
+      !event.is_outright &&
+      Math.abs(Date.parse(event.commence_time) - kickoff) <= 15 * 60000
+  );
+}
 export function matchPropLineEvent(match, events) {
-  const kickoff = Date.parse(match.kickoff),
-    near = events.filter(
-      (event) =>
-        !event.live &&
-        !event.is_outright &&
-        Math.abs(Date.parse(event.commence_time) - kickoff) <= 15 * 60000
-    );
+  const near = eventsNearKickoff(match, events);
   const identified = near.filter(
     (event) =>
       event.espn_event_id != null &&
@@ -303,7 +306,29 @@ export async function collectPropLine(
       if (!Array.isArray(events)) throw new Error('format');
       result.succeeded++;
       for (const match of eligible.filter((match) => leagueSports[match.league] === sport)) {
-        let offers = propLineOffers(matchPropLineEvent(match, events), now, stage, h1Enabled);
+        const event = matchPropLineEvent(match, events);
+        if (!event) {
+          const candidates = eventsNearKickoff(match, events).filter(
+            (candidate) =>
+              `espn-${candidate.espn_event_id}` === match.id ||
+              (candidate.espn_event_id == null &&
+                (sameTeam(candidate.home_team, match.home) ||
+                  sameTeam(candidate.away_team, match.away)))
+          );
+          if (candidates.length === 1) {
+            const [{ home_team: home, away_team: away }] = candidates;
+            console.info(
+              '[PropLine] Correspondance à vérifier ' +
+                JSON.stringify({
+                  matchId: match.id,
+                  espn: [match.home, match.away],
+                  propLine: [home, away]
+                })
+            );
+          }
+          continue;
+        }
+        let offers = propLineOffers(event, now, stage, h1Enabled);
         if (!isInSecondaryOddsWindow(match, now))
           offers = offers
             .map((offer) =>
