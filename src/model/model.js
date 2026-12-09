@@ -280,16 +280,29 @@ export function optimizeCombo(matches, target = 3, maxCount = 3, risk = 'balance
   return result.reverse();
 }
 export function selectionResult(item, results) {
-  const teams = (item.match ?? '').split(/\s+[–-]\s+/),
-    homeTeam = item.home ?? teams[0],
-    awayTeam = item.away ?? teams[1];
-  const result = results.find(
-    (match) =>
-      match.id === item.matchId ||
-      (homeTeam && awayTeam && match.home === homeTeam && match.away === awayTeam)
-  );
+  let result;
+  if (item.matchId != null && item.matchId !== '') {
+    result = results.find((match) => match.id === item.matchId);
+  } else if (item.date && item.league) {
+    const teams = (item.match ?? '').split(/\s+[–-]\s+/),
+      home = item.home ?? teams[0],
+      away = item.away ?? teams[1];
+    if (home && away) {
+      const candidates = results.filter(
+        (match) =>
+          match.date === item.date &&
+          match.league === item.league &&
+          match.home === home &&
+          match.away === away &&
+          (item.homeId == null || String(match.homeId) === String(item.homeId)) &&
+          (item.awayId == null || String(match.awayId) === String(item.awayId))
+      );
+      if (candidates.length === 1) result = candidates[0];
+    }
+  }
   if (result?.voided) return { status: 'void', result };
-  if (!result?.completed) return { status: 'pending', result: null };
+  if (!result?.completed || (result.phase && result.phase !== 'final'))
+    return { status: 'pending', result: null };
   const period = marketSpec(item.key)?.period;
   if (period) {
     const scores = result.periodScores?.[period];
@@ -297,6 +310,8 @@ export function selectionResult(item, results) {
       !scores ||
       result.periodScores?.source !== 'ESPN' ||
       result.periodScores?.matchId !== result.id ||
+      (result.homeId != null && String(result.periodScores?.homeId) !== String(result.homeId)) ||
+      (result.awayId != null && String(result.periodScores?.awayId) !== String(result.awayId)) ||
       result.periodScores?.final?.home !== result.homeScore ||
       result.periodScores?.final?.away !== result.awayScore ||
       ![scores.home, scores.away].every((n) => Number.isInteger(n) && n >= 0)

@@ -37,16 +37,15 @@ export function predictionReport(history, filters = {}, now = Date.now()) {
     sourceItems = publicPredictionHistory(history).filter(
       (item) => source === 'all' || predictionOddsSource(item) === source
     );
+  const statusOf = (status) => (['void', 'voided'].includes(status) ? 'refunded' : status);
+  const requestedStatus = statusOf(filters.result);
   const filtered = sourceItems.filter(
     (item) =>
-      (!first || item.date >= first) &&
+      item.date >= first &&
       item.date <= last &&
-      ['league', 'market', 'result'].every(
-        (key) =>
-          !filters[key] ||
-          filters[key] === 'all' ||
-          item[key === 'market' ? 'key' : key === 'result' ? 'status' : key] === filters[key]
-      )
+      (!filters.league || filters.league === 'all' || item.league === filters.league) &&
+      (!filters.market || filters.market === 'all' || item.key === filters.market) &&
+      (!requestedStatus || requestedStatus === 'all' || statusOf(item.status) === requestedStatus)
   );
   let stakedCents = 0,
     returnedCents = 0;
@@ -74,15 +73,34 @@ export function predictionReport(history, filters = {}, now = Date.now()) {
     stake = stakedCents / 100,
     returned = returnedCents / 100,
     profit = (returnedCents - stakedCents) / 100;
+  const neutral = filtered
+    .filter((item) =>
+      ['pending', 'provisional', 'postponed', 'cancelled', 'refunded'].includes(
+        statusOf(item.status)
+      )
+    )
+    .map((item) => {
+      const status = statusOf(item.status);
+      const odds = Number(item.odd);
+      const stake =
+        ['cancelled', 'refunded'].includes(status) && Number.isFinite(odds) && odds > 1
+          ? predictionStakeCents(item.probability, odds) / 100
+          : null;
+      return { ...item, status, stake, returnAmount: stake, profit: stake == null ? null : 0 };
+    });
   return {
     items: settled,
+    journal: [...settled, ...neutral].sort((a, b) => b.date.localeCompare(a.date)),
     won,
     stake,
     returned,
     profit,
     roi: stake ? (profit / stake) * 100 : null,
     pending: filtered.filter((i) => i.status === 'pending').length,
-    voided: filtered.filter((i) => ['void', 'voided'].includes(i.status)).length,
+    provisional: neutral.filter((i) => i.status === 'provisional').length,
+    postponed: neutral.filter((i) => i.status === 'postponed').length,
+    cancelled: neutral.filter((i) => i.status === 'cancelled').length,
+    voided: neutral.filter((i) => i.status === 'refunded').length,
     invalid: filtered.filter(
       (i) =>
         ['won', 'lost'].includes(i.status) &&

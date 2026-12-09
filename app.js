@@ -1757,7 +1757,7 @@ function renderPredictionStats() {
   $('#prediction-result').value = state.predictionFilters.result;
   $('#prediction-source').value = state.predictionFilters.source || 'bookmaker';
   const report = predictionReport(publicForecastArchive, state.predictionFilters),
-    { items, won, stake, returned, profit, roi } = report,
+    { items, journal, won, stake, returned, profit, roi } = report,
     best = won.slice().sort((a, b) => Number(b.odd) - Number(a.odd))[0],
     average = won.length ? won.reduce((sum, item) => sum + Number(item.odd), 0) / won.length : null;
   const hasTimestamp = (value) => typeof value === 'string' && Number.isFinite(Date.parse(value));
@@ -1765,9 +1765,9 @@ function renderPredictionStats() {
   const missingKickoff = items.filter((item) => !hasTimestamp(item.kickoff)).length;
   const missingVersion = items.filter((item) => !item.modelVersion).length;
   $('#prediction-sample').textContent =
-    `Hors indicateurs dans la sélection : ${report.pending} en attente, ${report.voided} remboursés, ${report.invalid} sans cote exploitable.`;
+    `Hors indicateurs dans la sélection : ${report.pending} en attente, ${report.provisional} provisoires, ${report.postponed} reportés, ${report.cancelled} annulés, ${report.voided} remboursés, ${report.invalid} sans cote exploitable.`;
   $('#prediction-completeness').textContent = items.length
-    ? `Parmi les pronostics comptabilisés : ${missingCapture} sans date de capture, ${missingKickoff} sans heure de coup d’envoi et ${missingVersion} sans version du modèle. La date de règlement n’est pas publiée dans l’archive.`
+    ? `Parmi les pronostics comptabilisés : ${missingCapture} sans date de capture, ${missingKickoff} sans heure de coup d’envoi et ${missingVersion} sans version du modèle. Les révisions datées figurent dans l’archive.`
     : '';
   $('#prediction-calibration').innerHTML = renderCalibration(items);
   $('#prediction-closing').innerHTML = closingMarkup(items);
@@ -1876,12 +1876,29 @@ function renderPredictionStats() {
   $('#market-performance').innerHTML = rows(groups('key'), marketName);
   $('#site-league-performance').innerHTML = rows(groups('league'));
   const pageSize = 15,
-    totalPages = Math.max(1, Math.ceil(items.length / pageSize));
+    totalPages = Math.max(1, Math.ceil(journal.length / pageSize));
   state.predictionPage = Math.min(state.predictionPage, totalPages);
   const start = (state.predictionPage - 1) * pageSize,
-    pageItems = ordered.slice(start, start + pageSize);
+    pageItems = journal
+      .slice()
+      .sort(
+        (a, b) =>
+          b.date.localeCompare(a.date) ||
+          String(b.kickoff ?? '').localeCompare(String(a.kickoff ?? '')) ||
+          String(a.id ?? '').localeCompare(String(b.id ?? ''))
+      )
+      .slice(start, start + pageSize);
+  const resultLabels = {
+    won: 'Gagné',
+    lost: 'Perdu',
+    cancelled: 'Annulé · mise remboursée',
+    refunded: 'Remboursé',
+    postponed: 'Reporté',
+    provisional: 'Provisoire',
+    pending: 'En attente'
+  };
   $('#prediction-filter-summary').textContent =
-    `${items.length} résultat${items.length > 1 ? 's' : ''} · Du match le plus récent au plus ancien.`;
+    `${journal.length} résultat${journal.length > 1 ? 's' : ''} · Du match le plus récent au plus ancien.`;
   const timestampLabel = new Intl.DateTimeFormat('fr-FR', {
     dateStyle: 'short',
     timeStyle: 'short',
@@ -1893,7 +1910,7 @@ function renderPredictionStats() {
         const captured = hasTimestamp(item.capturedAt)
           ? timestampLabel.format(new Date(item.capturedAt))
           : 'inconnue';
-        return `<div class="prediction-row ${html(item.status)}"><time datetime="${html(item.date)}">${html(dateLabel(item.date))}</time><span><strong>${html(item.match)}</strong><br><small>${html(item.league || '')} · ${html(item.label)} · ${html(sourceLabel[predictionProvenance(item).oddsSource])} @ ${decimal(Number(item.odd), 2)} · Mise fictive ${money(item.stake)}</small><br><small>Date de capture : ${html(captured)} · Version : ${html(item.modelVersion || 'inconnue')}</small></span><b>${item.status === 'won' ? 'Gagné' : 'Perdu'} · ${html(item.score || 'Score non renseigné')}</b></div>`;
+        return `<div class="prediction-row ${html(item.status)}"><time datetime="${html(item.date)}">${html(dateLabel(item.date))}</time><span><strong>${html(item.match)}</strong><br><small>${html(item.league || '')} · ${html(item.label)} · ${html(sourceLabel[predictionProvenance(item).oddsSource])}${Number(item.odd) > 1 ? ` @ ${decimal(Number(item.odd), 2)}` : ''}${item.stake != null ? ` · Mise fictive ${money(item.stake)}` : ''}</small><br><small>Date de capture : ${html(captured)} · Version : ${html(item.modelVersion || 'inconnue')}</small></span><b>${resultLabels[item.status]}${item.score ? ` · ${html(item.score)}` : ''}</b></div>`;
       })
       .join('') || emptyState('predictions', allItems.length > 0);
   $('#prediction-page').textContent = `Page ${state.predictionPage} / ${totalPages}`;
@@ -2793,7 +2810,14 @@ function applyFixtureData(data, cached = false) {
   if (!cached && syncTrial)
     syncTrial.calendar(data.matches.some((match) => match.date === isoDate(0) && !match.voided));
   state.dailyChallenge = data.dailyChallenge ?? null;
-  state.results = [...(data.settlements ?? []), ...data.matches.filter((match) => match.completed)];
+  const officialResults = data.settlements ?? [];
+  const officialIds = new Set(officialResults.map((result) => result.id));
+  state.results = [
+    ...officialResults,
+    ...data.matches.filter(
+      (match) => (match.completed || match.voided) && !officialIds.has(match.id)
+    )
+  ];
   for (const match of data.matches.filter((item) => item.completed)) {
     if (state.predictionHistory.some((item) => item.id === match.id)) continue;
     const pick = match.suggestedPick;

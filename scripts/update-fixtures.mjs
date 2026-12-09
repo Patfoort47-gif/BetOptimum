@@ -13,6 +13,13 @@ import {
   recordMatchPrediction,
   retainLegacyPrediction
 } from './prediction-audit.mjs';
+import {
+  applyMatchResult,
+  mergeResults,
+  officialResult,
+  reconcilePredictions,
+  writeArchive
+} from './historical-settlement.mjs';
 import { publishFixtures } from './fixture-files.mjs';
 import { venueFromCompetition } from '../src/matches/stadiums.js';
 import { regulationScore } from '../src/model/regulation-score.js';
@@ -83,7 +90,7 @@ const giants = [
   'Atlético Madrid',
   'Borussia Dortmund'
 ];
-const voidStatuses = new Set(['STATUS_CANCELED', 'STATUS_ABANDONED']);
+const observations = new Map();
 const smallLogo = (url) => {
   if (typeof url !== 'string') return null;
   const source = url.split('?')[0].replace('/96-dark/', '/500-dark/').replace('/96/', '/500/');
@@ -237,6 +244,9 @@ const results = await Promise.allSettled(
     }
     return events
       .map((event) => {
+        const result = officialResult(event, label);
+        if (result) observations.set(result.id, result);
+        if (!/^\d+$/.test(String(event.id))) return null;
         const competition = event.competitions?.[0];
         const homeCompetitor = competition?.competitors?.find((team) => team.homeAway === 'home');
         const awayCompetitor = competition?.competitors?.find((team) => team.homeAway === 'away');
@@ -270,8 +280,8 @@ const results = await Promise.allSettled(
           priority,
           featured: priority >= 75,
           status: event.status?.type?.description ?? 'Programmé',
-          completed: event.status?.type?.completed === true,
-          voided: voidStatuses.has(event.status?.type?.name),
+          completed: result?.completed === true,
+          voided: result?.voided === true,
           knockout: /round of|quarter|semi|final|knockout|play-?off/i.test(
             competition?.notes?.[0]?.headline ?? ''
           ),
@@ -299,49 +309,17 @@ const unique = allUnique
       match.date <= end.toISOString().slice(0, 10)
   )
   .sort((a, b) => a.date.localeCompare(b.date) || b.priority - a.priority);
-const settlements = allUnique
-  .filter(
-    (match) =>
-      match.completed && Number.isFinite(match.homeScore) && Number.isFinite(match.awayScore)
-  )
-  .map(
-    ({
-      id,
-      date,
-      league,
-      home,
-      away,
-      homeId,
-      awayId,
-      homeScore,
-      awayScore,
-      completed,
-      regulation
-    }) => ({
-      id,
-      date,
-      league,
-      home,
-      away,
-      homeId,
-      awayId,
-      homeScore,
-      awayScore,
-      completed,
-      regulation
-    })
-  );
+const observedAt = new Date().toISOString();
+const observedResults = [...observations.values()];
 // Les résultats H1 restent nécessaires pour régler les anciens tickets.
-{
-  const h1 = await enrichHalfTimeResults(settlements, previousData.settlements ?? [], {
-    slugs: Object.fromEntries(leagues.map(([slug, label]) => [label, slug]))
-  });
-  console.info('Résultats H1 :', JSON.stringify(h1));
-  for (const match of unique) {
-    const result = settlements.find((r) => r.id === match.id);
-    if (result?.periodScores) match.periodScores = result.periodScores;
-  }
-}
+const h1 = await enrichHalfTimeResults(observedResults, previousData.settlements ?? [], {
+  now: Date.parse(observedAt),
+  slugs: Object.fromEntries(leagues.map(([slug, label]) => [label, slug]))
+});
+console.info('Résultats H1 :', JSON.stringify(h1));
+const settlements = mergeResults(previousData.settlements ?? [], observedResults, observedAt);
+const settlementById = new Map(settlements.map((result) => [result.id, result]));
+for (const match of unique) applyMatchResult(match, settlementById.get(match.id));
 const providerFailures = [...failures];
 let history = [];
 try {
@@ -397,6 +375,7 @@ for (const match of previousData.matches ?? []) {
     await retainLegacyPrediction(match, Date.now());
 }
 const enriched = [];
+const awaitedPublications = new Set();
 const uniqueIds = new Set(unique.map(({ id }) => id));
 for (const match of unique) {
   const evidence = {};
@@ -458,13 +437,19 @@ for (const match of unique) {
         return [key, { previous: before, current, percent, significant: Math.abs(percent) >= 5 }];
       })
     );
-  await recordMatchPrediction(match, previous, {
+  const journal = await recordMatchPrediction(match, previous, {
     history: evidence,
     schedule: schedules.get(match.id),
     now: Date.now(),
     revision,
     archived: archivedIds.has(match.id)
   });
+  if (
+    journal &&
+    !journal.snapshot.legacy &&
+    !journal.events.some((event) => event.type === 'publication')
+  )
+    awaitedPublications.add(match.id);
   match.preview = buildMatchPreview(match);
   match.quoteTracking = trackClosingOdds(match, previous);
   enriched.push(match);
@@ -511,6 +496,15 @@ const health = oddsHealth(enriched, {
 });
 console.info('Santé des cotes :', JSON.stringify(health));
 const standings = await collectSeoStandings(previousData.standings);
+const historyFile = 'data/predictions-history.json';
+const predictionHistory = JSON.parse(await readFile(historyFile, 'utf8'));
+if (!Array.isArray(predictionHistory)) throw new Error('Archive de pronostics invalide.');
+const archive = reconcilePredictions(
+  predictionHistory,
+  enriched.filter((match) => !awaitedPublications.has(match.id)),
+  settlements,
+  observedAt
+);
 await publishFixtures({
   standings,
   oddsHealth: health,
@@ -551,8 +545,9 @@ await publishFixtures({
   settlements,
   matches: enriched
 });
+await writeArchive(historyFile, archive);
 await updateForecasts({ matches: enriched, settlements }, new Date().toISOString());
 console.log(
-  `${enriched.length} rencontres, ${settlements.length} résultats récents, ${history.length} historiques, ${pricedMatches} rencontres cotées.`
+  `${enriched.length} rencontres, ${settlements.length} matchs dans le registre, ${history.length} historiques, ${pricedMatches} rencontres cotées.`
 );
 if (providerFailures.length) console.warn(providerFailures.join('\n'));

@@ -118,7 +118,8 @@ export async function enrichHalfTimeResults(
       source: 'ESPN',
       matchId: result.id,
       final: { home: result.homeScore, away: result.awayScore },
-      h1: null,
+      h1: result.periodScores?.h1 ?? null,
+      verifiedAt: result.periodScores?.verifiedAt,
       lastAttemptAt: new Date(now).toISOString()
     };
   };

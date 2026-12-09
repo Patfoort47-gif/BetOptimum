@@ -60,9 +60,12 @@ export function fixtureRow(match, now = new Date()) {
 export function buildResults(settlements, fixtureRows = [], now = Date.now()) {
   const byId = new Map();
   for (const item of settlements ?? [])
-    if (item.completed || item.voided)
+    if (item.completed || item.voided || item.phase)
       byId.set(item.id, {
         id: item.id,
+        phase: item.phase,
+        homeId: item.homeId,
+        awayId: item.awayId,
         home: item.home,
         away: item.away,
         homeScore: item.homeScore,
