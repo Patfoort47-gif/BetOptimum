@@ -1,4 +1,8 @@
+import { createJsonLoader } from '../core/data-loader.js';
 import { regulationScore } from '../model/regulation-score.js';
+const loadJson = createJsonLoader();
+export const loadEspnJson = (path) => loadJson(`https://site.api.espn.com/apis/${path}`);
+
 // Lecture pure des réponses ESPN pour rendre le direct testable sans navigateur ni appel réseau.
 const numberScore = (value) => Number(value?.value ?? value ?? 0) || 0;
 export function parseLiveEvent(event, updatedAt = Date.now()) {

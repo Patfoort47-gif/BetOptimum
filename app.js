@@ -144,10 +144,11 @@ import {
 import { avatarMarkup, legacyOf, profilePhoto } from './src/avatar/avatar-view.js';
 import {
   liveEntryFromPayload,
+  loadEspnJson,
   previousDate,
   inLiveWindow,
   applyLiveSnapshot
-} from './src/matches/live.js';
+} from './src/matches/live.js?v=bet455';
 import {
   CELEBRATION_SEEN_KEY,
   CELEBRATION_PENDING_KEY,
@@ -459,7 +460,7 @@ function loadDetailStyles() {
 }
 function ensureDetails() {
   if (!detailsPromise)
-    detailsPromise = Promise.all([import('./src/matches/details.js?v=bet454'), loadDetailStyles()])
+    detailsPromise = Promise.all([import('./src/matches/details.js?v=bet455'), loadDetailStyles()])
       .then(
         ([module]) =>
           (details = module.initDetails({
@@ -3177,8 +3178,7 @@ function pollLive() {
 async function fetchLiveScores(candidates) {
   const requests = new Map(),
     json = (path) => {
-      if (!requests.has(path))
-        requests.set(path, loadJson(`https://site.api.espn.com/apis/${path}`));
+      if (!requests.has(path)) requests.set(path, loadEspnJson(path));
       return requests.get(path);
     },
     read = async (match) => {
@@ -5196,7 +5196,7 @@ if (typeof window !== 'undefined') {
 }
 function ensureAccount() {
   if (accountPromise) return accountPromise;
-  accountPromise = import('./src/account/account.js?v=guest-copy')
+  accountPromise = import('./src/account/account.js?v=bet455')
     .then(({ initAccountSync }) =>
       initAccountSync({
         getState: userStatePayload,
@@ -5281,6 +5281,7 @@ function ensureAccount() {
           else if (event === 'PASSWORD_RECOVERY') openJoin('login').then(() => join?.recovery());
           else if (event === 'SIGNED_IN' && join && !$('#rejoindre').hidden) join.close();
         },
+        autoLoadCommunity: false,
         onCommunityData: (profiles) => {
           state.communityProfiles = profiles;
           renderCommunity();

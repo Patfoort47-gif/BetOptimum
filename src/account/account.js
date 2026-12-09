@@ -25,6 +25,7 @@ export async function initAccountSync({
   registerCloudSave,
   onSyncWrite = () => {},
   onAuthChange = () => {},
+  autoLoadCommunity = true,
   onCommunityData = () => {},
   onCommunityStatus = () => {},
   onServerData = () => {},
@@ -215,7 +216,7 @@ export async function initAccountSync({
       return;
     }
     label.textContent = profile.nickname || currentUser.user_metadata?.username || 'Mon profil';
-    await loadCommunity();
+    if (autoLoadCommunity) await loadCommunity();
   };
   // Paris certifiés (BET-52) : compte de jeu, paris et apports vivent sur le serveur ; le navigateur affiche et demande.
   const BET_ERRORS = {
@@ -709,7 +710,7 @@ export async function initAccountSync({
     const { data, error } = await client.rpc('change_nickname', { p_nickname: nickname });
     if (error) throw profileError(error);
     label.textContent = data;
-    loadCommunity();
+    if (autoLoadCommunity) loadCommunity();
     return data;
   };
   const updateEmail = async (email) => {
@@ -1305,7 +1306,8 @@ export async function initAccountSync({
     }
     if (session?.user) setTimeout(() => loadUser(session.user), 0);
   });
-  loadCommunity();
+  if (autoLoadCommunity) loadCommunity();
+  else onCommunityStatus('off');
   await client.auth.getSession().then(({ data, error }) => {
     if (emailCallbackError) {
       history.replaceState(null, '', redirect);
