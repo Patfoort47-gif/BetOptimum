@@ -103,7 +103,7 @@ export async function enrichHalfTimeResults(
       saved.final?.away === result.awayScore
     ) {
       result.periodScores = saved;
-      if (now - Date.parse(saved.verifiedAt) < 6 * 3600000) continue;
+      if (now - Date.parse(saved.lastAttemptAt ?? saved.verifiedAt) < 6 * 3600000) continue;
     }
     candidates.push(result);
   }
@@ -114,6 +114,10 @@ export async function enrichHalfTimeResults(
       String(b.date ?? '').localeCompare(String(a.date ?? ''))
   );
   const unavailable = (result) => {
+    if (result.periodScores?.h1) {
+      result.periodScores = { ...result.periodScores, lastAttemptAt: new Date(now).toISOString() };
+      return;
+    }
     result.periodScores = {
       source: 'ESPN',
       matchId: result.id,

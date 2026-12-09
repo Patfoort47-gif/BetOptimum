@@ -1,5 +1,5 @@
 // Conserve les modules accessibles au navigateur, y compris imports différés et service worker.
-import { mkdir, copyFile, cp, rm, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, copyFile, cp, rm, readdir, readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -14,6 +14,7 @@ import {
   readPredictionJournal,
   verifyPublishedPick
 } from './prediction-audit.mjs';
+import { validateFixtureIndex } from './fixture-files.mjs';
 import { prematchProjection } from '../src/matches/match-insights.js';
 const root = new URL('../', import.meta.url);
 export async function preparePages(out = new URL('../_site/', import.meta.url)) {
@@ -83,6 +84,11 @@ export async function preparePages(out = new URL('../_site/', import.meta.url)) 
     await copyFile(new URL('vendor/' + name, root), new URL('vendor/' + name, out));
   const fixtureSource = await readFile(new URL('data/fixtures.json', root), 'utf8'),
     fixtures = JSON.parse(fixtureSource);
+  validateFixtureIndex(fixtures);
+  const archive = JSON.parse(
+    await readFile(new URL('data/predictions-history.json', root), 'utf8')
+  );
+  if (!Array.isArray(archive)) throw new Error('Archive des pronostics invalide');
   const auditDir = fileURLToPath(new URL('prediction-audit/', root));
   for (const match of fixtures.matches) {
     const journal = await readPredictionJournal(match.id, auditDir);
@@ -96,25 +102,31 @@ export async function preparePages(out = new URL('../_site/', import.meta.url)) 
   // Les fichiers journaliers restent disponibles pour les anciens clients.
   const offersDir = new URL('data/match-offers/v1/', out);
   await mkdir(offersDir, { recursive: true });
-  for (const date of new Set(fixtures.matches.map((match) => match.date))) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
-    const daily = await readFile(new URL(`data/offers/${date}.json`, root), 'utf8').catch(
-      (error) => {
-        if (error.code !== 'ENOENT') throw error;
-        return '{"matches":{}}';
-      }
-    );
-    const offers = JSON.parse(daily).matches;
-    await Promise.all(
-      fixtures.matches
-        .filter((match) => match.date === date)
-        .map(async (match) => {
-          if (!/^[a-zA-Z0-9_-]+$/.test(match.id) || !Array.isArray(offers[match.id])) return;
-          const payload = JSON.stringify(offers[match.id]);
-          match.offerVersion = createHash('sha256').update(payload).digest('hex');
-          await writeFile(new URL(`${match.id}-${match.offerVersion}.json`, offersDir), payload);
-        })
-    );
+  const matchesById = new Map(fixtures.matches.map((match) => [match.id, match]));
+  const offerFiles = await readdir(new URL('data/offers/', root));
+  for (const file of offerFiles) {
+    if (!/^\d{4}-\d{2}-\d{2}\.json$/.test(file))
+      throw new Error(`Fichier d’offres inattendu : ${file}`);
+    const daily = JSON.parse(await readFile(new URL(`data/offers/${file}`, root), 'utf8'));
+    if (
+      daily.generatedAt !== fixtures.generatedAt ||
+      !daily.matches ||
+      typeof daily.matches !== 'object' ||
+      Array.isArray(daily.matches)
+    )
+      throw new Error(`Version ou structure des offres incohérente : ${file}`);
+    for (const [id, offers] of Object.entries(daily.matches)) {
+      const match = matchesById.get(id);
+      if (!match || `${match.date}.json` !== file || !Array.isArray(offers) || !offers.length)
+        throw new Error(`Offres incohérentes : ${file} / ${id}`);
+      const payload = JSON.stringify(offers);
+      match.offerVersion = createHash('sha256').update(payload).digest('hex');
+      await writeFile(new URL(`${id}-${match.offerVersion}.json`, offersDir), payload);
+    }
+  }
+  for (const match of fixtures.matches) {
+    if (match.bookmakerCount > 0 && !match.offerVersion && !match.bookmakerOffers?.length)
+      throw new Error(`Offres manquantes : ${match.id}`);
   }
   for (const match of fixtures.matches) {
     if (match.prematchGoals) continue;

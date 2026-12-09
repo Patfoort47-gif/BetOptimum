@@ -1029,8 +1029,10 @@ async function loadBookmakerOffers(match) {
   } else {
     // Compatibilité avec un calendrier mis en cache avant la publication par match.
     if (!/^\d{4}-\d{2}-\d{2}$/.test(match.date)) throw new Error('Date invalide');
+    const calendarDate = state.feedDates?.calendar;
     const daily = await loadJson(`data/offers/${match.date}.json`);
     if (!daily?.matches || typeof daily.matches !== 'object') throw new Error('Offres invalides');
+    if (daily.generatedAt !== calendarDate) throw new Error('Offres et calendrier désynchronisés');
     offers = daily.matches[match.id] ?? [];
   }
   if (!Array.isArray(offers) || offers.some((offer) => !offer || typeof offer !== 'object'))
@@ -2842,13 +2844,9 @@ function applyFixtureData(data, cached = false) {
   state.oddsRefreshHours = Array.isArray(data.oddsRefreshHours)
     ? data.oddsRefreshHours
     : ODDS_REFRESH_HOURS;
-  const settled = settlePendingBets(state.results),
-    updated = sourceFreshness(data.generatedAt, 'calendar'),
-    scoresUpdated = sourceFreshness(data.scoresUpdatedAt, 'scores'),
-    coverage = data.coverage ?? {};
+  const settled = settlePendingBets(state.results);
   if (!cached) persist();
-  $('#data-source').innerHTML =
-    `<span class="source-dot ${cached ? 'loading' : 'live'}"></span> ${cached ? 'Cache local instantané' : 'Données réelles'} · ${coverage.statsMatches ?? 0} matchs analysés · ${data.oddsHealth ? html(oddsHealthLabel(data.oddsHealth)) : `${coverage.oddsMatches ?? 0} avec cotes`} · calendrier ${html(updated.label)}${updated.status === 'stale' ? ' · ancien' : ''} · scores ${html(scoresUpdated.label)}${scoresUpdated.status === 'stale' ? ' · anciens' : ''}`;
+  renderFixtureSource(data, cached);
   updateFreshness();
   render();
   if (calendarDateChanged && activeTab === 'matches') revealActive($('#date-navigator'), false);
@@ -2859,6 +2857,13 @@ function applyFixtureData(data, cached = false) {
     toast(
       `${settled} pari${settled > 1 ? 's' : ''} réglé${settled > 1 ? 's' : ''} automatiquement`
     );
+}
+function renderFixtureSource(data, cached = false) {
+  const updated = sourceFreshness(data.generatedAt, 'calendar'),
+    scoresUpdated = sourceFreshness(data.scoresUpdatedAt, 'scores'),
+    coverage = data.coverage ?? {};
+  $('#data-source').innerHTML =
+    `<span class="source-dot ${cached ? 'loading' : 'live'}"></span> ${cached ? 'Cache local instantané' : 'Données réelles'} · ${coverage.statsMatches ?? 0} matchs analysés · ${data.oddsHealth ? html(oddsHealthLabel(data.oddsHealth)) : `${coverage.oddsMatches ?? 0} avec cotes`} · calendrier ${html(updated.label)}${updated.status === 'stale' ? ' · ancien' : ''} · scores ${html(scoresUpdated.label)}${scoresUpdated.status === 'stale' ? ' · anciens' : ''}`;
 }
 async function loadPredictionArchive(force = false) {
   if (!force && archiveLoadedAt && Date.now() - archiveLoadedAt < 5 * 60 * 1000) return;
@@ -2981,11 +2986,10 @@ async function refreshFixtures() {
       renderFilters();
       renderMatches();
       if (calendarDateChanged && activeTab === 'matches') revealActive($('#date-navigator'), false);
-      source.innerHTML = lastFixturesSource;
+      renderFixtureSource(data);
       renderFixtureNotice();
     }
     if (accountAuthenticated) loadPredictionArchive();
-    lastFixturesSource = source.innerHTML;
   } catch (error) {
     fixturePreview = null;
     fixturesStatus = 'error';
@@ -3002,7 +3006,6 @@ async function refreshFixtures() {
     renderFixtureNotice();
   }
 }
-let lastFixturesSource = '';
 function setActiveTab(tab, scroll = false, profileTarget = null, historyMode = 'replace') {
   const analyses = tab === 'analyses';
   if (analyses || tab === 'community') tab = 'matches';

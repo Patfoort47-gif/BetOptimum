@@ -196,7 +196,7 @@ test('le règlement rapproche les sélections par identifiant seulement, pas par
 test('le règlement est idempotent : seuls les paris acceptés par le serveur sont comptés', async () => {
   const calls = [],
     admin = {
-      select: async (table) =>
+      selectAll: async (table) =>
         table === 'bets'
           ? [
               {

@@ -148,9 +148,9 @@ export function planDailySettlements(picks, results) {
   return plan;
 }
 export async function settleDailyPicks(admin, results) {
-  const pending = await admin.select(
+  const pending = await admin.selectAll(
     'daily_picks',
-    'status=eq.pending&select=id,match_id,pick,odd,scoring_version&limit=2000'
+    'status=eq.pending&select=id,match_id,pick,odd,scoring_version&order=id.asc'
   );
   let settled = 0;
   for (const decision of planDailySettlements(pending, results))
@@ -168,9 +168,9 @@ export async function loadResults(admin, settlements, now = Date.now()) {
   const since = new Date(now - 60 * 864e5).toISOString();
   return buildResults(
     settlements,
-    await admin.select(
+    await admin.selectAll(
       'fixtures',
-      `kickoff=gte.${since}&select=id,home,away,kickoff,completed,voided,home_score,away_score,regulation,period_scores&limit=5000`
+      `kickoff=gte.${since}&select=id,home,away,kickoff,completed,voided,home_score,away_score,regulation,period_scores&order=id.asc`
     ),
     now
   );
@@ -190,9 +190,9 @@ export function valueBetIds(decisions, bets, matches) {
   return ids;
 }
 export async function settleServerBets(admin, results, matches = []) {
-  const pending = await admin.select(
+  const pending = await admin.selectAll(
       'bets',
-      'status=eq.pending&select=id,bet_type,stake,counts_general,selections,system_lines,scoring_version&order=placed_at.asc&limit=1000'
+      'status=eq.pending&select=id,bet_type,stake,counts_general,selections,system_lines,scoring_version&order=placed_at.asc,id.asc'
     ),
     accepted = [];
   for (const decision of planSettlements(pending, results))
@@ -213,6 +213,8 @@ export async function settleServerBets(admin, results, matches = []) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const admin = createAdmin();
   if (!admin) {
+    if (process.argv.includes('--required'))
+      throw new Error('Configuration serveur Supabase manquante');
     console.log(
       'Supabase (service_role) non configuré : synchronisation des matchs et règlement des paris ignorés.'
     );

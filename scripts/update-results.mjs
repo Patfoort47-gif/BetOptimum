@@ -13,6 +13,7 @@ import {
   reconcilePredictions,
   writeArchive
 } from './historical-settlement.mjs';
+import { fetchScoreboard, validateFixtureIndex } from './fixture-files.mjs';
 
 const now = new Date();
 const observedAt = now.toISOString();
@@ -46,30 +47,19 @@ const days = requestedDays.length
   : Array.from({ length: 4 }, (_, index) => dayAt(index - 3));
 const observations = new Map();
 const schedules = new Map();
-let successfulRequests = 0;
 for (const [league, slug] of Object.entries(RESULT_SLUGS)) {
   for (const day of days) {
-    try {
-      const response = await fetch(
-        `https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/scoreboard?dates=${day.replaceAll('-', '')}&limit=100`,
-        { headers: { 'User-Agent': 'PronoSafe-Results/1.0' }, signal: AbortSignal.timeout(20000) }
-      );
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const payload = await response.json();
-      if (!Array.isArray(payload?.events)) throw new Error('Calendrier ESPN invalide.');
-      successfulRequests++;
-      for (const event of payload.events) {
-        if (/^\d+$/.test(String(event.id))) schedules.set(`espn-${event.id}`, espnSchedule(event));
-        const result = officialResult(event, league);
-        if (result) observations.set(result.id, result);
-      }
-    } catch (error) {
-      console.warn(`${slug} (${day}): ${error.message}`);
-      if (requestedDays.length) throw error;
+    const payload = await fetchScoreboard(
+      `https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/scoreboard?dates=${day.replaceAll('-', '')}&limit=100`,
+      'PronoSafe-Results/1.0'
+    );
+    for (const event of payload.events) {
+      if (/^\d+$/.test(String(event.id))) schedules.set(`espn-${event.id}`, espnSchedule(event));
+      const result = officialResult(event, league);
+      if (result) observations.set(result.id, result);
     }
   }
 }
-if (!successfulRequests) throw new Error('Aucun calendrier ESPN disponible.');
 const results = [...observations.values()];
 if (process.env.PROPLINE_H1_ENABLED === 'true') {
   console.info(
@@ -102,6 +92,7 @@ for (const [id, schedule] of schedules) {
 const archive = reconcilePredictions(history, eligible, data.settlements, observedAt);
 data.scoresUpdatedAt = observedAt;
 data.coverage = { ...data.coverage, settlements: data.settlements.length };
+validateFixtureIndex(data);
 await writeArchive(fixtureFile, data);
 await writeArchive(historyFile, archive);
 await updateForecasts(data);

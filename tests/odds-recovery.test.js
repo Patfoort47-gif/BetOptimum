@@ -32,6 +32,7 @@ test('BET-361 : cache seul et zéro cote du jour ne deviennent jamais une collec
       now,
       refreshedAt: new Date(now).toISOString(),
       requested: 1,
+      received: 1,
       reserved: true
     }).status,
     'fresh'
@@ -44,4 +45,14 @@ test('BET-361 : cache seul et zéro cote du jour ne deviennent jamais une collec
     oddsHealth([{ ...eligible, oddsBookmakerCounts: { home: 9 } }], { now }).todayAvailable,
     0
   );
+});
+
+test('Une panne de collecte et une réponse réussie sans offres restent distinctes', () => {
+  const match = { date: '2026-11-18', kickoff: '2026-11-18T18:00:00Z' };
+  const failed = oddsHealth([match], { now, reserved: true, requested: 1, failures: ['HTTP 503'] });
+  const empty = oddsHealth([match], { now, reserved: true, requested: 1, succeeded: 1 });
+  assert.equal(failed.reason, 'provider-unavailable');
+  assert.match(oddsHealthLabel(failed), /en échec/);
+  assert.equal(empty.reason, 'no-data');
+  assert.match(oddsHealthLabel(empty), /sans offre/);
 });

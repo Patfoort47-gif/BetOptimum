@@ -82,7 +82,7 @@ test('BET-251 : coupe absente signalée, matchs passés ignorés', async () => {
     fetchImpl: async () => ({ ok: true, json: async () => [] })
   });
   assert.deepEqual(result.unavailableLeagues, ['Coupe de France']);
-  assert.match(result.failures[0], /Coupe de France/);
+  assert.deepEqual(result.failures, []);
   let calls = 0;
   await collectCalendarOdds([match('Coupe de France', -2)], {
     key: 'test',

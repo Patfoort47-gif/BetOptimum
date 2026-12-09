@@ -15,10 +15,18 @@ if (url && !/^https:\/\/.+\.supabase\.co\/?$/.test(url)) {
   process.exit(1);
 }
 
-if (key && key.length <= 20) {
-  console.error(
-    'La clé publique Supabase semble incomplète. Copiez la clé anon ou publishable complète.'
-  );
+function isPublicKey(value) {
+  if (/^sb_publishable_[A-Za-z0-9_-]{20,}$/.test(value)) return true;
+  if (!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(value)) return false;
+  try {
+    return JSON.parse(Buffer.from(value.split('.')[1], 'base64url')).role === 'anon';
+  } catch {
+    return false;
+  }
+}
+
+if (key && !isPublicKey(key)) {
+  console.error('Configuration refusée : une clé Supabase anon ou publishable est requise.');
   process.exit(1);
 }
 
