@@ -1,24 +1,23 @@
 import { capturedAtMarkup, prematchGoalDisplay } from './analysis-display.js';
-import { createJsonLoader } from '../core/data-loader.js';
 import { escapeHtml as esc } from '../core/html.js';
 import { decimal } from '../core/number-format.js';
 import { matchInsights, recentXg } from './match-insights.js';
-import { liveEntryFromPayload } from './live.js';
+import { liveEntryFromPayload, loadEspnJson } from './live.js?v=bet455';
 const motionBehavior = () =>
   typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
     ? 'auto'
     : 'smooth';
 // Fiches détaillées (équipe, match, direct) et section Classements, alimentées à la demande par l'API publique d'ESPN.
-const API = 'https://site.api.espn.com/apis';
 const cache = new Map();
-const loadJson = createJsonLoader();
 function espn(path, ttl = 300000) {
   const hit = cache.get(path);
   if (hit && Date.now() - hit.at < ttl) return hit.promise;
-  const promise = loadJson(`${API}/${path}`);
-  cache.set(path, { at: Date.now(), promise });
-  promise.catch(() => cache.delete(path));
-  return promise;
+  const entry = { at: Date.now(), promise: loadEspnJson(path) };
+  cache.set(path, entry);
+  entry.promise.catch(() => {
+    if (cache.get(path) === entry) cache.delete(path);
+  });
+  return entry.promise;
 }
 const isDark = () => !document.documentElement.classList.contains('light');
 const frDate = (date, opts = { day: 'numeric', month: 'short' }) =>
@@ -163,6 +162,7 @@ function show(next) {
   }
   if (view.type === 'match' && !view.match.completed)
     liveTimer = setInterval(() => {
+      if (document.hidden || view.match.completed) return;
       if (Date.now() < ctx.kickoffAt(view.match) - 10 * 60e3) return;
       cache.delete(summaryPath());
       renderHead();
