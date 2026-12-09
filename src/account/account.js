@@ -1177,6 +1177,7 @@ export async function initAccountSync({
     const compact = getState();
     if (
       !data?.state ||
+      JSON.stringify(data.state.guestSimulation) !== JSON.stringify(compact.guestSimulation) ||
       JSON.stringify(data.state.predictionHistory ?? []) !==
         JSON.stringify(compact.predictionHistory ?? [])
     )

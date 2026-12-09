@@ -82,6 +82,7 @@ import {
   placeGuestTicket,
   settleGuestWallet
 } from './src/ticket/guest-wallet.js';
+import { combinedEstimate } from './src/ticket/ticket-math.js';
 import { createSubmission } from './src/ticket/bet-submission.js';
 import { renderPredictionShowcase } from './src/history/prediction-showcase.js?v=edge-stakes';
 import {
@@ -607,7 +608,13 @@ function persist() {
 }
 function applySyncedState(data) {
   if (!data || typeof data !== 'object') return;
-  accountGuestWallet = data.guestSimulation ? guestWalletFrom(data.guestSimulation) : null;
+  accountGuestWallet = data.guestSimulation
+    ? guestWalletFrom(data.guestSimulation)
+    : syncReturnActive && guestWallet.history.length
+      ? guestWallet
+      : null;
+  if (accountGuestWallet)
+    accountGuestWallet = settleGuestWallet(accountGuestWallet, state.results).wallet;
   state.bankroll = Number.isFinite(Number(data.bankroll))
     ? Math.max(0, Number(data.bankroll))
     : 1000;
@@ -2104,7 +2111,7 @@ function renderTicket() {
   const box = $('#ticket-items'),
     multiple = state.betMode === 'multiple',
     single = state.betMode === 'single',
-    independent = single;
+    separate = single;
   const empty = $('#ticket-empty'),
     controls = $('#ticket-controls');
   const showEmpty = !state.ticket.length && !locked;
@@ -2127,10 +2134,10 @@ function renderTicket() {
     lines = multiple ? systemLines(state.ticket, formula) : [],
     validSystem = multiple && lines.length > 0,
     lineStake = validSystem ? stake / lines.length : 0,
-    stakeTotal = state.ticket.length ? (independent ? stake * state.ticket.length : stake) : 0,
+    stakeTotal = state.ticket.length ? (separate ? stake * state.ticket.length : stake) : 0,
     potential = !state.ticket.length
       ? 0
-      : independent
+      : separate
         ? state.ticket.reduce((sum, item) => sum + stake * item.odd, 0)
         : multiple
           ? lines.reduce((sum, line) => sum + lineStake * line.odds, 0)
@@ -2138,10 +2145,10 @@ function renderTicket() {
   const modeNote = $('#ticket-mode-note');
   if (modeNote)
     modeNote.textContent = single
-      ? 'Chaque sélection devient un pari indépendant.'
+      ? 'Chaque sélection devient un pari réglé séparément.'
       : multiple
         ? 'La mise est répartie entre les sous-paris de la formule.'
-        : 'Toutes les sélections doivent gagner pour remporter le combiné.';
+        : 'Si une sélection perd, le combiné perd. Une sélection remboursée compte à cote 1 ; si toutes sont remboursées, la mise est restituée.';
   $('#system-control').hidden = !multiple;
   $('#ticket-title').textContent = single
     ? state.ticket.length > 1
@@ -2154,12 +2161,12 @@ function renderTicket() {
     button.classList.toggle('active', button.dataset.betMode === state.betMode);
     button.setAttribute('aria-pressed', String(button.dataset.betMode === state.betMode));
   });
-  $('#odds-label').textContent = independent
+  $('#odds-label').textContent = separate
     ? 'Cotes individuelles'
     : multiple
       ? 'Sous-paris'
       : 'Cote totale';
-  if (independent || multiple) {
+  if (separate || multiple) {
     const el = $('#total-odds');
     el.textContent = multiple
       ? lines.length
@@ -2175,7 +2182,7 @@ function renderTicket() {
   $('#target-gap').textContent = state.ticket.length
     ? `${combinedOdds >= target ? '+' : ''}${decimal(combinedOdds - target, 2)}`
     : '-';
-  $('#stake-label').textContent = independent
+  $('#stake-label').textContent = separate
     ? 'Mise fictive par pari (€)'
     : multiple
       ? 'Mise fictive totale (€)'
@@ -2183,20 +2190,28 @@ function renderTicket() {
   $('#stake-total').textContent = money(stakeTotal);
   $('#potential-win').textContent = money(potential);
   const manual = state.ticket.some((x) => !Number.isFinite(x.probability)),
-    probability = state.ticket.reduce((p, x) => p * x.probability, 1),
+    estimate = !separate && !multiple ? combinedEstimate(state.ticket, stake) : null,
     advice =
-      !independent && !multiple && !manual && state.ticket.length
+      estimate && !manual
         ? suggestedStake(
             percentageStake(state.bankroll, 2),
-            probability,
+            estimate.allWin,
             percentageStake(state.bankroll, 5)
           )
         : null,
     showAdvice = advice != null,
     adviceValue = $('#stake-advice-value'),
     adviceContext = $('#stake-advice-context');
-  $('#stake-advice-note').textContent = independent
-    ? `${state.ticket.length} pari${state.ticket.length > 1 ? 's' : ''} indépendant${state.ticket.length > 1 ? 's' : ''} · chacun sera réglé séparément`
+  const estimateBox = $('#ticket-estimate');
+  if (estimateBox) {
+    const detailsOpen = estimateBox.querySelector?.('details')?.open;
+    estimateBox.hidden = !estimate;
+    estimateBox.innerHTML = estimate
+      ? `<p>Toutes les sélections gagnantes (si les matchs sont indépendants) : <strong>${decimal(estimate.allWin * 100, 1)} %</strong> · Résultat net moyen estimé : <strong>${money(estimate.expectedNet)}</strong></p><details${detailsOpen ? ' open' : ''}><summary>Hypothèses et remboursements</summary><p>Le calcul multiplie les probabilités en supposant les résultats indépendants. Un seul choix par match limite les recoupements ; des matchs différents peuvent rester liés. Le pourcentage indique la chance estimée que chaque choix gagne. Le retour affiché plus haut correspond à ce scénario.</p><p>Le résultat net moyen est l’espérance sur de nombreuses simulations identiques. Le calcul inclut les remboursements prévus par le modèle, par exemple un nul pour une sélection remboursée si nul. Il laisse de côté les annulations de matchs. Dans Mes simulations, le résultat net est calculé après règlement : retour fictif moins mise fictive.</p></details>`
+      : '';
+  }
+  $('#stake-advice-note').textContent = separate
+    ? `${state.ticket.length} pari${state.ticket.length > 1 ? 's' : ''} · mises et règlements séparés`
     : multiple
       ? lines.length
         ? `${money(stake / lines.length)} par sous-pari · droit à l’erreur selon la formule`
@@ -2204,7 +2219,7 @@ function renderTicket() {
       : manual
         ? 'Choix manuel : aucun conseil de mise sans modèle validé'
         : showAdvice
-          ? 'Mise conseillée :'
+          ? 'Repère de mise fondé sur la probabilité que tous les choix gagnent :'
           : 'Aucune mise conseillée sous le minimum de 1 €';
   adviceValue.hidden = adviceContext.hidden = !showAdvice;
   adviceValue.textContent = showAdvice ? money(advice / 100) : '';
@@ -2223,7 +2238,7 @@ function renderTicket() {
   placeButton.textContent = accountAuthenticated
     ? !state.serverReady
       ? 'Paris certifiés indisponibles'
-      : independent
+      : separate
         ? `Placer ${state.ticket.length} pari${state.ticket.length > 1 ? 's' : ''} simple${state.ticket.length > 1 ? 's' : ''}`
         : multiple
           ? `Placer le système (${lines.length} lignes)`
@@ -2351,14 +2366,12 @@ function renderHistory() {
   }
   const guest = $('#bankroll-guest');
   if (guest) {
-    const wallet = (accountAuthenticated && accountGuestWallet) || guestWallet;
-    const canSave = accountAuthenticated && guestWallet.history.length;
-    guest.hidden = accountAuthenticated && !wallet.history.length;
+    guest.hidden = accountAuthenticated && !guestWallet.history.length;
     const offer = guestSyncOffer(),
-      empty = !wallet.history.length
+      empty = !guestWallet.history.length
         ? '<p>Aucun pari simulé pour le moment.</p><button class="button primary" type="button" data-guest-see-matches>Voir les matchs</button>'
         : '',
-      history = wallet.history
+      history = guestWallet.history
         .map((bet) =>
           historyCard(
             { ...bet, id: null },
@@ -2366,14 +2379,21 @@ function renderHistory() {
           )
         )
         .join('');
-    const description =
-      accountAuthenticated && accountGuestWallet
-        ? 'Copie privée sauvegardée dans votre compte.'
-        : 'Cette simulation est disponible sur cet appareil.';
-    const saveButton = canSave
-      ? `<button class="button secondary" data-save-guest>${accountGuestWallet ? 'Remplacer la copie par la simulation de cet appareil' : 'Sauvegarder cette simulation dans mon compte'}</button>`
-      : '';
-    guest.innerHTML = `<h3>${accountAuthenticated ? 'Ma simulation invitée' : 'Mode invité'}</h3><p>Bankroll virtuelle : <strong>${money(wallet.bankroll)}</strong></p><p>${description} La simulation est distincte des paris certifiés du compte.</p><p>Le statut des tickets évolue avec les résultats des matchs.</p>${!guestStorageReady && wallet === guestWallet ? '<p role="status">Sauvegarde locale indisponible : vos paris ne seront pas conservés après fermeture.</p>' : ''}${saveButton}${empty}${accountAuthenticated ? '' : offer || '<button class="button secondary" data-open-join>Créer un compte</button>'}<div class="personal-tickets">${history}</div>`;
+    guest.innerHTML = `<h3>${accountAuthenticated ? 'Simulation sur cet appareil' : 'Mode invité'}</h3><p>Bankroll virtuelle : <strong>${money(guestWallet.bankroll)}</strong></p><p>Paris de simulation privés, distincts des paris certifiés du compte.</p>${!guestStorageReady ? '<p role="status">Sauvegarde locale indisponible : vos paris ne seront pas conservés après fermeture.</p>' : ''}${!accountAuthenticated ? '<p>Vos paris sont sauvegardés sur cet appareil.</p>' : `<button class="button secondary" data-save-guest ${!accountApi ? 'disabled' : ''}>Copier cette simulation dans mon compte</button>`}${empty}${accountAuthenticated ? '' : offer || '<button class="button secondary" data-open-join>Créer un compte</button>'}<div class="personal-tickets">${history}</div>`;
+  }
+  const copy = $('#bankroll-guest-copy');
+  if (copy) {
+    copy.hidden = !accountAuthenticated || !accountGuestWallet?.history.length;
+    copy.innerHTML = copy.hidden
+      ? ''
+      : `<h3>Copie de simulation du compte</h3><p>Solde fictif de la copie : <strong>${money(accountGuestWallet.bankroll)}</strong></p><div class="personal-tickets">${accountGuestWallet.history
+          .map((bet) =>
+            historyCard(
+              { ...bet, id: null },
+              { results: state.results, live: state.live, fixtures: state.liveMatches }
+            )
+          )
+          .join('')}</div>`;
   }
   if (!accountAuthenticated) {
     personalDashboard?.clear();
@@ -4523,7 +4543,11 @@ function generatorMatches() {
       (state.filter !== 'Favoris' || followsMatch(match))
   );
 }
-let generatingCombo = false;
+let generatingCombo = false,
+  preferredMaxMatches = 3;
+$('#selection-count')?.addEventListener('change', (event) => {
+  preferredMaxMatches = Number(event.target.value);
+});
 function upcomingGeneratorMatches(matches) {
   const now = Date.now();
   return [
@@ -4538,11 +4562,17 @@ function upcomingGeneratorMatches(matches) {
 }
 function refreshGenerator() {
   const matches = generatorMatches();
-  const count = matches
-    ? comboCandidates(upcomingGeneratorMatches(matches), $('#risk-profile').value).candidates.length
-    : 0;
-  const select = $('#selection-count');
-  const previous = Number(select.value) || 3;
+  const { candidates, profile } = comboCandidates(
+    matches ? upcomingGeneratorMatches(matches) : [],
+    $('#risk-profile').value
+  );
+  const count = candidates.length,
+    select = $('#selection-count'),
+    eligibility = $('#combo-eligibility');
+  if (eligibility)
+    eligibility.textContent = matches
+      ? `${count} match${count === 1 ? '' : 's'} admissible${count === 1 ? '' : 's'} · Probabilité par choix ≥ ${Math.round(profile.minProbability * 100)} % · Cote ≤ ${decimal(profile.maxOdd, 2)}.${count < 2 ? ' Élargissez la période ou les filtres pour composer un combiné.' : ''}`
+      : 'Choisissez une date de début et une date de fin dans l’ordre.';
   const options =
     count < 2
       ? [
@@ -4557,7 +4587,7 @@ function refreshGenerator() {
         ]
       : Array.from({ length: count - 1 }, (_, index) => new Option(String(index + 2)));
   select.replaceChildren(...options);
-  if (count >= 2) select.value = String(Math.min(previous, count));
+  if (count >= 2) select.value = String(Math.min(preferredMaxMatches, count));
   select.disabled = $('#generate-combo').disabled =
     count < 2 ||
     generatingCombo ||
@@ -4583,10 +4613,11 @@ function generate() {
         setBuilderTab('generator');
         return;
       }
+      const target = Number($('#target-odds').value);
       const picks = optimizeCombo(
         upcomingGeneratorMatches(matches),
-        Number($('#target-odds').value),
-        Number($('#selection-count').value),
+        target,
+        preferredMaxMatches,
         $('#risk-profile').value
       );
       if (!picks.length) {
@@ -4610,7 +4641,7 @@ function generate() {
       renderTicket();
       setBuilderTab('ticket', true);
       const total = picks.reduce((p, x) => p * x.odd, 1),
-        message = `Ticket composé : ${picks.length} sélections · cote ${decimal(total, 2)}. Vérifiez les choix ci-dessous, puis votre mise.`;
+        message = `Ticket composé : ${picks.length} sélections · cote ${decimal(total, 2)} (cible ${decimal(target, 2)}). Vérifiez les choix ci-dessous, puis votre mise.`;
       if (feedback) feedback.textContent = message;
       toast(message);
     } finally {
@@ -5224,9 +5255,13 @@ function ensureAccount() {
           cloudSave = save;
         },
         onAuthChange: (authenticated, user) => {
-          if (accountUserId !== (user?.id ?? null)) accountGuestWallet = null;
+          const nextUserId = user?.id ?? null;
+          if (accountUserId !== nextUserId) {
+            accountGuestWallet = undefined;
+            syncReturnActive = false;
+          }
           accountAuthenticated = authenticated;
-          accountUserId = user?.id ?? null;
+          accountUserId = nextUserId;
           if (authenticated && accountCallbackOnLoad) {
             const destination = magicDestinationOnLoad ?? takeNotificationReturn();
             magicDestinationOnLoad = null;

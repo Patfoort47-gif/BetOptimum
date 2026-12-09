@@ -145,18 +145,18 @@
         <div class="builder-tabs" role="tablist" aria-label="Outil de ticket"><button type="button" id="ticket-tab" role="tab" aria-selected="true" aria-controls="ticket-panel" tabindex="0" data-builder-tab="ticket">Mon Ticket</button><button type="button" id="generator-tab" role="tab" aria-selected="false" aria-controls="generator-panel" tabindex="-1" data-builder-tab="generator">Générer un combiné</button></div>
         <div class="builder-card card" id="generator-panel" role="tabpanel" aria-labelledby="generator-tab" hidden>
           <h2>Générateur de tickets</h2>
-          <p class="muted">Réglez vos préférences pour remplir votre ticket. Vous pourrez ensuite ajuster chaque choix.</p>
+          <p class="muted">Composez un combiné fictif avec les réglages proposés, ou ajustez la recherche. Vous choisirez la mise après avoir vérifié le ticket.</p>
           <div class="builder-controls">
             <label class="range-label"><span>Cote cible indicative <output id="target-output">3,00</output></span><input id="target-odds" type="range" min="1.5" max="10" value="3" step="0.1"></label>
             <div class="control-pair">
-              <label>Matchs max<select id="selection-count" disabled><option value="">Aucun match éligible</option></select></label>
-              <label>Profil de risque<select id="risk-profile"><option value="safe">Probabilité estimée plus élevée</option><option value="balanced" selected>Équilibré</option><option value="bold">Audacieux</option></select></label>
+              <label>Nombre maximal de matchs<select id="selection-count" disabled><option value="">Aucun match éligible</option></select></label>
+              <label>Profil de sélection<select id="risk-profile"><option value="safe">Probabilité plus élevée</option><option value="balanced" selected>Équilibré</option><option value="bold">Audacieux</option></select></label>
             </div>
             <label>Période du combiné<select id="combo-period"><option value="calendar">Période du calendrier</option><option value="today">Aujourd’hui</option><option value="tomorrow">Demain</option><option value="weekend">Ce week-end</option><option value="custom">Dates personnalisées</option></select></label>
             <div id="combo-dates" hidden><div class="control-pair"><label>Du<input id="combo-start" type="date"></label><label>Au<input id="combo-end" type="date"></label></div></div>
             <button class="button primary full" id="generate-combo" disabled data-copy="compose"><svg viewBox="0 0 24 24" aria-hidden="true" class="filled"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>Composer mon ticket</button>
           </div>
-          <p id="combo-feedback" data-copy="composerIntro" class="composer-feedback" role="status" aria-live="polite">La recherche utilise la période choisie et les filtres de compétition et de favoris.</p><details class="composer-help"><summary>Comment fonctionne la recherche ?</summary><p>Le moteur cherche la cote la plus proche de votre cible en privilégiant la confiance estimée. Une nouvelle recherche remplace les sélections du ticket. Aucune garantie de gain.</p></details><div class="safe-picks"><div class="safe-picks-head"><strong>Suggestions à ajouter</strong><span>Période affichée</span></div><div id="safe-picks-list"></div></div>
+          <p id="combo-feedback" data-copy="composerIntro" class="composer-feedback" role="status" aria-live="polite">La recherche utilise la période choisie et les filtres de compétition et de favoris.</p><p id="combo-eligibility" class="muted" role="status"></p><details class="composer-help"><summary>Critères de génération</summary><p>La période, les compétitions et les favoris filtrent les matchs à venir. Pour chaque match, le moteur retient la sélection admissible de probabilité estimée la plus élevée, avec une cote bookmaker supérieure à 1,15 et au moins 10 bookmakers. Il applique ensuite les seuils du profil à ce choix.</p><p>Le moteur cherche un ticket de 2 matchs au minimum, dans la limite choisie. Il compare l’écart à la cote cible, les probabilités estimées et l’espérance théorique des sélections. Le profil Audacieux donne plus de poids à l’espérance et accepte des probabilités plus faibles. La recherche explore une partie des combinaisons possibles.</p></details><div class="safe-picks"><div class="safe-picks-head"><strong>Suggestions à ajouter</strong><span>Période affichée</span></div><div id="safe-picks-list"></div></div>
         </div>
         <div class="ticket" id="ticket-panel" role="tabpanel" aria-labelledby="ticket-tab" aria-live="polite">
           <div id="ticket-empty"><h3>Votre ticket est vide</h3><p>Choisissez un match dans le calendrier, puis ajoutez un pronostic.</p><button type="button" class="button secondary" id="ticket-calendar">Voir le calendrier</button></div>
@@ -164,8 +164,8 @@
           <div id="shared-ticket-notice" class="shared-ticket-notice" role="status" hidden></div><div id="ticket-items" class="ticket-items"><p class="empty">Votre ticket est vide.</p></div>
           <div class="ticket-summary">
             <div class="ticket-totals"><span class="total-main"><b id="odds-label">Cote totale</b><strong id="total-odds">1,00</strong></span><span id="target-gap-row">Écart à la cible <strong id="target-gap">-</strong></span></div>
-            <div class="ticket-stake"><label><b id="stake-label">Mise fictive (€)</b><input id="stake" type="text" inputmode="decimal" autocomplete="off" value="20" aria-describedby="stake-feedback"></label><span>Total engagé <strong id="stake-total">20,00 €</strong></span><span>Retour potentiel (mise incluse) <strong id="potential-win">20,00 €</strong></span></div>
-            <p id="stake-feedback" class="stake-feedback" role="status" aria-live="polite"></p>
+            <div class="ticket-stake"><label><b id="stake-label">Mise fictive (€)</b><input id="stake" type="text" inputmode="decimal" autocomplete="off" value="20" aria-describedby="stake-feedback"></label><span>Total engagé <strong id="stake-total">20,00 €</strong></span><span>Retour si tout gagne (mise incluse) <strong id="potential-win">20,00 €</strong></span></div>
+            <div id="ticket-estimate" class="muted" hidden></div><p id="stake-feedback" class="stake-feedback" role="status" aria-live="polite"></p>
           </div>
           <span id="league-toggle" hidden><input type="checkbox" id="counts-league" checked hidden><span id="league-note"></span></span>
           <div class="league-list" id="league-list" hidden></div>
@@ -256,7 +256,7 @@
 
     <section id="bankroll" class="section-block tab-hidden" tabindex="-1" aria-labelledby="bankroll-title" data-view="bankroll">
       <div class="section-heading"><div><p class="eyebrow">SUIVI</p><h2 id="bankroll-title" tabindex="-1">Mes simulations</h2><p class="section-subtitle">Vos tickets, vos résultats et votre bankroll virtuelle.</p></div></div>
-      <div id="bankroll-guest" class="card empty"><h3>Mode invité</h3><p>Votre bankroll virtuelle de départ : 1 000,00 €. Choisissez un match pour commencer sans compte.</p></div>
+      <div id="bankroll-guest" class="card empty"><h3>Mode invité</h3><p>Votre bankroll virtuelle de départ : 1 000,00 €. Choisissez un match pour commencer sans compte.</p></div><div id="bankroll-guest-copy" class="card" hidden></div>
     <section class="stats-grid tab-hidden" hidden data-view="bankroll" aria-label="Résumé bankroll">
       <article class="stat-main"><small>BANKROLL DISPONIBLE</small><span class="bankroll-amount"><span class="bankroll-currency" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="14"/><path d="M22 9a8 8 0 1 0 0 14M7 13h13M7 18h11"/></svg></span><strong id="bankroll-stat">1 000,00 €</strong></span></article>
     </section>
