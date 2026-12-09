@@ -20,7 +20,14 @@ export function fairOddsMarkup(analysis, pick) {
   const rows = analysis.markets.filter(
     (m) => keys.has(m.key) && m.real && m.available && fairOdd(m) != null
   );
+  const implicit = '<h4>Probabilité implicite des bookmakers</h4><p>C’est la probabilité déduite des cotes. Par exemple, une cote de 2,00 correspond à 50 % avant retrait de la marge.</p>';
   if (!rows.length)
-    return '<p class="analysis-unavailable">Comparaison des cotes indisponible · cote réelle ou estimation manquante.</p>';
-  return `<div class="fair-odds"><h3>Cote réelle et cote juste</h3><table><caption>Cotes réelles collectées via PropLine. La cote juste est calculée à partir de la probabilité du modèle, sans marge.</caption><thead><tr><th scope="col">Sélection</th><th scope="col">Cote réelle</th><th scope="col">Cote juste</th></tr></thead><tbody>${rows.map((m) => `<tr><th scope="row">${escapeHtml(m.label)}</th><td>${decimal(m.odd, 2)}</td><td>${decimal(fairOdd(m), 2)}</td></tr>`).join('')}</tbody></table></div>`;
+    return implicit + '<p>Comparaison des cotes indisponible. Il faut une estimation du modèle et une cote réelle admissible pour la même sélection.</p>';
+  return `<div class="fair-odds">
+    <h4>Lire les cotes et leurs probabilités</h4>
+    <p>La cote juste est le seuil d’équilibre selon le modèle, remboursement compris lorsque le marché le prévoit. La cote réelle est la moyenne des prix relevés chez les bookmakers.</p>
+    ${implicit}
+    <table><caption>Prix comparés par sélection</caption><thead><tr><th scope="col">Sélection</th><th scope="col">Cote réelle</th><th scope="col">Cote juste</th></tr></thead><tbody>${rows.map((m) => `<tr><th scope="row">${escapeHtml(m.label)}</th><td>${decimal(m.odd, 2)}<span class="odds-implied">${decimal(100 / m.odd, 1)} % avant marge</span>${Number.isFinite(m.marketProbability) ? `<span class="odds-implied">${decimal(m.marketProbability * 100, 1)} % sans marge</span>` : ''}</td><td>${decimal(fairOdd(m), 2)}</td></tr>`).join('')}</tbody></table>
+    ${rows.some((m) => !Number.isFinite(m.marketProbability)) ? '<p>La probabilité sans marge est affichée quand des relevés comparables couvrent toutes les issues du marché.</p>' : ''}
+  </div>`;
 }

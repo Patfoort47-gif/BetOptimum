@@ -42,21 +42,23 @@ const { browser, page, fixtures } = require('./ui-mobile-fixtures.cjs');
         await p.keyboard.press('Enter');
         const dialog = p.locator('#detail-dialog');
         await dialog.waitFor();
-        const initialTab = width < 768 ? 'Forme et H2H' : 'Stats du match';
+        const initialTab = width < 768 ? 'Forme et confrontations' : 'Stats du match';
         await dialog.getByRole('tab', { name: initialTab, exact: true, selected: true }).waitFor();
         if (width < 768)
           await dialog.getByRole('tab', { name: 'Stats du match', exact: true }).click();
         await dialog.getByText(/statistiques de jeu sont publiées/i).waitFor();
         assert.ok(requests.includes('1'));
-        await dialog.getByRole('tab', { name: 'Forme et H2H' }).click();
+        await dialog.getByRole('tab', { name: 'Forme et confrontations' }).click();
         await dialog.getByRole('heading', { name: 'Face-à-face (H2H)' }).waitFor();
         await dialog.getByRole('tab', { name: 'Compo' }).click();
-        await dialog.getByText('Compo indisponible', { exact: true }).first().waitFor();
+        await dialog.getByText('Composition officielle non publiée', { exact: true }).first().waitFor();
         await p.keyboard.press('Escape');
         await dialog.waitFor({ state: 'hidden' });
         assert.equal(await panel.getAttribute('open'), null);
         await panel.locator('summary').first().click();
-        assert.match(await panel.textContent(), /Le match en chiffres/);
+        assert.deepEqual(await panel.locator('.analysis-section > h3').allTextContents(), [
+          'Observations', 'Estimations', 'Limites'
+        ]);
         await second.locator('[data-match-stats]').click();
         if (width < 768)
           await dialog.getByRole('tab', { name: 'Stats du match', exact: true }).click();

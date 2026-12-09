@@ -12881,4 +12881,141 @@ body .match-card .match-hero .stadium-placeholder-name {
   align-content: center;
   cursor: pointer;
   font-weight: 650;
+.match-result-picks .result-picks-guide {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.match-card .match-analysis {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+}
+
+.match-analysis .analysis-section {
+  min-width: 0;
+  padding: clamp(12px, 2vw, 22px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+  overflow-wrap: anywhere;
+}
+
+.match-analysis h3,
+.match-analysis h4 {
+  margin: 0;
+  line-height: 1.3;
+}
+
+.match-analysis h3 {
+  font-size: 1.125rem;
+}
+
+.match-analysis h4 {
+  font-size: 1rem;
+}
+
+.match-analysis h4:not(:first-child) {
+  margin-top: 16px;
+}
+
+.analysis-section p,
+.analysis-section li {
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.analysis-section p {
+  margin: 8px 0;
+}
+
+.analysis-teams {
+  display: grid;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+@media (min-width: 768px) {
+  .analysis-teams {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.analysis-values {
+  margin: 8px 0 0;
+  font-size: 0.875rem;
+}
+
+.analysis-values > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.analysis-values dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: end;
+}
+
+.analysis-limits {
+  margin: 8px 0;
+  padding-inline-start: 1.25rem;
+}
+
+.analysis-limits li + li {
+  margin-top: 4px;
+}
+
+.analysis-section .fair-odds table {
+  font-size: 0.875rem;
+}
+
+.analysis-section .fair-odds th,
+.analysis-section .fair-odds td {
+  padding-inline: 5px;
+}
+
+.analysis-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.match-explanation > summary:focus-visible,
+.match-analysis summary:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+.match-explanation > summary {
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.analysis-section .fair-odds th {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.analysis-section .fair-odds thead th:first-child {
+  width: 52%;
+}
+
+.analysis-section .bookmaker-comparison > summary {
+  display: grid;
+  min-height: 44px;
+  align-content: center;
+}
+
+.analysis-section .odds-implied {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.8125rem;
 }
