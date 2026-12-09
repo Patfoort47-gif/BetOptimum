@@ -333,7 +333,7 @@ console.info('Résultats H1 :', JSON.stringify(h1));
 const settlements = mergeResults(previousData.settlements ?? [], observedResults, observedAt);
 const settlementById = new Map(settlements.map((result) => [result.id, result]));
 for (const match of unique) applyMatchResult(match, settlementById.get(match.id));
-const providerFailures = [...failures];
+const providerFailures = [];
 let history = [];
 try {
   const collected = await footballHistory();
@@ -505,7 +505,8 @@ const secondaryOddsRefreshedAt = pricedMatches
   : (previousData.secondaryOddsRefreshedAt ?? null);
 const health = oddsHealth(enriched, {
   requested: oddsRequests - (propLineResult.discoveryRequests ?? 0),
-  succeeded: propLineResult.succeeded + (oddsApiResult.succeeded ?? 0),
+  succeeded:
+    propLineResult.succeeded + (oddsApiResult.failures.length ? 0 : oddsApiResult.requested),
   received: pricedMatches,
   failures: oddsFailures,
   reserved: quotaReserved,
