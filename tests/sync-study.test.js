@@ -20,11 +20,20 @@ test('BET-383 : cohorte volontaire, attribution stable et activité au septième
   cohort.eligible();
   cohort.intent();
   cohort.created();
+  cohort.primaryAction();
+  cohort.analysis();
+  cohort.simulationStarted();
+  cohort.simulationCompleted();
+  cohort.returned();
+  assert.equal(JSON.parse(saved).returned, undefined);
   day = '2026-11-25';
   syncStudy(storage, 'proposition', today).useful('analyse');
   assert.equal(JSON.parse(saved).usefulDay7, undefined);
   day = '2026-11-26';
-  syncStudy(storage, null, today).useful('resultats');
+  const returning = syncStudy(storage, null, today);
+  returning.returned();
+  returning.report();
+  returning.analysis();
   assert.deepEqual(JSON.parse(saved), {
     group: 'temoin',
     arrival: '2026-11-19',
@@ -32,6 +41,12 @@ test('BET-383 : cohorte volontaire, attribution stable et activité au septième
     eligible: true,
     intent: true,
     created: true,
+    primaryAction: true,
+    analysis: true,
+    simulationStarted: true,
+    simulationCompleted: true,
+    returned: true,
+    report: true,
     usefulDay7: 'resultats'
   });
   day = '2026-12-04';

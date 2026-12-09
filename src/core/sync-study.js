@@ -23,6 +23,9 @@ export function syncStudy(storage, assignment, today) {
       storage.setItem(key, JSON.stringify(record));
     } catch {}
   };
+  const useful = (kind) => {
+    if (daysSince(record.arrival) === 7) mark('usefulDay7', kind);
+  };
   return {
     control: record.group === 'temoin',
     calendar: (available) => mark('matchDay', available),
@@ -30,8 +33,20 @@ export function syncStudy(storage, assignment, today) {
     exposed: () => mark('exposed'),
     intent: () => mark('intent'),
     created: () => mark('created'),
-    useful: (kind) => {
-      if (daysSince(record.arrival) === 7) mark('usefulDay7', kind);
-    }
+    primaryAction: () => mark('primaryAction'),
+    simulationStarted: () => mark('simulationStarted'),
+    simulationCompleted: () => mark('simulationCompleted'),
+    analysis: () => {
+      mark('analysis');
+      useful('analyse');
+    },
+    report: () => {
+      mark('report');
+      useful('resultats');
+    },
+    returned: () => {
+      if (daysSince(record.arrival) > 0) mark('returned');
+    },
+    useful
   };
 }

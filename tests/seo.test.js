@@ -134,7 +134,7 @@ test('un seul h1 initial avec la proposition de valeur', async () => {
     /<h1 id="home-title">Comprenez les pronostics football\. Testez vos analyses\. Sans miser un euro\.<\/h1>/
   );
   assert.match(html, /<h2 id="predictions-title">Résultats du modèle<\/h2>/);
-  assert.match(html, /<h2>Rejoignez le club<\/h2>/);
+  assert.match(html, /<h2>Votre espace PronoSafe<\/h2>/);
 });
 
 import { prerenderSeo } from '../scripts/prerender-seo.mjs';
