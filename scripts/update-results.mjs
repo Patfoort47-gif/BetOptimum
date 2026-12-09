@@ -1,182 +1,108 @@
 import { updateForecasts } from './seo/snapshots.mjs';
-import { predictionProvenance } from '../src/history/prediction-provenance.js';
-import { enrichHalfTimeResults, RESULT_SLUGS } from './h1-results.mjs';
 import {
   espnSchedule,
   recordMatchPrediction,
   retainLegacyPrediction
 } from './prediction-audit.mjs';
-import { regulationScore } from '../src/model/regulation-score.js';
-import { readFile, writeFile } from 'node:fs/promises';
-import { selectionResult } from '../src/model/model.js';
-import { writeFixtureIndex } from './fixture-files.mjs';
+import { readFile } from 'node:fs/promises';
+import { enrichHalfTimeResults, RESULT_SLUGS } from './h1-results.mjs';
+import {
+  applyMatchResult,
+  mergeResults,
+  officialResult,
+  reconcilePredictions,
+  writeArchive
+} from './historical-settlement.mjs';
 
-const leagues = [
-  'eng.1',
-  'fra.1',
-  'esp.1',
-  'ita.1',
-  'ger.1',
-  'uefa.champions',
-  'uefa.europa',
-  'uefa.europa.conf',
-  'uefa.super_cup',
-  'fifa.cwc',
-  'fra.2',
-  'fra.coupe_de_france',
-  'eng.fa',
-  'eng.league_cup',
-  'esp.copa_del_rey',
-  'ita.coppa_italia',
-  'ger.dfb_pokal',
-  'uefa.nations',
-  'fifa.worldq.uefa'
-];
-// Matchs annulés : les paris certifiés sont remboursés (BET-52).
-const voidStatuses = new Set(['STATUS_CANCELED', 'STATUS_ABANDONED']);
-const dateKey = (date) => date.toISOString().slice(0, 10).replaceAll('-', '');
-const today = new Date();
-today.setUTCHours(0, 0, 0, 0);
-const days = Array.from({ length: 4 }, (_, index) => {
-  const date = new Date(today);
-  date.setUTCDate(date.getUTCDate() + index - 3);
-  return dateKey(date);
-});
-const settlements = [];
-const schedules = new Map();
-
-for (const league of leagues) {
-  for (const day of days) {
-    const response = await fetch(
-      `https://site.api.espn.com/apis/site/v2/sports/soccer/${league}/scoreboard?dates=${day}&limit=100`,
-      { headers: { 'User-Agent': 'PronoSafe-Results/1.0' } }
+const now = new Date();
+const observedAt = now.toISOString();
+const dayAt = (offset) => {
+  const date = new Date(now);
+  date.setUTCDate(date.getUTCDate() + offset);
+  return date.toISOString().slice(0, 10);
+};
+const requestedDays = process.argv.slice(2);
+if (
+  requestedDays.some((day) => {
+    const date = new Date(day);
+    return (
+      !/^\d{4}-\d{2}-\d{2}$/.test(day) ||
+      !Number.isFinite(+date) ||
+      date.toISOString().slice(0, 10) !== day ||
+      day > dayAt(0)
     );
-    if (!response.ok) {
-      console.warn(`${league}: HTTP ${response.status} (${day})`);
-      continue;
-    }
-    const data = await response.json();
-    for (const event of data.events ?? []) {
-      schedules.set(`espn-${event.id}`, espnSchedule(event));
-      const competition = event.competitions?.[0];
-      const home = competition?.competitors?.find((team) => team.homeAway === 'home');
-      const away = competition?.competitors?.find((team) => team.homeAway === 'away');
-      if (voidStatuses.has(event.status?.type?.name) && home && away) {
-        settlements.push({
-          id: `espn-${event.id}`,
-          league: Object.keys(RESULT_SLUGS).find((k) => RESULT_SLUGS[k] === league),
-          date: event.date.slice(0, 10),
-          homeId: home?.id,
-          awayId: away?.id,
-          home: home.team?.displayName,
-          away: away.team?.displayName,
-          completed: false,
-          voided: true
-        });
-        continue;
+  })
+)
+  throw new Error('Dates de reprise attendues au format AAAA-MM-JJ, au plus tard aujourd’hui.');
+
+const fixtureFile = 'data/fixtures.json';
+const historyFile = 'data/predictions-history.json';
+const data = JSON.parse(await readFile(fixtureFile, 'utf8'));
+const history = JSON.parse(await readFile(historyFile, 'utf8'));
+if (!Array.isArray(history)) throw new Error('Archive de pronostics invalide.');
+
+const days = requestedDays.length
+  ? [...new Set(requestedDays)].sort()
+  : Array.from({ length: 4 }, (_, index) => dayAt(index - 3));
+const observations = new Map();
+const schedules = new Map();
+let successfulRequests = 0;
+for (const [league, slug] of Object.entries(RESULT_SLUGS)) {
+  for (const day of days) {
+    try {
+      const response = await fetch(
+        `https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/scoreboard?dates=${day.replaceAll('-', '')}&limit=100`,
+        { headers: { 'User-Agent': 'PronoSafe-Results/1.0' }, signal: AbortSignal.timeout(20000) }
+      );
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const payload = await response.json();
+      if (!Array.isArray(payload?.events)) throw new Error('Calendrier ESPN invalide.');
+      successfulRequests++;
+      for (const event of payload.events) {
+        if (/^\d+$/.test(String(event.id))) schedules.set(`espn-${event.id}`, espnSchedule(event));
+        const result = officialResult(event, league);
+        if (result) observations.set(result.id, result);
       }
-      if (!event.status?.type?.completed || home?.score == null || away?.score == null) continue;
-      settlements.push({
-        id: `espn-${event.id}`,
-        league: Object.keys(RESULT_SLUGS).find((k) => RESULT_SLUGS[k] === league),
-        date: event.date.slice(0, 10),
-        homeId: home?.id,
-        awayId: away?.id,
-        home: home.team?.displayName,
-        away: away.team?.displayName,
-        regulation: regulationScore(event),
-        homeScore: Number(home.score),
-        awayScore: Number(away.score),
-        completed: true
-      });
+    } catch (error) {
+      console.warn(`${slug} (${day}): ${error.message}`);
+      if (requestedDays.length) throw error;
     }
   }
 }
-
-const file = 'data/fixtures.json';
-const data = JSON.parse(await readFile(file, 'utf8'));
-if (process.env.PROPLINE_H1_ENABLED === 'true')
+if (!successfulRequests) throw new Error('Aucun calendrier ESPN disponible.');
+const results = [...observations.values()];
+if (process.env.PROPLINE_H1_ENABLED === 'true') {
   console.info(
     'Résultats H1 :',
-    JSON.stringify(await enrichHalfTimeResults(settlements, data.settlements ?? []))
+    JSON.stringify(await enrichHalfTimeResults(results, data.settlements ?? [], { now: +now }))
   );
-const merged = new Map((data.settlements ?? []).map((result) => [result.id, result]));
-for (const result of settlements) merged.set(result.id, result);
-data.settlements = [...merged.values()].sort((a, b) => b.date.localeCompare(a.date));
-for (const match of data.matches ?? []) {
-  if (!match.completed && !match.voided) await retainLegacyPrediction(match, Date.now());
-  const result = merged.get(match.id);
-  if (!result) continue;
-  if (result.voided) {
-    match.voided = true;
-    match.status = 'Annulé';
-    continue;
-  }
-  match.completed = true;
-  match.status = 'Terminé';
-  match.homeScore = result.homeScore;
-  match.awayScore = result.awayScore;
-  match.regulation = result.regulation;
-  match.periodScores = result.periodScores ?? null;
 }
+data.settlements = mergeResults(data.settlements ?? [], results, observedAt);
+const byId = new Map(data.settlements.map((result) => [result.id, result]));
 const fixtureIds = new Set();
-const awaitedPublications = new Set();
+const eligible = [];
 for (const match of data.matches ?? []) {
   fixtureIds.add(match.id);
+  if (!match.completed && !match.voided) await retainLegacyPrediction(match, Date.now());
+  applyMatchResult(match, byId.get(match.id));
   const journal = await recordMatchPrediction(match, match, {
     schedule: schedules.get(match.id),
     now: Date.now()
   });
   if (
-    journal &&
-    !journal.snapshot.legacy &&
-    !journal.events.some((event) => event.type === 'publication')
+    !journal ||
+    journal.snapshot.legacy ||
+    journal.events.some((event) => event.type === 'publication')
   )
-    awaitedPublications.add(match.id);
+    eligible.push(match);
 }
 for (const [id, schedule] of schedules) {
   if (!fixtureIds.has(id)) await recordMatchPrediction({ id }, null, { schedule, now: Date.now() });
 }
-data.scoresUpdatedAt = new Date().toISOString();
+const archive = reconcilePredictions(history, eligible, data.settlements, observedAt);
+data.scoresUpdatedAt = observedAt;
 data.coverage = { ...data.coverage, settlements: data.settlements.length };
-const historyFile = 'data/predictions-history.json';
-let predictionHistory = [];
-try {
-  predictionHistory = JSON.parse(await readFile(historyFile, 'utf8'));
-} catch (error) {
-  if (error.code !== 'ENOENT') throw error;
-}
-const predictions = new Map(predictionHistory.map((item) => [item.id, item]));
-for (const match of data.matches ?? []) {
-  if (
-    !match.completed ||
-    !match.suggestedPick?.key ||
-    predictions.has(match.id) ||
-    awaitedPublications.has(match.id)
-  )
-    continue;
-  const pick = match.suggestedPick,
-    status = selectionResult({ ...pick, matchId: match.id }, [match]).status;
-  if (status === 'pending') continue;
-  predictions.set(match.id, {
-    id: match.id,
-    date: match.date,
-    league: match.league,
-    match: `${match.home} – ${match.away}`,
-    label: pick.label,
-    key: pick.key,
-    odd: pick.odd,
-    probability: pick.probability,
-    ...predictionProvenance(pick, match),
-    quoteTracking: match.quoteTracking ?? null,
-    status,
-    score: `${match.homeScore} : ${match.awayScore}`
-  });
-}
-predictionHistory = [...predictions.values()].sort((a, b) => b.date.localeCompare(a.date));
-await writeFixtureIndex(data, file);
+await writeArchive(fixtureFile, data);
+await writeArchive(historyFile, archive);
 await updateForecasts(data);
-await writeFile(historyFile, `${JSON.stringify(predictionHistory)}\n`);
-console.log(
-  `${settlements.length} résultats contrôlés, ${data.settlements.length} disponibles pour régler les paris.`
-);
+console.log(`${results.length} observations, ${data.settlements.length} matchs dans le registre.`);

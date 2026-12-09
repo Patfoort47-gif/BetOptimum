@@ -19,3 +19,52 @@ Le flux publie `oddsHealth` : date de contrôle, état fresh/cache/delayed/parti
 Des prix réels admissibles restent visibles même si le modèle n’a pas assez de données pour calculer une probabilité. Ils ne deviennent pas des recommandations ni des paris sélectionnables sans probabilité. Les cotes estimées, le minimum de dix bookmakers et les expirations existantes restent inchangés.
 
 Diagnostic : consulter le résumé du workflow Actualiser les matchs et `data/fixtures.json` (oddsRefreshedAt, oddsHealth, coverage, failures). Pour un rattrapage manuel, lancer update-fixtures sans forçage et avec notify_after_update=false ; vérifier la réservation puis la couverture réelle publiée. Un défaut de couverture ou un refus du fournisseur nécessite une intervention distincte et ne justifie jamais de fabriquer des prix.
+
+## Règlement de l’historique des pronostics
+
+Les collectes ESPN de scores et de calendrier alimentent le même registre,
+`data/fixtures.json` → `settlements`. Une réponse absente laisse les observations
+précédentes en place. Le registre conserve les matchs hors de la fenêtre de
+collecte. Une observation modifiée ajoute à `resultHistory` la date UTC de
+collecte, l’état précédent et le nouvel état. La date de collecte indique quand
+PronoSafe a constaté le changement. Un score provisoire ne règle aucune sélection.
+Un match reporté ou suspendu reste en attente. Un match annulé ou abandonné
+entraîne la restitution de la mise.
+
+L’archive `data/predictions-history.json` garde la sélection, la cote, la
+probabilité et la provenance figées. Une révision conserve le précédent verdict
+et score dans `settlementHistory`, avec la date UTC et la référence
+`providerRevision` vers l’observation ESPN. Les deux fichiers admettent les
+anciennes lignes sans ces champs. Un résultat historique est révisé après une
+nouvelle observation de son identifiant ESPN. Dans les anciens tickets sans
+identifiant, le rapprochement exige une seule rencontre avec les mêmes équipes,
+dans le même ordre, la même compétition et à la même date. Un identifiant
+existant reste prioritaire, même si les noms ont changé.
+
+| Marchés | Règle de règlement |
+|---|---|
+| Cinq historiques : `home`, `draw`, `away`, `over`, `btts` | Convention historique conservée sur le score final ESPN, y compris si ESPN y inclut la prolongation. |
+| Autres totaux match et équipe, BTTS Non, doubles chances | Comparaison stricte à la demi-ligne pour les totaux, résultat à 90 minutes pour les doubles chances et buts des deux équipes pour BTTS Non. |
+| Domicile ou extérieur remboursé si nul | Mise rendue en cas de nul à 90 minutes. |
+| Score exact, handicap européen à trois issues, marge | Score exact, issue après application du handicap, ou écart de buts demandé à 90 minutes. |
+| Composites | Les deux conditions doivent être gagnantes sur le score à 90 minutes. |
+| Première mi-temps | Score H1 ESPN vérifié, lié au match et compatible avec son score final. |
+
+Quand le temps réglementaire est requis après prolongation ou tirs au but, le
+règlement attend un score à 90 minutes vérifiable. Les clés inconnues restent
+en attente. Les scores administratifs par forfait demandent une vérification.
+Le ROI public reste le profit net divisé par les mises des gains et pertes.
+Les annulations et remboursements figurent dans le journal avec zéro profit
+et une restitution intégrale quand la mise est calculable.
+
+La collecte des scores vérifie automatiquement les quatre dernières dates UTC.
+Pour une correction plus ancienne, exécuter localement dans une copie à jour
+`PROPLINE_H1_ENABLED=true node scripts/update-results.mjs AAAA-MM-JJ` avec la date
+ESPN à contrôler. Plusieurs dates peuvent être fournies, notamment les dates
+initiale et reprogrammée. Examiner les changements des deux fichiers JSON et
+leurs révisions avant toute publication. La commande seule ne publie aucun
+fichier et ne lance aucune synchronisation Supabase. Une nouvelle exécution
+sans nouvelle observation effective ne duplique ni la décision ni les mises.
+La récupération dépend de la disponibilité de la rencontre dans ESPN. Le
+règlement certifié existant traite les paris en attente ; un règlement certifié
+déjà payé requiert une procédure serveur distincte.

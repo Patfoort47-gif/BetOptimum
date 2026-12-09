@@ -179,13 +179,13 @@ test('une sélection perdante clôture automatiquement le ticket', () => {
   };
   assert.equal(settleBet(bet, [{ id: 'a', completed: true, homeScore: 1, awayScore: 0 }]), 'lost');
 });
-test('un résultat peut être rapproché par les équipes si son identifiant a changé', () => {
+test('un résultat homonyme ne remplace jamais un identifiant archivé', () => {
   const bet = { items: [{ matchId: 'ancien-id', match: 'Paris – Lyon', key: 'home' }] };
   assert.equal(
     settleBet(bet, [
       { id: 'nouvel-id', home: 'Paris', away: 'Lyon', completed: true, homeScore: 2, awayScore: 0 }
     ]),
-    'won'
+    'pending'
   );
 });
 test('chaque ligne du combiné expose son résultat et son score', () => {
