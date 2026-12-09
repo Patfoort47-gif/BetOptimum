@@ -12881,6 +12881,8 @@ body .match-card .match-hero .stadium-placeholder-name {
   align-content: center;
   cursor: pointer;
   font-weight: 650;
+}
+
 .match-result-picks .result-picks-guide {
   grid-column: 1 / -1;
   margin: 0;

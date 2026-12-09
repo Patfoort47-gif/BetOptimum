@@ -7,18 +7,30 @@ function values(rows) {
 }
 
 export function observedStats(match) {
-  const average = (value) => Number.isFinite(value) ? decimal(value, 1) : 'Indisponible';
+  const average = (value) => (Number.isFinite(value) ? decimal(value, 1) : 'Indisponible');
   const results = { V: 'Victoire', N: 'Nul', D: 'Défaite' };
-  return `${match.completed && !match.voided ? `<p>Score officiel · ${html(match.home)} ${html(match.homeScore)} : ${html(match.awayScore)} ${html(match.away)}</p>` : ''}${match.statsSource ? `<p>Source ${html(match.statsSource)}.</p>` : ''}<div class="analysis-teams">${['home', 'away']
+  return `${match.completed && !match.voided ? `<p>Score officiel · ${html(match.home)} ${html(match.homeScore)} : ${html(match.awayScore)} ${html(match.away)}</p>` : ''}${match.statsSource ? `<p>Source ${html(match.statsSource)}.</p>` : ''}<div class="analysis-teams">${[
+    'home',
+    'away'
+  ]
     .map((side) => {
       const stats = match[`${side}Stats`];
-      const form = (stats?.form ?? '').slice(0, 5).split('').reverse().map((result) => results[result]).filter(Boolean);
-      return `<div><h4>${html(match[side])}</h4><p>${form.length ? `Forme récente, du plus ancien au plus récent · ${form.join(', ')}` : 'Forme récente indisponible.'}</p>${stats?.sample > 0
-        ? `<p>${stats.sample} match${stats.sample === 1 ? '' : 's'} dans les compétitions suivies</p>${values([
-          ['Buts marqués par match', average(stats.avgScored)],
-          ['Buts encaissés par match', average(stats.avgConceded)]
-        ])}`
-        : '<p>Moyennes de buts indisponibles pour cette équipe.</p>'}</div>`;
+      const form = (stats?.form ?? '')
+        .slice(0, 5)
+        .split('')
+        .reverse()
+        .map((result) => results[result])
+        .filter(Boolean);
+      return `<div><h4>${html(match[side])}</h4><p>${form.length ? `Forme récente, du plus ancien au plus récent · ${form.join(', ')}` : 'Forme récente indisponible.'}</p>${
+        stats?.sample > 0
+          ? `<p>${stats.sample} match${stats.sample === 1 ? '' : 's'} dans les compétitions suivies</p>${values(
+              [
+                ['Buts marqués par match', average(stats.avgScored)],
+                ['Buts encaissés par match', average(stats.avgConceded)]
+              ]
+            )}`
+          : '<p>Moyennes de buts indisponibles pour cette équipe.</p>'
+      }</div>`;
     })
     .join('')}</div>`;
 }
@@ -26,7 +38,8 @@ export function observedStats(match) {
 export function estimatedMarkets(match, analysis, prematch, kickoff) {
   if (match.voided) return '<p>Match annulé.</p>';
   const goals = prematchGoalDisplay(match, kickoff);
-  const goalRows = () => values(['home', 'away'].map((side) => [match[side], decimal(goals[side], 1)]));
+  const goalRows = () =>
+    values(['home', 'away'].map((side) => [match[side], decimal(goals[side], 1)]));
   if (!prematch) {
     return goals
       ? `<p>Buts attendus avant le match, en moyenne selon le modèle.</p>${goalRows()}${capturedAtMarkup(goals.capturedAt)}`
@@ -35,7 +48,7 @@ export function estimatedMarkets(match, analysis, prematch, kickoff) {
   if (!analysis.available || !goals) return '<p>Estimations indisponibles pour ce match.</p>';
   const outcomes = outcomePercentages(analysis.probs);
   const prob = (key, complement) => {
-    const value = analysis.probs[key] ?? (1 - analysis.probs[complement]);
+    const value = analysis.probs[key] ?? 1 - analysis.probs[complement];
     if (outcomes && Object.hasOwn(outcomes, key)) return `${outcomes[key]} %`;
     return Number.isFinite(value) ? `${Math.round(value * 100)} %` : 'Indisponible';
   };
@@ -54,13 +67,15 @@ export function estimatedMarkets(match, analysis, prematch, kickoff) {
 }
 
 export function analysisLimits(match, modelUnavailable) {
-  const coverage = ['home', 'away'].map((side) => {
-    const sample = match[`${side}Stats`]?.sample;
-    if (!sample) return `<li>Historique de buts indisponible pour ${html(match[side])}.</li>`;
-    return sample < 5
-      ? `<li>Historique limité pour ${html(match[side])} : ${sample} match${sample === 1 ? '' : 's'}.</li>`
-      : '';
-  }).join('');
+  const coverage = ['home', 'away']
+    .map((side) => {
+      const sample = match[`${side}Stats`]?.sample;
+      if (!sample) return `<li>Historique de buts indisponible pour ${html(match[side])}.</li>`;
+      return sample < 5
+        ? `<li>Historique limité pour ${html(match[side])} : ${sample} match${sample === 1 ? '' : 's'}.</li>`
+        : '';
+    })
+    .join('');
   return `<ul class="analysis-limits">${coverage}
     ${modelUnavailable ? '<li>Les données disponibles ne permettent pas de produire une prévision.</li>' : ''}
     <li>Les xG mesurent la qualité des occasions de but. Ces données ne sont pas intégrées au modèle actuel.</li>

@@ -51,13 +51,18 @@ const { browser, page, fixtures } = require('./ui-mobile-fixtures.cjs');
         await dialog.getByRole('tab', { name: 'Forme et confrontations' }).click();
         await dialog.getByRole('heading', { name: 'Face-à-face (H2H)' }).waitFor();
         await dialog.getByRole('tab', { name: 'Compo' }).click();
-        await dialog.getByText('Composition officielle non publiée', { exact: true }).first().waitFor();
+        await dialog
+          .getByText('Composition officielle non publiée', { exact: true })
+          .first()
+          .waitFor();
         await p.keyboard.press('Escape');
         await dialog.waitFor({ state: 'hidden' });
         assert.equal(await panel.getAttribute('open'), null);
         await panel.locator('summary').first().click();
         assert.deepEqual(await panel.locator('.analysis-section > h3').allTextContents(), [
-          'Observations', 'Estimations', 'Limites'
+          'Observations',
+          'Estimations',
+          'Limites'
         ]);
         await second.locator('[data-match-stats]').click();
         if (width < 768)

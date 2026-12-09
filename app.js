@@ -1498,9 +1498,13 @@ function renderMatches() {
           <section class="analysis-section"><h3>Observations</h3>${observedStats(m)}</section>
           <section class="analysis-section"><h3>Estimations</h3>${estimatedMarkets(m, a, prematch, kickoffAt(m))}</section>
           <section class="analysis-section"><h3>Limites</h3>${analysisLimits(m, prematch && !a.available)}
-            ${prematch ? `<h4>Disponibilité et fraîcheur des cotes</h4>
+            ${
+              prematch
+                ? `<h4>Disponibilité et fraîcheur des cotes</h4>
             <p>${matchHasAvailableQuote(m) ? 'Les cotes réelles affichées proviennent d’au moins 10 bookmakers par sélection.' : 'Aucune cote bookmaker admissible pour ce match. Il faut au moins 10 bookmakers par sélection.'}</p>
-            ` : ''}
+            `
+                : ''
+            }
             <dl class="analysis-sources">
               <div><dt>Calendrier ESPN</dt><dd>${calendarFeedDate}</dd></div>
               <div><dt>Scores consolidés</dt><dd>${scoresFeedDate}</dd></div>

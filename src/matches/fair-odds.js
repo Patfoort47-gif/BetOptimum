@@ -20,9 +20,13 @@ export function fairOddsMarkup(analysis, pick) {
   const rows = analysis.markets.filter(
     (m) => keys.has(m.key) && m.real && m.available && fairOdd(m) != null
   );
-  const implicit = '<h4>Probabilité implicite des bookmakers</h4><p>C’est la probabilité déduite des cotes. Par exemple, une cote de 2,00 correspond à 50 % avant retrait de la marge.</p>';
+  const implicit =
+    '<h4>Probabilité implicite des bookmakers</h4><p>C’est la probabilité déduite des cotes. Par exemple, une cote de 2,00 correspond à 50 % avant retrait de la marge.</p>';
   if (!rows.length)
-    return implicit + '<p>Comparaison des cotes indisponible. Il faut une estimation du modèle et une cote réelle admissible pour la même sélection.</p>';
+    return (
+      implicit +
+      '<p>Comparaison des cotes indisponible. Il faut une estimation du modèle et une cote réelle admissible pour la même sélection.</p>'
+    );
   return `<div class="fair-odds">
     <h4>Lire les cotes et leurs probabilités</h4>
     <p>La cote juste est le seuil d’équilibre selon le modèle, remboursement compris lorsque le marché le prévoit. La cote réelle est la moyenne des prix relevés chez les bookmakers.</p>

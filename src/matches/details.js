@@ -891,7 +891,8 @@ const MATCH_TABS = {
         '<h3>Observations</h3>' +
         matchGoalStats(m, xgFeed, insights, kickoff) +
         faceToFace(insights.h2h),
-      limits = '<h3>Limites</h3>' +
+      limits =
+        '<h3>Limites</h3>' +
         (insights.sourceUnavailable
           ? retry('Données ESPN partiellement ou totalement indisponibles.', 'sheet')
           : ''),
@@ -922,7 +923,9 @@ const MATCH_TABS = {
     if (!rows.length && !data) return observations + estimates + limits;
     if (!rows.length)
       return (
-        observations + estimates + limits +
+        observations +
+        estimates +
+        limits +
         unavailable(
           Date.now() < kickoff
             ? "Les statistiques de jeu sont publiées après le coup d'envoi. La forme et les compositions sont accessibles dans les autres onglets."
