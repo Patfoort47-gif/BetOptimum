@@ -15,7 +15,10 @@ test('combiné : probabilité que tout gagne et espérance avec remboursement su
   const stake = 10,
     estimate = combinedEstimate(legs, stake),
     bothWin = settleTicket({ items: legs, stake }, [score('espn-1', 1, 0), score('espn-2', 1, 0)]),
-    drawAndWin = settleTicket({ items: legs, stake }, [score('espn-1', 1, 1), score('espn-2', 1, 0)]);
+    drawAndWin = settleTicket({ items: legs, stake }, [
+      score('espn-1', 1, 1),
+      score('espn-2', 1, 0)
+    ]);
   assert.deepEqual(bothWin, { status: 'won', payout: 50 });
   assert.deepEqual(drawAndWin, { status: 'won', payout: 25 });
   near(estimate.allWin, 0.2);
