@@ -510,10 +510,13 @@ export function seoPages(fixtures, forecasts, history, now = Date.now()) {
     'Équipes de football et statistiques',
     'Consultez les moyennes de buts, les résultats et les prochaines rencontres des équipes suivies.',
     sourceDate +
-      links(
-        [...teamPages.values()]
-          .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
-          .map((team) => [team.path, team.name])
+      section(
+        'Fiches des équipes suivies',
+        links(
+          [...teamPages.values()]
+            .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+            .map((team) => [team.path, team.name])
+        )
       ),
     { index: teamPages.size > 0 }
   );
@@ -684,7 +687,10 @@ export function seoPages(fixtures, forecasts, history, now = Date.now()) {
     '/conseils/',
     'Conseils pour analyser le football',
     'Apprenez à lire les statistiques, les probabilités et les résultats des simulations de football.',
-    links(articles.map(({ key, title }) => [`/conseils/${key}/`, title]))
+    section(
+      'Guides et méthodes d’analyse',
+      links(articles.map(({ key, title }) => [`/conseils/${key}/`, title]))
+    )
   );
   for (const { key, title, description, sections, related } of articles) {
     const path = `/conseils/${key}/`;

@@ -2527,7 +2527,6 @@ async function openProfile(target) {
       onNickname: () => {
         renderAccountMenu();
         renderCommunity();
-        $('#account-label').textContent = state.profile.nickname;
       },
       onLoggedOut: () => setActiveTab('matches', true),
       setPreference: (key, value) => {
@@ -2629,10 +2628,6 @@ function renderAccountMenu() {
     icon.innerHTML = accountAuthenticated
       ? avatarMarkup(state.profile, { photo: profilePhoto(accountUserId) })
       : ICONS.user;
-  $('#account-button')?.setAttribute?.(
-    'aria-label',
-    accountAuthenticated ? `Compte de ${nickname}` : 'Ouvrir mon compte'
-  );
   if (accountAuthenticated) $('#account-label').textContent = nickname;
   const head = $('#menu-head');
   if (!head || !accountAuthenticated) return;
@@ -5233,6 +5228,7 @@ function ensureAccount() {
             : null;
           renderAttention();
           if (!authenticated) {
+            $('#account-label').textContent = 'Connexion';
             state.bankroll = guestWallet.bankroll;
             updateStats();
             lastSharedTicket = null;
