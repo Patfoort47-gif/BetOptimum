@@ -113,3 +113,19 @@ test('BET-347 : simples indépendants et système conservent leurs mises et indi
   assert.equal(system.history[0].systemLines.length, 3);
   assert.ok(system.history[0].systemLines.every((l) => l.stake === 10));
 });
+
+test('une autre rencontre des mêmes équipes ne règle pas un ticket invité', () => {
+  const items = [{ ...item, home: match.home, away: match.away }];
+  const wallet = placeGuestTicket(
+    guestWalletFrom(null),
+    { ...ticket, items },
+    [match],
+    options
+  );
+  const prior = { ...match, id: 'espn-9', completed: true, homeScore: 0, awayScore: 2 };
+  assert.deepEqual(settleGuestWallet(wallet, [prior], now + 1), { wallet, settled: 0 });
+  const actual = { ...match, completed: true, homeScore: 2, awayScore: 0 };
+  const settled = settleGuestWallet(wallet, [prior, actual], now + 2);
+  assert.equal(settled.wallet.history[0].status, 'won');
+  assert.equal(settled.wallet.bankroll, 1015.75);
+});

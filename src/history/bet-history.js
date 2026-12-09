@@ -100,7 +100,9 @@ export function historyCard(bet, { results = [], live = {}, fixtures = [] } = {}
           : done
             ? '◷ Partiellement réglé'
             : '◷ En attente'
-      : (labels[bet.status] ?? 'Résultat indisponible'),
+      : bet.status === 'void' && amounts.net < 0
+        ? '↩ Remboursé en partie'
+        : (labels[bet.status] ?? 'Résultat indisponible'),
     kind =
       bet.betType === 'multiple'
         ? `Système ${bet.systemFormula ?? ''}`
@@ -120,10 +122,14 @@ export function historyCard(bet, { results = [], live = {}, fixtures = [] } = {}
               : current
                 ? '● En direct'
                 : '◷ En attente du résultat'
-            : labels[status],
+            : status === 'void'
+              ? '↩ Remboursé · cote 1'
+              : labels[status],
         score =
           status === 'void'
-            ? 'Match annulé'
+            ? result?.voided
+              ? 'Match annulé'
+              : 'Remboursement en cas de match nul'
             : marketSpec(item.key)?.period === 'h1'
               ? result?.periodScores?.h1
                 ? `Score à la mi-temps : ${result.periodScores.h1.home} : ${result.periodScores.h1.away}`
@@ -148,7 +154,7 @@ export function historyCard(bet, { results = [], live = {}, fixtures = [] } = {}
   const potentialNet = amounts.potential == null ? null : amounts.potential - bet.stake;
   const progress =
     bet.items.length > 1
-      ? `<p class="ticket-progress">${done} / ${bet.items.length} sélections réglées${bet.betType === 'multiple' ? ' · Les sous-paris gagnants peuvent rapporter un retour partiel.' : selections.some((leg) => leg.status === 'lost') ? ' · Une sélection perdante rend ce combiné perdant.' : ' · Toutes les sélections doivent gagner ; une annulation ramène sa cote à 1.'}</p>`
+      ? `<p class="ticket-progress">${done} / ${bet.items.length} sélections réglées${bet.betType === 'multiple' ? ' · Chaque sous-pari a sa propre mise. Une annulation ramène la cote du choix à 1. Un retour partiel peut laisser un résultat net négatif.' : selections.some((leg) => leg.status === 'lost') ? ' · Une sélection perdante rend ce combiné perdant.' : ' · Une sélection remboursée compte à cote 1. Si toutes sont remboursées, la mise est restituée.'}</p>`
       : '';
-  return `<article class="personal-ticket ${escape(bet.status)}"><header><div><small>${escape(new Date(bet.date).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }))}${bet.certified ? ' · Certifié' : bet.legacy ? ' · Avant saison 1' : ''}</small><h3>${escape(kind)} <span>· ${bet.items.length} sélection${bet.items.length > 1 ? 's' : ''}</span></h3>${settled}</div><span class="status ${escape(bet.status)}">${status}</span></header><dl class="ticket-figures"><div><dt>${bet.betType === 'multiple' ? 'Cotes par sous-pari' : 'Cote totale'}</dt><dd>${bet.betType === 'multiple' ? 'Voir le détail' : new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(bet.odds)}${bet.items.length > 1 && bet.betType !== 'multiple' ? '<small>Ticket complet</small>' : ''}</dd></div><div><dt>Mise totale</dt><dd>${money(bet.stake)}</dd></div><div><dt>${amounts.pending ? 'Retour potentiel' : 'Retour réel'}</dt><dd>${displayAmount(amounts.pending ? amounts.potential : amounts.returned)}<small>Mise incluse</small></dd></div><div><dt>${amounts.pending ? 'Bénéfice potentiel' : 'Résultat net'}</dt><dd>${displayAmount(amounts.pending ? potentialNet : amounts.net)}<small>${amounts.pending ? 'Non acquis' : 'Retour moins mise'}</small></dd></div></dl>${bet.id ? `<button type="button" class="button secondary" data-share-ticket="${escape(bet.id)}">Partager ce ticket</button>` : ''}${progress}<ol class="personal-legs">${legs}</ol>${lines ? `<details class="system-details" data-bet-detail="${escape(bet.id ?? bet.date)}"><summary>Détail des sous-paris</summary><ol class="system-breakdown">${lines}</ol></details>` : ''}</article>`;
+  return `<article class="personal-ticket ${escape(bet.status)}"><header><div><small>${escape(new Date(bet.date).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }))}${bet.certified ? ' · Certifié' : bet.legacy ? ' · Avant saison 1' : ''}</small><h3>${escape(kind)} <span>· ${bet.items.length} sélection${bet.items.length > 1 ? 's' : ''}</span></h3>${settled}</div><span class="status ${escape(bet.status)}">${status}</span></header><dl class="ticket-figures"><div><dt>${bet.betType === 'multiple' ? 'Cotes par sous-pari' : 'Cote totale'}</dt><dd>${bet.betType === 'multiple' ? 'Voir le détail' : new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(bet.odds)}${bet.items.length > 1 && bet.betType !== 'multiple' ? '<small>Ticket complet</small>' : ''}</dd></div><div><dt>Mise fictive totale</dt><dd>${money(bet.stake)}</dd></div><div><dt>${amounts.pending ? 'Retour potentiel' : 'Retour après règlement'}</dt><dd>${displayAmount(amounts.pending ? amounts.potential : amounts.returned)}<small>Mise incluse</small></dd></div><div><dt>${amounts.pending ? 'Bénéfice potentiel' : 'Résultat net'}</dt><dd>${displayAmount(amounts.pending ? potentialNet : amounts.net)}<small>${amounts.pending ? 'Non acquis' : 'Retour moins mise'}</small></dd></div></dl>${bet.id ? `<button type="button" class="button secondary" data-share-ticket="${escape(bet.id)}">Partager ce ticket</button>` : ''}${progress}<ol class="personal-legs">${legs}</ol>${lines ? `<details class="system-details" data-bet-detail="${escape(bet.id ?? bet.date)}"><summary>Détail des sous-paris</summary><ol class="system-breakdown">${lines}</ol></details>` : ''}</article>`;
 }
