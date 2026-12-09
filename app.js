@@ -458,7 +458,7 @@ function loadDetailStyles() {
 }
 function ensureDetails() {
   if (!detailsPromise)
-    detailsPromise = Promise.all([import('./src/matches/details.js?v=bet455'), loadDetailStyles()])
+    detailsPromise = Promise.all([import('./src/matches/details.js?v=analytics'), loadDetailStyles()])
       .then(
         ([module]) =>
           (details = module.initDetails({
@@ -472,6 +472,7 @@ function ensureDetails() {
             toast,
             updateScrollers,
             captureCalendarPosition,
+            onAnalysisView: () => emitMeasurementEvent('analysis_view'),
             onMatchOpened: () => {
               mobileDiagnostics?.mark('ouverture-analyse');
               syncTrial?.analysis();
@@ -2617,10 +2618,7 @@ async function openJoin(mode = 'login') {
       getLeagues: () => Object.keys(LEAGUES),
       toast,
       onDone: async (event) => {
-        if (event === 'signup') {
-          emitMeasurementEvent('sign_up');
-          syncTrial?.created();
-        }
+        if (event === 'signup') syncTrial?.created();
         if (event === 'login') emitMeasurementEvent('login');
         if (accountAuthenticated) {
           try {
@@ -3017,7 +3015,9 @@ function setActiveTab(tab, scroll = false, profileTarget = null, historyMode = '
     profileTarget = { self: true };
   }
   const changedTab = activeTab !== tab;
-  if (changedTab && scroll && (tab === 'bankroll' || tab === 'predictions')) {
+  const opensResults = changedTab && (tab === 'bankroll' || tab === 'predictions');
+  if (opensResults) emitMeasurementEvent('result_view');
+  if (opensResults && scroll) {
     mobileDiagnostics?.mark('consultation-resultats');
     syncTrial?.useful('resultats');
   }
@@ -4301,7 +4301,10 @@ $('#matches')?.addEventListener('click', (event) => {
 });
 $('#match-list').addEventListener('click', (e) => {
   const modelSummary = e.target.closest('.match-explanation > summary');
-  if (modelSummary && !modelSummary.parentElement.open) syncTrial?.analysis();
+  if (modelSummary && !modelSummary.parentElement.open) {
+    emitMeasurementEvent('analysis_view');
+    syncTrial?.analysis();
+  }
   if (e.target.closest('[data-match-model-report]')) {
     setActiveTab('predictions', true, null, 'push');
     return;
@@ -4353,7 +4356,10 @@ $('#match-list').addEventListener('click', (e) => {
     );
     Promise.resolve()
       .then(() => navigator.clipboard.writeText(link.href))
-      .then(() => toast('Lien de l’analyse copié.'))
+      .then(() => {
+        emitMeasurementEvent('share');
+        toast('Lien de l’analyse copié.');
+      })
       .catch(() => {
         const dialog = $('#share-analysis-dialog'),
           input = $('#share-analysis-url');
@@ -4717,6 +4723,7 @@ $('#place-bet').addEventListener('click', async () => {
         },
         allMatches()
       );
+      emitMeasurementEvent('simulation_create');
       guestStorageReady = saveGuestWallet(guestWallet, guestStorage);
       state.bankroll = guestWallet.bankroll;
       state.ticket = [];
@@ -5244,10 +5251,11 @@ if (typeof window !== 'undefined') {
 }
 function ensureAccount() {
   if (accountPromise) return accountPromise;
-  accountPromise = import('./src/account/account.js?v=bet455')
+  accountPromise = import('./src/account/account.js?v=analytics')
     .then(({ initAccountSync }) =>
       initAccountSync({
         getState: userStatePayload,
+        onGuestSimulationSaved: () => emitMeasurementEvent('simulation_save'),
         onSyncWrite: (bytes) => mobileDiagnostics?.mark('ecriture-compte', false, { bytes }),
         applyState: applySyncedState,
         resetState: resetSyncedState,
@@ -5316,8 +5324,9 @@ function ensureAccount() {
               return;
             }
           }
+          if (event === 'ACCOUNT_CREATED') emitMeasurementEvent('sign_up');
+          if (event === 'ACCOUNT_CONFIRMED') emitMeasurementEvent('account_confirm');
           if (event === 'EMAIL_CONFIRMED') {
-            emitMeasurementEvent('sign_up');
             syncTrial?.created();
             toast('Adresse confirmée. Bienvenue au Club !');
             if (!syncReturnActive) setActiveTab('community', true);

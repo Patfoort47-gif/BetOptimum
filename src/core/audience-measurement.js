@@ -2,7 +2,12 @@ const measurementId = 'G-H4X8MPJ9V9';
 const storageKey = 'pronosafe:audience-choice';
 const optOutKey = `ga-disable-${measurementId}`;
 const preferenceLifetime = 180 * 24 * 60 * 60;
+const productEvents = [
+  'analysis_view', 'simulation_create', 'simulation_save', 'result_view',
+  'sign_up', 'account_confirm', 'add_to_favorites', 'share'
+];
 let active = false;
+let sendEvent = null;
 let currentChoice = readChoice();
 
 function readChoice() {
@@ -34,6 +39,8 @@ function startMeasurement() {
     page_referrer: document.referrer ? new URL(document.referrer).origin : '',
     page_title: document.title
   };
+  sendEvent = (name, params = {}) =>
+    tag('event', name, { ...page, ...params, send_to: measurementId });
   tag('consent', 'default', { ...advertising, analytics_storage: 'granted' });
   tag('js', new Date());
   tag('config', measurementId, {
@@ -46,11 +53,7 @@ function startMeasurement() {
     cookie_update: false
   });
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  tag('event', 'page_view', {
-    ...page,
-    send_to: measurementId,
-    display_mode: standalone ? 'standalone' : 'browser'
-  });
+  sendEvent('page_view', { display_mode: standalone ? 'standalone' : 'browser' });
   const script = document.createElement('script');
   script.async = true;
   script.referrerPolicy = 'origin';
@@ -60,6 +63,7 @@ function startMeasurement() {
 
 function stopMeasurement() {
   window[optOutKey] = true;
+  sendEvent = null;
   if (!active) return;
   for (const cookie of document.cookie.split(';')) {
     const name = cookie.split('=')[0].trim();
@@ -116,6 +120,12 @@ window.addEventListener('storage', (event) => {
   if (currentChoice === 'allow') startMeasurement();
   else stopMeasurement();
 });
+
+for (const name of productEvents) {
+  window.addEventListener(`pronosafe:${name}`, () => {
+    if (currentChoice === 'allow' && !window[optOutKey]) sendEvent?.(name);
+  });
+}
 
 if (currentChoice === 'allow') startMeasurement();
 else window[optOutKey] = true;

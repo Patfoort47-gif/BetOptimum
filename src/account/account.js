@@ -17,6 +17,11 @@ import { seasonKey } from '../club/league.js';
 import { weekKey } from '../model/model.js';
 
 const $ = (selector) => document.querySelector(selector);
+const guestSimulationVersion = (simulation) =>
+  Array.isArray(simulation?.history) && simulation.history.length
+    ? JSON.stringify(simulation.history.map((bet) => [bet?.id, bet?.status]))
+    : null;
+
 
 export async function initAccountSync({
   getState,
@@ -24,6 +29,7 @@ export async function initAccountSync({
   resetState,
   registerCloudSave,
   onSyncWrite = () => {},
+  onGuestSimulationSaved = () => {},
   onAuthChange = () => {},
   autoLoadCommunity = true,
   onCommunityData = () => {},
@@ -48,7 +54,8 @@ export async function initAccountSync({
     readyToSaveUserId = null,
     queuedSave = null,
     saveInFlight = false,
-    lastSaved = null;
+    lastSaved = null,
+    savedGuestSimulation = null;
   const configured =
     /^https:\/\/.+\.supabase\.co\/?$/.test(SUPABASE_URL) && SUPABASE_ANON_KEY.length > 20;
   const showMessage = (value, error = false) => {
@@ -59,6 +66,7 @@ export async function initAccountSync({
       readyToSaveUserId = null;
       queuedSave = null;
       lastSaved = null;
+      savedGuestSimulation = null;
       clearTimeout(saveTimer);
       if (retry) retry.hidden = true;
       status.textContent = 'Synchronisation à jour';
@@ -144,6 +152,7 @@ export async function initAccountSync({
 
   const { createClient } = await import('../../vendor/supabase-js-2.81.1.js');
   const callback = authCallbackStatus(location.href),
+    signupToken = new URLSearchParams(location.hash.slice(1)).get('access_token'),
     signupReturn = callback.kind === 'signup',
     emailCallbackError = ['confirmation-error', 'recovery-error', 'magic-error'].includes(
       callback.kind
@@ -1070,7 +1079,10 @@ export async function initAccountSync({
     if (!queuedSave || saveInFlight) return;
     const job = queuedSave;
     queuedSave = null;
-    if (job.userId !== readyToSaveUserId || job.key === lastSaved) return;
+    if (job.userId !== readyToSaveUserId) return;
+    const snapshot = JSON.parse(job.key);
+    const simulationVersion = guestSimulationVersion(snapshot.guestSimulation);
+    if (job.key === lastSaved && simulationVersion === savedGuestSimulation) return;
     saveInFlight = true;
     if (retry) retry.hidden = true;
     status.textContent = 'Synchronisation en cours…';
@@ -1081,7 +1093,7 @@ export async function initAccountSync({
       const { error } = await client
         .from('user_states')
         .upsert(
-          { user_id: job.userId, state: JSON.parse(job.key), updated_at: new Date().toISOString() },
+          { user_id: job.userId, state: snapshot, updated_at: new Date().toISOString() },
           { onConflict: 'user_id' }
         );
       if (error) throw error;
@@ -1089,7 +1101,10 @@ export async function initAccountSync({
         lastSaved = job.key;
         status.textContent = `Synchronisé à ${new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' }).format(new Date())}`;
         status.className = 'sync-status';
-        publishCommunity(JSON.parse(job.key));
+        const simulationChanged = simulationVersion && simulationVersion !== savedGuestSimulation;
+        savedGuestSimulation = simulationVersion;
+        if (simulationChanged) onGuestSimulationSaved();
+        publishCommunity(snapshot);
       }
     } catch {
       failed = true;
@@ -1172,6 +1187,7 @@ export async function initAccountSync({
           : {})
       };
     if (currentUser?.id !== user.id) return;
+    savedGuestSimulation = guestSimulationVersion(data?.state?.guestSimulation);
     applyState(payload);
     readyToSaveUserId = user.id;
     const compact = getState();
@@ -1254,6 +1270,8 @@ export async function initAccountSync({
       if (error) throw authError(error);
       if (data.user && data.user.identities?.length === 0)
         throw authError({ code: 'user_already_exists' });
+      if (data.user) onAuthEvent('ACCOUNT_CREATED');
+      if (data.session?.user?.email_confirmed_at) onAuthEvent('ACCOUNT_CONFIRMED');
       return { confirmed: Boolean(data.session) };
     },
     resend: async (email) => {
@@ -1334,7 +1352,11 @@ export async function initAccountSync({
         history.replaceState(null, '', target);
       }
       loadUser(data.session.user);
-      if (signupReturn && data.session.user.email_confirmed_at) onAuthEvent('EMAIL_CONFIRMED');
+      if (signupReturn && data.session.user.email_confirmed_at) {
+        if (signupToken && signupToken === data.session.access_token)
+          onAuthEvent('ACCOUNT_CONFIRMED');
+        onAuthEvent('EMAIL_CONFIRMED');
+      }
     } else setView(null);
   });
   const setProfileFrame = async (frame) => {

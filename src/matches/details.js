@@ -128,6 +128,7 @@ function open(next) {
     history.pushState({ sheet: true, depth }, '');
   }
   show(next);
+  if (next.type === 'match') ctx.onAnalysisView?.();
 }
 const rememberScroll = () => {
   if (view) view.scroll = document.querySelector('#detail-body').scrollTop;
