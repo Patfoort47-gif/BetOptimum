@@ -68,3 +68,10 @@ sans nouvelle observation effective ne duplique ni la décision ni les mises.
 La récupération dépend de la disponibilité de la rencontre dans ESPN. Le
 règlement certifié existant traite les paris en attente ; un règlement certifié
 déjà payé requiert une procédure serveur distincte.
+## Contrôle avant publication
+
+La collecte des calendriers et des scores ESPN exige une réponse valide pour chaque compétition et chaque date demandées. Un tableau d’événements vide correspond à une collecte réussie sans événement. Un échec HTTP, un délai dépassé ou un tableau absent arrête le workflow et laisse la dernière version publique en place. La date de collecte des scores avance après une collecte complète, même sans nouveau résultat. La collecte du calendrier conserve cette date et fusionne les résultats précédents par identifiant de match.
+
+Les réponses PropLine sans offre et les échecs fournisseur ont des libellés différents. La couverture des compétitions non disponibles est détaillée séparément dans le résumé Actions. Les dates affichées sont celles des collectes et vieillissent aussi lorsque le JSON relu est identique. Un calendrier ancien en cache ne peut lire les offres journalières d’une autre génération.
+
+Les workflows de collecte, de synchronisation manuelle du Club et de clôture partagent le même groupe de concurrence, car ils peuvent écrire dans les mêmes tables. La préparation Pages vérifie les identifiants, les résultats terminés et le rattachement des fichiers d’offres à la même génération de calendrier. Les workflows de collecte valident l’artefact, synchronisent Supabase, puis publient la révision Git et Pages. Ces opérations utilisent des services distincts. En cas d’interruption après une écriture Supabase ou après le push Git, vérifier l’étape en échec avant de relancer la collecte correspondante. Le règlement d’un pari déjà traité ne crédite pas de nouveau la bankroll.

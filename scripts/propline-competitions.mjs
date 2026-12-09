@@ -125,8 +125,6 @@ export async function collectCalendarOdds(
     }
   }
   const unavailableLeagues = leagues.filter((league) => !sports[league]);
-  for (const league of unavailableLeagues)
-    failures.push(`PropLine : compétition sans couverture confirmée : ${league}`);
   const result = await collectPropLine(upcoming, sports, {
     ...options,
     key,

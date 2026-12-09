@@ -7,6 +7,53 @@ const smallLogo = (url) => {
   const source = url.split('?')[0].replace('/96-dark/', '/500-dark/').replace('/96/', '/500/');
   return `${source}?h=96&w=96`;
 };
+// Une réponse vide est valide uniquement si le fournisseur renvoie le tableau attendu.
+export async function fetchScoreboard(url, userAgent, fetcher = fetch) {
+  const response = await fetcher(url, {
+    headers: { 'User-Agent': userAgent },
+    signal: AbortSignal.timeout(20000)
+  });
+  if (!response.ok) throw new Error(`ESPN : HTTP ${response.status} (${url})`);
+  const data = await response.json();
+  if (!Array.isArray(data?.events)) throw new Error(`ESPN : réponse invalide (${url})`);
+  return data;
+}
+
+const validDate = (date) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const parsed = new Date(date);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().startsWith(date);
+};
+const validScore = (score) => Number.isInteger(score) && score >= 0;
+
+export function validateFixtureIndex(data) {
+  if (
+    !Array.isArray(data?.matches) ||
+    !Array.isArray(data.settlements) ||
+    !Number.isFinite(Date.parse(data.generatedAt))
+  )
+    throw new Error('Index du calendrier invalide');
+  for (const [entries, label] of [
+    [data.matches, 'Match'],
+    [data.settlements, 'Résultat']
+  ]) {
+    const ids = new Set();
+    for (const entry of entries) {
+      if (
+        !/^[a-zA-Z0-9_-]+$/.test(entry?.id ?? '') ||
+        ids.has(entry.id) ||
+        !validDate(entry.date) ||
+        (entries === data.matches && (!entry.home || !entry.away || !entry.league)) ||
+        (!entry.voided &&
+          entry.completed &&
+          (!validScore(entry.homeScore) || !validScore(entry.awayScore)))
+      )
+        throw new Error(`${label} invalide ou dupliqué : ${entry?.id ?? '?'}`);
+      ids.add(entry.id);
+    }
+  }
+}
+
 export function splitFixtures(data) {
   const offersByDate = {};
   const matches = (data.matches ?? []).map((match) => {
@@ -22,6 +69,7 @@ export function splitFixtures(data) {
   return { index: { ...data, matches }, offersByDate };
 }
 export async function writeFixtureIndex(data, file = 'data/fixtures.json') {
+  validateFixtureIndex(data);
   await writeFile(file, compact(data));
   return Buffer.byteLength(compact(data));
 }
@@ -30,6 +78,7 @@ export async function publishFixtures(
   { file = 'data/fixtures.json', offersDir = 'data/offers' } = {}
 ) {
   const { index, offersByDate } = splitFixtures(data);
+  validateFixtureIndex(index);
   await rm(offersDir, { recursive: true, force: true });
   await mkdir(offersDir, { recursive: true });
   for (const [date, matches] of Object.entries(offersByDate))

@@ -20,7 +20,7 @@ import {
   reconcilePredictions,
   writeArchive
 } from './historical-settlement.mjs';
-import { publishFixtures } from './fixture-files.mjs';
+import { fetchScoreboard, publishFixtures } from './fixture-files.mjs';
 import { venueFromCompetition } from '../src/matches/stadiums.js';
 import { regulationScore } from '../src/model/regulation-score.js';
 import {
@@ -127,10 +127,14 @@ for (const date of new Set(
 )) {
   try {
     const detail = JSON.parse(await readFile(`data/offers/${date}.json`, 'utf8'));
+    if (detail.generatedAt !== previousData.generatedAt || !detail.matches)
+      throw new Error(`Offres du ${date} désynchronisées du calendrier précédent`);
     for (const match of previousData.matches ?? [])
       if (match.date === date && Array.isArray(detail.matches?.[match.id]))
         match.bookmakerOffers = detail.matches[match.id];
-  } catch {}
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
 }
 
 function model(home, away, priority) {
@@ -170,24 +174,34 @@ async function footballHistory() {
         .filter(Boolean)
     )
   ];
-  const responses = [];
+  const matches = [];
+  const failures = [];
   for (const code of codes) {
     const url = `https://api.football-data.org/v4/competitions/${code}/matches?dateFrom=${dateFrom.toISOString().slice(0, 10)}&dateTo=${start.toISOString().slice(0, 10)}&status=FINISHED`;
-    const response = await fetch(url, { headers: { 'X-Auth-Token': token } });
-    if (response.status === 429) {
-      await new Promise((resolve) => setTimeout(resolve, 6500));
-      continue;
+    try {
+      const response = await fetch(url, {
+        headers: { 'X-Auth-Token': token },
+        signal: AbortSignal.timeout(20000),
+        redirect: 'error'
+      });
+      if (!response.ok) {
+        failures.push(`football-data ${code}: HTTP ${response.status}`);
+        if (response.status === 429) break;
+        continue;
+      }
+      const data = await response.json();
+      if (!Array.isArray(data?.matches)) throw new Error('format');
+      const availableAt = new Date().toISOString();
+      matches.push(
+        ...data.matches
+          .filter((record) => Date.parse(record.utcDate) < Date.parse(availableAt))
+          .map((record) => ({ ...record, availableAt }))
+      );
+    } catch {
+      failures.push(`football-data ${code}: collecte indisponible`);
     }
-    if (!response.ok) throw new Error(`football-data ${code}: HTTP ${response.status}`);
-    const data = await response.json();
-    const availableAt = new Date().toISOString();
-    responses.push(
-      ...(data.matches ?? [])
-        .filter((record) => Date.parse(record.utcDate) < Date.parse(availableAt))
-        .map((record) => ({ ...record, availableAt }))
-    );
   }
-  return responses;
+  return { matches, failures };
 }
 
 function consensus(currentOffers = [], previousOffers = []) {
@@ -228,11 +242,9 @@ const results = await Promise.allSettled(
       leagueLogoDark = null;
     for (const day of days) {
       const url = `https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/scoreboard?dates=${day}&limit=100`;
-      const response = await fetch(url, { headers: { 'User-Agent': 'PronoSafe-Fixtures/1.0' } });
-      if (!response.ok) throw new Error(`${slug}: HTTP ${response.status} (${day})`);
-      const data = await response.json();
+      const data = await fetchScoreboard(url, 'PronoSafe-Fixtures/1.0');
       const observedAt = Date.now();
-      for (const event of data.events ?? []) {
+      for (const event of data.events) {
         events.push(event);
         schedules.set(`espn-${event.id}`, espnSchedule(event, observedAt));
       }
@@ -301,6 +313,7 @@ const failures = results.flatMap((result, index) =>
     ? [`${leagues[index][0]}: ${result.reason?.message ?? 'échec inconnu'}`]
     : []
 );
+if (failures.length) throw new Error(`Collecte du calendrier incomplète : ${failures.join(' ; ')}`);
 const allUnique = [...new Map(matches.map((match) => [match.id, match])).values()];
 const unique = allUnique
   .filter(
@@ -320,10 +333,12 @@ console.info('Résultats H1 :', JSON.stringify(h1));
 const settlements = mergeResults(previousData.settlements ?? [], observedResults, observedAt);
 const settlementById = new Map(settlements.map((result) => [result.id, result]));
 for (const match of unique) applyMatchResult(match, settlementById.get(match.id));
-const providerFailures = [...failures];
+const providerFailures = [];
 let history = [];
 try {
-  history = await footballHistory();
+  const collected = await footballHistory();
+  history = collected.matches;
+  providerFailures.push(...collected.failures);
 } catch (error) {
   providerFailures.push(error.message);
 }
@@ -489,7 +504,10 @@ const secondaryOddsRefreshedAt = pricedMatches
   ? refreshedAt
   : (previousData.secondaryOddsRefreshedAt ?? null);
 const health = oddsHealth(enriched, {
-  requested: oddsRequests,
+  requested: oddsRequests - (propLineResult.discoveryRequests ?? 0),
+  succeeded:
+    propLineResult.succeeded + (oddsApiResult.failures.length ? 0 : oddsApiResult.requested),
+  received: pricedMatches,
   failures: oddsFailures,
   reserved: quotaReserved,
   refreshedAt: oddsRefreshedAt
@@ -509,6 +527,7 @@ await publishFixtures({
   standings,
   oddsHealth: health,
   generatedAt: refreshedAt,
+  scoresUpdatedAt: previousData.scoresUpdatedAt ?? null,
   oddsRefreshedAt,
   oddsRefreshHours: ODDS_REFRESH_HOURS,
   oddsRefreshTimezone: 'Europe/Paris',

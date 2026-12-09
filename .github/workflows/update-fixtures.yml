@@ -96,16 +96,6 @@ jobs:
           PITCHAPI_API_KEY: ${{ secrets.PITCHAPI_API_KEY }}
           SPORTMONKS_API_TOKEN: ${{ secrets.SPORTMONKS_API_TOKEN }}
         run: node scripts/publish-match-xg.mjs data/fixtures.json data/match-xg.json "$RUNNER_TEMP/model-xg.json"
-      - name: Publier les nouvelles données
-        id: publish
-        if: steps.schedule.outputs.run == 'true'
-        run: |
-          git config user.name "betmaster-fixtures[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/seo-forecasts.json data/fixtures.json data/predictions-history.json data/offers data/match-xg.json prediction-audit
-          git diff --cached --quiet || git commit -m "chore: actualise les matchs officiels"
-          git push
-          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Configurer la synchronisation des comptes
         if: steps.schedule.outputs.run == 'true'
         env:
@@ -118,18 +108,27 @@ jobs:
       - name: Préparer les fichiers publics
         if: steps.schedule.outputs.run == 'true'
         run: node scripts/prepare-pages.mjs
-      - name: Déployer le calendrier actualisé
-        id: deployment
-        if: steps.schedule.outputs.run == 'true'
-        uses: ./.github/actions/publish-pages
-        timeout-minutes: 15
-
       - name: Synchroniser les matchs et régler les paris certifiés
         if: steps.schedule.outputs.run == 'true'
         env:
           SUPABASE_URL: ${{ vars.SUPABASE_URL || secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: node scripts/sync-supabase.mjs
+        run: node scripts/sync-supabase.mjs --required
+      - name: Publier les nouvelles données
+        id: publish
+        if: steps.schedule.outputs.run == 'true'
+        run: |
+          git config user.name "betmaster-fixtures[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/seo-forecasts.json data/fixtures.json data/predictions-history.json data/offers data/match-xg.json prediction-audit
+          git diff --cached --quiet || git commit -m "chore: actualise les matchs officiels"
+          git push
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Déployer le calendrier actualisé
+        id: deployment
+        if: steps.schedule.outputs.run == 'true'
+        uses: ./.github/actions/publish-pages
+        timeout-minutes: 15
       - name: Envoyer les briefings consentis après actualisation réussie
         if: steps.schedule.outputs.run == 'true' && ((github.event_name == 'schedule' && github.event.schedule != '27 * * * *') || inputs.notify_after_update == true)
         env:

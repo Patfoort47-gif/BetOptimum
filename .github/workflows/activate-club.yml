@@ -4,7 +4,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: betmaster-league
+  group: betmaster-pages
   cancel-in-progress: false
 jobs:
   activate:
@@ -23,4 +23,4 @@ jobs:
       - name: Vérifier les accès et les migrations
         run: node scripts/check-club-activation.mjs
       - name: Synchroniser le catalogue, les journées et les classements
-        run: node scripts/sync-supabase.mjs
+        run: node scripts/sync-supabase.mjs --required

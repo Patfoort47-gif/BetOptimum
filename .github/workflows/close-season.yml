@@ -16,7 +16,7 @@ on:
       - .github/workflows/close-season.yml
 
 concurrency:
-  group: betmaster-league
+  group: betmaster-pages
   cancel-in-progress: false
 
 jobs:
