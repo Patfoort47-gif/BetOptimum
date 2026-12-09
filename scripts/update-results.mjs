@@ -1,7 +1,11 @@
 import { updateForecasts } from './seo/snapshots.mjs';
 import { predictionProvenance } from '../src/history/prediction-provenance.js';
 import { enrichHalfTimeResults, RESULT_SLUGS } from './h1-results.mjs';
-import { selectionSnapshot } from '../src/model/selection-snapshot.js';
+import {
+  espnSchedule,
+  recordMatchPrediction,
+  retainLegacyPrediction
+} from './prediction-audit.mjs';
 import { regulationScore } from '../src/model/regulation-score.js';
 import { readFile, writeFile } from 'node:fs/promises';
 import { selectionResult } from '../src/model/model.js';
@@ -39,6 +43,7 @@ const days = Array.from({ length: 4 }, (_, index) => {
   return dateKey(date);
 });
 const settlements = [];
+const schedules = new Map();
 
 for (const league of leagues) {
   for (const day of days) {
@@ -52,6 +57,7 @@ for (const league of leagues) {
     }
     const data = await response.json();
     for (const event of data.events ?? []) {
+      schedules.set(`espn-${event.id}`, espnSchedule(event));
       const competition = event.competitions?.[0];
       const home = competition?.competitors?.find((team) => team.homeAway === 'home');
       const away = competition?.competitors?.find((team) => team.homeAway === 'away');
@@ -98,6 +104,7 @@ const merged = new Map((data.settlements ?? []).map((result) => [result.id, resu
 for (const result of settlements) merged.set(result.id, result);
 data.settlements = [...merged.values()].sort((a, b) => b.date.localeCompare(a.date));
 for (const match of data.matches ?? []) {
+  if (!match.completed && !match.voided) await retainLegacyPrediction(match, Date.now());
   const result = merged.get(match.id);
   if (!result) continue;
   if (result.voided) {
@@ -112,19 +119,42 @@ for (const match of data.matches ?? []) {
   match.regulation = result.regulation;
   match.periodScores = result.periodScores ?? null;
 }
-for (const match of data.matches ?? []) match.suggestedPick = selectionSnapshot(match);
+const fixtureIds = new Set();
+const awaitedPublications = new Set();
+for (const match of data.matches ?? []) {
+  fixtureIds.add(match.id);
+  const journal = await recordMatchPrediction(match, match, {
+    schedule: schedules.get(match.id),
+    now: Date.now()
+  });
+  if (
+    journal &&
+    !journal.snapshot.legacy &&
+    !journal.events.some((event) => event.type === 'publication')
+  )
+    awaitedPublications.add(match.id);
+}
+for (const [id, schedule] of schedules) {
+  if (!fixtureIds.has(id)) await recordMatchPrediction({ id }, null, { schedule, now: Date.now() });
+}
 data.scoresUpdatedAt = new Date().toISOString();
 data.coverage = { ...data.coverage, settlements: data.settlements.length };
-await writeFixtureIndex(data, file);
-await updateForecasts(data);
 const historyFile = 'data/predictions-history.json';
 let predictionHistory = [];
 try {
   predictionHistory = JSON.parse(await readFile(historyFile, 'utf8'));
-} catch {}
+} catch (error) {
+  if (error.code !== 'ENOENT') throw error;
+}
 const predictions = new Map(predictionHistory.map((item) => [item.id, item]));
 for (const match of data.matches ?? []) {
-  if (!match.completed || !match.suggestedPick?.key || predictions.has(match.id)) continue;
+  if (
+    !match.completed ||
+    !match.suggestedPick?.key ||
+    predictions.has(match.id) ||
+    awaitedPublications.has(match.id)
+  )
+    continue;
   const pick = match.suggestedPick,
     status = selectionResult({ ...pick, matchId: match.id }, [match]).status;
   if (status === 'pending') continue;
@@ -144,6 +174,8 @@ for (const match of data.matches ?? []) {
   });
 }
 predictionHistory = [...predictions.values()].sort((a, b) => b.date.localeCompare(a.date));
+await writeFixtureIndex(data, file);
+await updateForecasts(data);
 await writeFile(historyFile, `${JSON.stringify(predictionHistory)}\n`);
 console.log(
   `${settlements.length} résultats contrôlés, ${data.settlements.length} disponibles pour régler les paris.`

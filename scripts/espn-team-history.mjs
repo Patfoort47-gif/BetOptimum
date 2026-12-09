@@ -1,4 +1,4 @@
-import { teamForm } from '../src/matches/team-form.js';
+import { teamForm, teamFormGames } from '../src/matches/team-form.js';
 import { regulationScore } from '../src/model/regulation-score.js';
 
 export const teamHistoryKey = (league, id) => `${league}:${id}`;
@@ -59,6 +59,7 @@ export async function collectMissingTeamForms(
 ) {
   const needed = new Map(),
     forms = new Map(),
+    evidence = new Map(),
     failures = [];
   for (const match of matches) {
     if (match.completed || match.voided || !(Date.parse(match.kickoff) > now)) continue;
@@ -88,12 +89,14 @@ export async function collectMissingTeamForms(
             { signal: AbortSignal.timeout(8000) }
           );
           if (!response.ok) throw new Error(`HTTP ${response.status}`);
-          for (const record of scheduleHistory(await response.json(), {
+          const payload = await response.json();
+          const availableAt = new Date().toISOString();
+          for (const record of scheduleHistory(payload, {
             teamId: item.id,
             teamName: item.name,
             now
           }))
-            records.set(record.id, record);
+            records.set(record.id, { ...record, availableAt });
         } catch (error) {
           failures.push(
             `Historique ESPN ${item.id} : ${error.name === 'TimeoutError' ? 'délai dépassé' : 'requête indisponible'}`
@@ -102,9 +105,12 @@ export async function collectMissingTeamForms(
         if (records.size >= 2) break;
       }
       const stats = teamForm(item.name, [...records.values()]);
-      if (stats.sample >= 2) forms.set(item.key, { ...stats, source: 'ESPN' });
+      if (stats.sample >= 2) {
+        forms.set(item.key, { ...stats, source: 'ESPN' });
+        evidence.set(item.key, teamFormGames(item.name, [...records.values()]));
+      }
     }
   }
   await Promise.all(Array.from({ length: Math.min(4, queue.length) }, worker));
-  return { forms, failures, requests };
+  return { forms, evidence, failures, requests };
 }

@@ -5,9 +5,14 @@ import { trackClosingOdds } from '../src/history/closing-odds.js';
 import { buildMatchPreview } from '../src/matches/match-preview.js';
 import { prematchProjection } from '../src/matches/match-insights.js';
 import { collectMissingTeamForms, teamHistoryKey } from './espn-team-history.mjs';
-import { teamForm } from '../src/matches/team-form.js';
+import { teamForm, teamFormGames } from '../src/matches/team-form.js';
 import { enrichHalfTimeResults } from './h1-results.mjs';
-import { selectionSnapshot } from '../src/model/selection-snapshot.js';
+import { execFileSync } from 'node:child_process';
+import {
+  espnSchedule,
+  recordMatchPrediction,
+  retainLegacyPrediction
+} from './prediction-audit.mjs';
 import { publishFixtures } from './fixture-files.mjs';
 import { venueFromCompetition } from '../src/matches/stadiums.js';
 import { regulationScore } from '../src/model/regulation-score.js';
@@ -99,7 +104,17 @@ const days = Array.from({ length: 15 }, (_, index) => {
 let previousData = { matches: [] };
 try {
   previousData = JSON.parse(await readFile('data/fixtures.json', 'utf8'));
-} catch {}
+} catch (error) {
+  if (error.code !== 'ENOENT') throw error;
+}
+const archivedIds = new Set(
+  JSON.parse(await readFile('data/predictions-history.json', 'utf8')).map(({ id }) => id)
+);
+const revision = execFileSync('git', ['rev-parse', 'HEAD'], {
+  encoding: 'utf8',
+  stdio: ['ignore', 'pipe', 'inherit']
+}).trim();
+const schedules = new Map();
 for (const date of new Set(
   (previousData.matches ?? []).map((match) => match.date).filter(Boolean)
 )) {
@@ -158,7 +173,12 @@ async function footballHistory() {
     }
     if (!response.ok) throw new Error(`football-data ${code}: HTTP ${response.status}`);
     const data = await response.json();
-    responses.push(...(data.matches ?? []));
+    const availableAt = new Date().toISOString();
+    responses.push(
+      ...(data.matches ?? [])
+        .filter((record) => Date.parse(record.utcDate) < Date.parse(availableAt))
+        .map((record) => ({ ...record, availableAt }))
+    );
   }
   return responses;
 }
@@ -204,7 +224,11 @@ const results = await Promise.allSettled(
       const response = await fetch(url, { headers: { 'User-Agent': 'PronoSafe-Fixtures/1.0' } });
       if (!response.ok) throw new Error(`${slug}: HTTP ${response.status} (${day})`);
       const data = await response.json();
-      events.push(...(data.events ?? []));
+      const observedAt = Date.now();
+      for (const event of data.events ?? []) {
+        events.push(event);
+        schedules.set(`espn-${event.id}`, espnSchedule(event, observedAt));
+      }
       const logos = data.leagues?.[0]?.logos ?? [];
       leagueLogo ??= logos.find((logo) => !logo.rel?.includes('dark'))?.href ?? null;
       leagueLogoDark ??=
@@ -368,12 +392,23 @@ const forecastCapturedAt = new Date().toISOString();
 const usableForm = (stats) =>
   stats?.sample >= 2 &&
   [stats.avgScored, stats.avgConceded].every((mean) => Number.isFinite(mean) && mean >= 0);
-const enriched = unique.map((match) => {
+for (const match of previousData.matches ?? []) {
+  if (!archivedIds.has(match.id) && !match.completed && !match.voided)
+    await retainLegacyPrediction(match, Date.now());
+}
+const enriched = [];
+const uniqueIds = new Set(unique.map(({ id }) => id));
+for (const match of unique) {
+  const evidence = {};
   const observed = (side) => {
     const primary = teamForm(match[side], history);
-    return usableForm(primary)
-      ? { ...primary, source: 'football-data.org' }
-      : (espnForms.forms.get(teamHistoryKey(match.league, match[side + 'Id'])) ?? primary);
+    if (usableForm(primary)) {
+      evidence[side] = teamFormGames(match[side], history);
+      return { ...primary, source: 'football-data.org' };
+    }
+    const key = teamHistoryKey(match.league, match[side + 'Id']);
+    evidence[side] = espnForms.evidence.get(key);
+    return espnForms.forms.get(key) ?? primary;
   };
   const homeStats = observed('home'),
     awayStats = observed('away');
@@ -423,11 +458,21 @@ const enriched = unique.map((match) => {
         return [key, { previous: before, current, percent, significant: Math.abs(percent) >= 5 }];
       })
     );
-  match.suggestedPick = selectionSnapshot(match, previous);
+  await recordMatchPrediction(match, previous, {
+    history: evidence,
+    schedule: schedules.get(match.id),
+    now: Date.now(),
+    revision,
+    archived: archivedIds.has(match.id)
+  });
   match.preview = buildMatchPreview(match);
   match.quoteTracking = trackClosingOdds(match, previous);
-  return match;
-});
+  enriched.push(match);
+}
+// Un report hors de la fenêtre du calendrier reste inscrit au journal.
+for (const [id, schedule] of schedules) {
+  if (!uniqueIds.has(id)) await recordMatchPrediction({ id }, null, { schedule, now: Date.now() });
+}
 // Diagnostic de couverture à chaque collecte, sans nouvel appel fournisseur.
 const coverage = (matches) => {
   const upcoming = matches.filter(
