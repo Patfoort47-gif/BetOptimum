@@ -75,6 +75,9 @@ test('publication avec sitemap sans ancres, robots et image sociale', async () =
       assert.ok(page.includes('<link rel="canonical" href="' + url + '">'));
       assert.doesNotMatch(page, /<meta name="robots" content="noindex/);
       assert.equal((page.match(/<h1\b/g) || []).length, 1);
+      if (path === '/equipes/' || path === '/conseils/') {
+        assert.match(page, /<section><h2>[^<]+<\/h2><ul>/, url);
+      }
       const title = page.match(/<title>([^<]+)<\/title>/)[1];
       assert.ok(!titles.has(title), title);
       titles.add(title);
