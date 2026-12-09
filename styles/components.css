@@ -2695,37 +2695,6 @@ body.join-open {
   font-size: 13px;
   color: #c9d3c6;
 }
-.join-podium {
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
-  height: 90px;
-  margin-top: 6px;
-}
-.join-podium span {
-  flex: 0 0 56px;
-  display: flex;
-  justify-content: center;
-  border-radius: 10px 10px 0 0;
-  background: linear-gradient(#10b981, #047857);
-}
-.join-podium i {
-  font-style: normal;
-  font-weight: 800;
-  color: #0a0c0b;
-  margin-top: 6px;
-}
-.join-podium .p1 {
-  height: 90px;
-}
-.join-podium .p2 {
-  height: 64px;
-  opacity: 0.8;
-}
-.join-podium .p3 {
-  height: 46px;
-  opacity: 0.6;
-}
 .join-panel {
   position: relative;
   display: flex;
@@ -3083,7 +3052,6 @@ body.join-open {
     padding: 28px 20px;
     gap: 12px;
   }
-  .join-podium,
   .join-perks li:nth-child(n + 2) {
     display: none;
   }

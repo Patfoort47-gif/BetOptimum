@@ -1108,6 +1108,7 @@ export function openMatch(match, tab) {
     match,
     tab: tab ?? (ctx.isLive(match) || Date.now() >= ctx.kickoffAt(match) ? 'stats' : 'insights')
   });
+  ctx.onMatchOpened?.();
 }
 
 // Section Classements

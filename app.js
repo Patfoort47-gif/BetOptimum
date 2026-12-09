@@ -1,6 +1,6 @@
 import { emitMeasurementEvent } from './src/core/measurement-events.js';
 import { readMagicDestination, takeNotificationReturn } from './src/account/auth-return.js';
-import { syncStudy } from './src/core/sync-study.js';
+import { syncStudy } from './src/core/sync-study.js?v=parcours-simulation';
 import { vizCurve } from './src/core/design-viz.js';
 import { oddsHealthLabel } from './src/core/odds-health.js';
 import { safeLogo, logoMarkup as logoTag } from './src/core/logos.js';
@@ -185,6 +185,7 @@ try {
   syncTrial = syncStudy(localStorage, new URLSearchParams(location.search).get('etude-sync'), () =>
     isoDate(0)
   );
+  syncTrial?.returned();
 } catch {}
 function saveSyncPromptChoice(choice) {
   syncPromptChoice = choice;
@@ -458,10 +459,7 @@ function loadDetailStyles() {
 }
 function ensureDetails() {
   if (!detailsPromise)
-    detailsPromise = Promise.all([
-      import('./src/matches/details.js?v=match-analysis'),
-      loadDetailStyles()
-    ])
+    detailsPromise = Promise.all([import('./src/matches/details.js?v=bet454'), loadDetailStyles()])
       .then(
         ([module]) =>
           (details = module.initDetails({
@@ -475,6 +473,10 @@ function ensureDetails() {
             toast,
             updateScrollers,
             captureCalendarPosition,
+            onMatchOpened: () => {
+              mobileDiagnostics?.mark('ouverture-analyse');
+              syncTrial?.analysis();
+            },
             onLiveEntry: (match, entry) =>
               renderLiveUpdates(
                 recordLiveEntry(allMatches().find((m) => m.id === match.id) ?? match, entry)
@@ -2312,6 +2314,7 @@ function addSelection(matchId, key) {
     time: match.time
   };
   state.ticket = [...state.ticket.filter((x) => x.matchId !== matchId), selection];
+  syncTrial?.simulationStarted();
   rememberTicket();
   renderTicket();
   toast('Sélection ajoutée au ticket.');
@@ -2323,7 +2326,7 @@ function guestSyncOffer() {
   if (eligible) syncTrial?.eligible();
   if (!eligible || syncTrial?.control || syncPromptChoice) return '';
   syncTrial?.exposed();
-  return '<section class="card" aria-labelledby="guest-sync-title"><h4 id="guest-sync-title">Retrouver votre simulation sur un autre appareil</h4><p>Vos tickets de simulation sont enregistrés sur cet appareil. Avec un compte, vous pouvez sauvegarder une copie privée de vos tickets et de votre solde fictif pour les retrouver sur un autre appareil. Vos paris certifiés ont leur propre solde.</p><button type="button" class="button secondary" data-guest-sync-start>Synchroniser ma simulation</button> <button type="button" class="text-button" data-guest-sync-dismiss>Continuer en invité</button></section>';
+  return '<section class="card" aria-labelledby="guest-sync-title"><h4 id="guest-sync-title">Retrouver votre simulation sur un autre appareil</h4><p>Vos tickets de simulation sont enregistrés sur cet appareil. Avec un compte, vous pouvez sauvegarder une copie privée de vos tickets et de votre solde fictif pour les retrouver sur un autre appareil. Vous pourrez aussi consulter votre historique de paris certifiés et accéder à votre profil.</p><button type="button" class="button secondary" data-guest-sync-start>Créer un compte pour sauvegarder</button> <button type="button" class="text-button" data-guest-sync-dismiss>Continuer en invité</button></section>';
 }
 function renderHistory() {
   if (activeTab !== 'bankroll') return;
@@ -2351,11 +2354,11 @@ function renderHistory() {
     const description =
       accountAuthenticated && accountGuestWallet
         ? 'Copie privée sauvegardée dans votre compte.'
-        : 'Cette simulation est enregistrée sur cet appareil.';
+        : 'Cette simulation est disponible sur cet appareil.';
     const saveButton = canSave
       ? `<button class="button secondary" data-save-guest>${accountGuestWallet ? 'Remplacer la copie par la simulation de cet appareil' : 'Sauvegarder cette simulation dans mon compte'}</button>`
       : '';
-    guest.innerHTML = `<h3>${accountAuthenticated ? 'Ma simulation invitée' : 'Mode invité'}</h3><p>Bankroll virtuelle : <strong>${money(wallet.bankroll)}</strong></p><p>${description} La simulation est distincte des paris certifiés du compte.</p>${!guestStorageReady && wallet === guestWallet ? '<p role="status">Sauvegarde locale indisponible : vos paris ne seront pas conservés après fermeture.</p>' : ''}${saveButton}${empty}${accountAuthenticated ? '' : offer || '<button class="button secondary" data-open-join>Créer un compte</button>'}<div class="personal-tickets">${history}</div>`;
+    guest.innerHTML = `<h3>${accountAuthenticated ? 'Ma simulation invitée' : 'Mode invité'}</h3><p>Bankroll virtuelle : <strong>${money(wallet.bankroll)}</strong></p><p>${description} La simulation est distincte des paris certifiés du compte.</p><p>Le statut des tickets évolue avec les résultats des matchs.</p>${!guestStorageReady && wallet === guestWallet ? '<p role="status">Sauvegarde locale indisponible : vos paris ne seront pas conservés après fermeture.</p>' : ''}${saveButton}${empty}${accountAuthenticated ? '' : offer || '<button class="button secondary" data-open-join>Créer un compte</button>'}<div class="personal-tickets">${history}</div>`;
   }
   if (!accountAuthenticated) {
     personalDashboard?.clear();
@@ -2400,6 +2403,7 @@ function restoreSharedTicket() {
   sharedTicketRead = true;
   const restored = restoreTicket(value, allMatches());
   state.ticket = restored.items;
+  if (state.ticket.length) syncTrial?.simulationStarted();
   state.betMode = restored.mode;
   const formula = $('#system-formula');
   if (formula) formula.value = restored.formula;
@@ -2479,6 +2483,7 @@ async function openProfile(target) {
         try {
           const copied = copyBetSelections(bet, nickname, allMatches());
           state.ticket = copied;
+          if (state.ticket.length) syncTrial?.simulationStarted();
           state.betMode = copied.length > 1 ? 'combined' : 'single';
           renderTicket();
           setActiveTab('matches');
@@ -2571,7 +2576,7 @@ async function openJoin(mode = 'login') {
     return;
   }
   if (!join) {
-    const module = await import('./src/account/join.js?v=join-bet306');
+    const module = await import('./src/account/join.js?v=parcours-simulation');
     join = module.initJoin({
       auth: accountApi.auth,
       getTeams: joinTeams,
@@ -3012,6 +3017,7 @@ function setActiveTab(tab, scroll = false, profileTarget = null, historyMode = '
     useDetails((api) => {
       if (activeTab === 'standings') api.showStandings();
     });
+  if (tab === 'predictions') syncTrial?.report();
   if (tab === 'predictions' || tab === 'profile') loadPredictionArchive();
   if (changedTab) renderActiveTab();
   if (tab === 'profile') openProfile(profileTarget ?? { self: true });
@@ -4105,6 +4111,8 @@ $('#private-dialog')?.addEventListener('change', (e) => {
 });
 function renderActiveTab() {
   if (activeTab === 'matches') {
+    const resume = $('#resume-simulations');
+    if (resume) resume.hidden = !guestWallet.history.length;
     renderDateNavigator();
     renderFilters();
     renderMatches();
@@ -4129,6 +4137,7 @@ const plainLinkClick = (event) =>
   event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 $('#explore-today')?.addEventListener('click', (event) => {
   if (!plainLinkClick(event)) return;
+  if (event.isTrusted) syncTrial?.primaryAction();
   event.preventDefault();
   document.querySelector(`#date-navigator [data-date="${isoDate(0)}"]`)?.click();
   const calendar = $('#matches');
@@ -4254,6 +4263,8 @@ $('#matches')?.addEventListener('click', (event) => {
   if (event.target.closest('[data-retry-matches]')) loadLiveFixtures();
 });
 $('#match-list').addEventListener('click', (e) => {
+  const modelSummary = e.target.closest('.match-explanation > summary');
+  if (modelSummary && !modelSummary.parentElement.open) syncTrial?.analysis();
   if (e.target.closest('[data-match-model-report]')) {
     setActiveTab('predictions', true, null, 'push');
     return;
@@ -4321,8 +4332,6 @@ $('#match-list').addEventListener('click', (e) => {
     useDetails((api) => {
       const match = allMatches().find((item) => item.id === statsShortcut.dataset.matchStats);
       if (!match) return;
-      mobileDiagnostics?.mark('ouverture-analyse');
-      syncTrial?.useful('analyse');
       api.openMatch(match, window.matchMedia('(max-width: 767px)').matches ? 'insights' : 'stats');
     });
     return;
@@ -4331,7 +4340,6 @@ $('#match-list').addEventListener('click', (e) => {
   if (more) {
     useDetails((api) => {
       const match = allMatches().find((item) => item.id === more.dataset.details);
-      if (match) mobileDiagnostics?.mark('ouverture-analyse');
       return api.openMatch(match);
     });
     return;
@@ -4580,6 +4588,7 @@ function generate() {
       }
       state.betMode = 'combined';
       state.ticket = picks;
+      syncTrial?.simulationStarted();
       rememberTicket();
       renderTicket();
       setBuilderTab('ticket', true);
@@ -4664,11 +4673,17 @@ $('#place-bet').addEventListener('click', async () => {
       state.bankroll = guestWallet.bankroll;
       state.ticket = [];
       rememberTicket();
-      $('#bet-feedback').textContent = 'Pari invité enregistré. Retrouvez-le dans Mes simulations.';
+      syncTrial?.simulationCompleted();
+      emitMeasurementEvent('create_virtual_ticket');
       setBuilderDrawer(false);
       render();
-      emitMeasurementEvent('create_virtual_ticket');
-      toast('Pari virtuel enregistré en mode invité.');
+      setActiveTab('bankroll', true, null, 'push');
+      $('#bankroll-title')?.focus({ preventScroll: true });
+      toast(
+        guestStorageReady
+          ? 'Simulation enregistrée sur cet appareil.'
+          : 'Simulation disponible pour cette visite. La sauvegarde sur cet appareil a échoué.'
+      );
     } catch (error) {
       toast(error.message);
     } finally {
@@ -4771,6 +4786,7 @@ $('#place-bet').addEventListener('click', async () => {
   if (result.busy) return;
   if (result.complete) {
     emitMeasurementEvent('create_virtual_ticket');
+    syncTrial?.simulationCompleted();
     lastSharedTicket = {
       items: state.ticket.map((item) => ({ ...item })),
       stake,
@@ -4806,7 +4822,7 @@ $('#place-bet').addEventListener('click', async () => {
     } catch {}
     render();
     personalDashboard?.load({ refresh: true });
-    toast('Pari virtuel enregistré. Votre ticket est prêt pour une nouvelle sélection.');
+    toast('Pari virtuel confirmé. Retrouvez son statut dans Mes simulations.');
     return;
   }
   if (result.uncertain) {
@@ -4857,7 +4873,7 @@ $('#bankroll-guest')?.addEventListener('click', (event) => {
       return;
     }
     renderHistory();
-    toast('Sauvegarde de la simulation demandée.');
+    toast('Sauvegarde demandée. Consultez son état dans le menu Compte.');
     return;
   }
   if (event.target.closest('[data-open-join]')) {
@@ -5339,7 +5355,7 @@ function ensureAccount() {
 }
 
 if (typeof window !== 'undefined')
-  import('./src/core/onboarding.js?v=bet409-ux4').then(({ initOnboarding }) =>
+  import('./src/core/onboarding.js?v=bet454').then(({ initOnboarding }) =>
     initOnboarding($('#discovery'), {
       initialSeen: state.onboardingSeen,
       onSeen: () => {

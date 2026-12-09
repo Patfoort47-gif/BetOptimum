@@ -1,21 +1,27 @@
 const steps = [
   {
-    title: 'Lire les pronostics',
-    text: 'Sur Matchs, comparez la confiance estimée, la cote et les statistiques. Une forte probabilité n’est jamais une garantie. Les cotes jouables exigent dix bookmakers par sélection.',
-    action: 'Consulter les matchs',
-    tab: 'matches'
+    title: 'Comprendre l’analyse d’un match',
+    text: 'Dans Matchs, ouvrez la fiche d’une rencontre pour consulter la forme des équipes et leurs statistiques. Sur la carte du match, la probabilité est une estimation du modèle. La cote indique le montant total théorique rendu pour 1 € fictif si la sélection réussit.',
+    action: 'Voir les matchs',
+    target: '#explore-today'
   },
   {
-    title: 'Composer votre ticket virtuel',
-    text: 'Touchez une cote disponible pour ajouter votre choix au ticket. Ouvrez Ticket sur mobile, indiquez votre mise fictive et simulez sans compte. Le mode invité commence avec 1 000 € fictifs.',
-    action: 'Préparer mon ticket',
-    tab: 'matches'
+    title: 'Composer une simulation virtuelle',
+    text: 'Ajoutez une sélection dont la cote est disponible, puis ouvrez Mon ticket. Choisissez un montant fictif et confirmez la simulation. Vous pouvez commencer en mode invité avec 1 000 € fictifs.',
+    action: 'Voir le calendrier',
+    target: '#explore-today'
   },
   {
-    title: 'Suivre votre progression',
-    text: 'La rubrique Mes simulations affiche vos tickets et votre bankroll virtuelle. En mode invité, vos tickets restent sur cet appareil. Un compte permet de sauvegarder votre simulation et de placer des paris certifiés par le serveur. Résultats du modèle présente le bilan public des pronostics : il est distinct de vos propres paris.',
-    action: 'Consulter les résultats du modèle',
-    tab: 'predictions'
+    title: 'Retrouver votre simulation',
+    text: 'Dans Mes simulations, consultez vos tickets et revenez après le match pour voir leur statut. En mode invité, ils restent sur cet appareil si la sauvegarde locale est disponible. Un compte permet d’en sauvegarder une copie privée pour la retrouver sur un autre appareil.',
+    action: 'Ouvrir Mes simulations',
+    target: '[data-tab="bankroll"]'
+  },
+  {
+    title: 'Consulter le bilan du modèle',
+    text: 'Résultats du modèle présente le bilan public des pronostics de PronoSafe. Vous pouvez filtrer par période et lire les explications des indicateurs. Les résultats passés ne garantissent pas ceux des prochains matchs.',
+    action: 'Voir le bilan du modèle',
+    target: '[data-tab="predictions"]'
   }
 ];
 export function initOnboarding(root, { initialSeen = false, onSeen = () => {} } = {}) {
@@ -27,7 +33,7 @@ export function initOnboarding(root, { initialSeen = false, onSeen = () => {} } 
   dialog.className = 'tutorial-dialog';
   dialog.setAttribute('aria-labelledby', 'tutorial-title');
   dialog.innerHTML =
-    '<form method="dialog"><button class="button ghost" aria-label="Fermer le tutoriel">Fermer</button></form><p data-tutorial-progress class="eyebrow"></p><h2 id="tutorial-title"></h2><p data-tutorial-text></p><button class="button secondary" data-tutorial-action></button><label class="switch-line"><input type="checkbox" data-tutorial-hide>Ne plus afficher la présentation d’accueil</label><div class="hero-actions"><button class="button ghost" data-tutorial-prev>Précédent</button><button class="button primary" data-tutorial-next>Suivant</button></div>';
+    '<form method="dialog"><button class="button ghost" aria-label="Fermer le tutoriel">Fermer</button></form><p data-tutorial-progress class="eyebrow"></p><h2 id="tutorial-title"></h2><p data-tutorial-text></p><button class="button secondary" data-tutorial-action></button><div class="hero-actions"><button class="button ghost" data-tutorial-prev>Précédent</button><button class="button primary" data-tutorial-next>Suivant</button></div>';
   document.body.append(dialog);
   let index = 0,
     opener = null;
@@ -78,9 +84,11 @@ export function initOnboarding(root, { initialSeen = false, onSeen = () => {} } 
       index = Math.max(0, index - 1);
       render();
     } else if (event.target.closest('[data-tutorial-action]')) {
-      const tab = steps[index].tab;
+      const target = document.querySelector(steps[index].target);
+      if (target) opener = null;
       finish();
-      document.querySelector(`[data-open-tab="${tab}"]`)?.click();
+      if (target?.id !== 'discover-matches') target?.focus({ preventScroll: true });
+      target?.click();
     }
   });
   dialog.addEventListener('close', () => {
