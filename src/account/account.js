@@ -22,7 +22,6 @@ const guestSimulationVersion = (simulation) =>
     ? JSON.stringify(simulation.history.map((bet) => [bet?.id, bet?.status]))
     : null;
 
-
 export async function initAccountSync({
   getState,
   applyState,

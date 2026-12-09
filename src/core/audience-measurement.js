@@ -3,8 +3,14 @@ const storageKey = 'pronosafe:audience-choice';
 const optOutKey = `ga-disable-${measurementId}`;
 const preferenceLifetime = 180 * 24 * 60 * 60;
 const productEvents = [
-  'analysis_view', 'simulation_create', 'simulation_save', 'result_view',
-  'sign_up', 'account_confirm', 'add_to_favorites', 'share'
+  'analysis_view',
+  'simulation_create',
+  'simulation_save',
+  'result_view',
+  'sign_up',
+  'account_confirm',
+  'add_to_favorites',
+  'share'
 ];
 let active = false;
 let sendEvent = null;

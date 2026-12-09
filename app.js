@@ -458,7 +458,10 @@ function loadDetailStyles() {
 }
 function ensureDetails() {
   if (!detailsPromise)
-    detailsPromise = Promise.all([import('./src/matches/details.js?v=analytics'), loadDetailStyles()])
+    detailsPromise = Promise.all([
+      import('./src/matches/details.js?v=analytics'),
+      loadDetailStyles()
+    ])
       .then(
         ([module]) =>
           (details = module.initDetails({
