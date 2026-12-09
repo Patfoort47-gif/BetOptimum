@@ -1,4 +1,5 @@
 import { escapeHtml } from '../core/html.js';
+import { decimal } from '../core/number-format.js';
 // BET-271 : qualité des données, distincte de la probabilité de succès.
 const clamp = (n) => Math.max(0, Math.min(1, n));
 const cv = (values) => {
@@ -123,9 +124,18 @@ export function evTone(value) {
       ? 'positive'
       : 'negative';
 }
-export function opportunityMarkup(analysis, pick) {
+export function opportunityMarkup(analysis, pick, { showDataBasis = true } = {}) {
   const market = analysis.markets.find((m) => m.key === pick?.key),
     quality = dataConfidenceFrom(analysis, pick);
+  if (!showDataBasis) {
+    const ev = Number.isFinite(market?.value),
+      delta = Number.isFinite(market?.marketDelta);
+    if (!ev && !delta) return '';
+    return `<div class="analysis-opportunity"><h4>Lecture de la sélection · ${escapeHtml(market.label)}</h4>
+      ${ev ? `<p><strong>Espérance théorique (EV) · ${market.value >= 0 ? '+' : ''}${decimal(market.value * 100, 1)} %</strong><br>Gain ou perte moyenne par euro fictif selon le modèle et la cote, sans garantie de rendement.</p>` : ''}
+      ${delta ? `<p><strong>Écart avec les bookmakers · ${market.marketDelta >= 0 ? '+' : ''}${decimal(market.marketDelta * 100, 1)} points</strong><br>Différence entre la probabilité du modèle et celle déduite des cotes après retrait de la marge.</p>` : ''}
+    </div>`;
+  }
   return `<div class="opportunity"><span class="ev-${evTone(market?.value)}">EV nette : ${Number.isFinite(market?.value) ? `${market.value >= 0 ? '+' : ''}${(market.value * 100).toFixed(1)} %` : 'indisponible'}</span><span>Écart au marché sans marge : ${Number.isFinite(market?.marketDelta) ? `${market.marketDelta >= 0 ? '+' : ''}${(market.marketDelta * 100).toFixed(1)} points` : 'indisponible'}</span><span class="data-basis">${dataBasisMarkup(quality)}</span></div>`;
 }
 function dataConfidenceFrom(analysis, pick) {
@@ -138,7 +148,7 @@ export function valueBetMarkup(analysis) {
     .filter((m) => m.real && m.available && Number.isFinite(m.value) && m.value > 0)
     .sort((a, b) => b.value - a.value)[0];
   return market
-    ? `<span class="value-bet-callout" title="Value Bet · ${escapeHtml(market.label)}"><span class="value-bet-badge">Value Bet</span> <span class="value-bet-market">${escapeHtml(market.label)}</span></span>`
+    ? `<span class="value-bet-callout" title="Value Bet · ${escapeHtml(market.label)}"><span class="value-bet-badge">Espérance théorique positive</span> <span class="value-bet-market">${escapeHtml(market.label)}</span></span>`
     : '';
 }
 export function dataBasisMarkup(quality) {

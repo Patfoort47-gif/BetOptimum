@@ -136,7 +136,7 @@ test('BET-175 : modèle des marchés étendus, expiration locale et serveur, rè
   assert.equal(score.value, score.probability * 7 - 1);
   assert.ok(isExtendedMarket(recommendedMarket(match).key));
   const card = marketCard(match, score);
-  assert.match(card, /Confiance estimée/);
+  assert.match(card, /Probabilité du modèle/);
   assert.ok(!/NaN|Sans modèle/.test(card));
   assert.equal(
     analyseMatch({ ...match, marketValidUntil: {} }).markets.some((m) => isExtendedMarket(m.key)),

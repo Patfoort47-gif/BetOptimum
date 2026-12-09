@@ -408,7 +408,7 @@ function goalValues(match, pair) {
 function projectedGoals(match, kickoff) {
   const values = prematchGoalDisplay(match, kickoff);
   return (
-    '<h3>Buts prévus par le modèle</h3>' +
+    '<h3>Estimations</h3><h4>Buts attendus par le modèle</h4>' +
     (values
       ? '<p class="analysis-kind">Estimation du modèle</p>' +
         goalValues(match, values) +
@@ -420,13 +420,10 @@ function projectedGoals(match, kickoff) {
 
 function matchGoalStats(match, feed, insights, kickoff) {
   const started = match.completed || Date.now() >= kickoff;
-  const forecast = projectedGoals(match, kickoff);
   if (!started) {
     const averages = recentXg(match, ctx.allMatches(), feed, Math.min(Date.now(), kickoff));
     return (
-      forecast +
-      '<h3>xG récents des équipes</h3>' +
-      '<p class="sheet-note">Les expected goals (xG) additionnent les chances de marquer estimées pour chaque tir.</p>' +
+      '<h4>xG récents des équipes</h4><p class="sheet-note">Les xG mesurent la qualité des occasions de but. Ici, ils proviennent des matchs joués.</p>' +
       (averages.home || averages.away
         ? '<dl class="info-list">' +
           ['home', 'away']
@@ -448,8 +445,7 @@ function matchGoalStats(match, feed, insights, kickoff) {
   const source = publishedValid ? published.source : 'ESPN';
   const label = finished ? 'xG observés en fin de match' : 'xG observés en direct';
   return (
-    forecast +
-    `<h3>${label}</h3>` +
+    `<h4>${label}</h4><p class="sheet-note">Les xG mesurent la qualité des occasions de but.</p>` +
     (xg
       ? `<p class="analysis-kind analysis-observed">Données fournisseur · estimation de la qualité des tirs</p>` +
         goalValues(match, xg) +
@@ -462,7 +458,7 @@ function matchGoalStats(match, feed, insights, kickoff) {
   );
 }
 function faceToFace(games) {
-  return `<h3>Face-à-face (H2H)</h3>${games.length ? `<ol class="insight-games">${games.map((g) => `<li><time>${frDate(g.date, { day: 'numeric', month: 'short', year: 'numeric' })}</time><span>${esc(g.home)} - ${esc(g.away)}</span><strong>${esc(g.score)}</strong></li>`).join('')}</ol><p class="sheet-note">Derniers résultats disponibles dans les calendriers ESPN.</p>` : unavailable('Aucun face-à-face disponible dans les calendriers ESPN pour cette rencontre.')}`;
+  return `<h4>Face-à-face (H2H)</h4>${games.length ? `<ol class="insight-games">${games.map((g) => `<li><time>${frDate(g.date, { day: 'numeric', month: 'short', year: 'numeric' })}</time><span>${esc(g.home)} - ${esc(g.away)}</span><strong>${esc(g.score)}</strong></li>`).join('')}</ol><p class="sheet-note">Derniers résultats disponibles dans les calendriers ESPN.</p>` : unavailable('Aucun face-à-face disponible dans les calendriers ESPN pour cette rencontre.')}`;
 }
 const teamSlug = () => slugOf(view.league) ?? slugOf(teamLeagues(view.name)[0]) ?? 'all';
 
@@ -857,9 +853,9 @@ const MATCH_TABS = {
       ]),
       form = (side) => {
         const games = insights.form[side];
-        return `<section><h3>Forme de ${esc(m[side])}</h3>${games.length ? `<ol class="insight-games">${games.map((g) => `<li><time>${frDate(g.date)}</time><span class="result-pill ${RESULT[g.result]?.[1] ?? 'draw'}">${RESULT[g.result]?.[0] ?? '?'}</span><span>${esc(g.opponent)}</span><strong>${esc(g.score)}</strong></li>`).join('')}</ol>` : unavailable('Cinq derniers matchs indisponibles.')}</section>`;
+        return `<section><h4>Forme de ${esc(m[side])}</h4>${games.length ? `<ol class="insight-games">${games.map((g) => `<li><time>${frDate(g.date)}</time><span class="result-pill ${RESULT[g.result]?.[1] ?? 'draw'}">${RESULT[g.result]?.[0] ?? '?'}</span><span>${esc(g.opponent)}</span><strong>${esc(g.score)}</strong></li>`).join('')}</ol>` : unavailable('Aucun résultat récent disponible.')}</section>`;
       };
-    return `<div class="two-cols">${form('home')}${form('away')}</div><p class="sheet-note">Matchs antérieurs au coup d'envoi, du plus récent au plus ancien. Source : ESPN.</p>${faceToFace(insights.h2h)}${matchGoalStats(m, xgFeed, insights, kickoff)}${insights.sourceUnavailable ? retry('Données ESPN partiellement ou totalement indisponibles.', 'sheet') : ''}`;
+    return `<h3>Observations</h3><div class="two-cols">${form('home')}${form('away')}</div><p class="sheet-note">Matchs antérieurs au coup d'envoi, du plus récent au plus ancien. V signifie victoire, N nul et D défaite. Source ESPN.</p>${faceToFace(insights.h2h)}${matchGoalStats(m, xgFeed, insights, kickoff)}${projectedGoals(m, kickoff)}<h3>Limites</h3><p class="sheet-note">La couverture varie selon les équipes et les compétitions.</p>${insights.sourceUnavailable ? retry('Données ESPN partiellement ou totalement indisponibles.', 'sheet') : ''}`;
   },
   async info() {
     const data = await summary(),
@@ -891,9 +887,12 @@ const MATCH_TABS = {
         loadMatchInsights(dataRequest, ids, kickoff),
         loadXgFeed()
       ]),
-      context =
+      observations =
+        '<h3>Observations</h3>' +
         matchGoalStats(m, xgFeed, insights, kickoff) +
-        faceToFace(insights.h2h) +
+        faceToFace(insights.h2h),
+      limits =
+        '<h3>Limites</h3>' +
         (insights.sourceUnavailable
           ? retry('Données ESPN partiellement ou totalement indisponibles.', 'sheet')
           : ''),
@@ -920,17 +919,20 @@ const MATCH_TABS = {
         `<div class="live-stat"><div class="live-stat-values"><strong>${show(a, va)}</strong><span>${label}</span><strong>${show(b, vb)}</strong></div><div class="live-stat-bar"><i style="width:${share}%"></i><i style="width:${100 - share}%"></i></div></div>`
       ];
     });
-    if (!rows.length && !data) return context;
+    const estimates = projectedGoals(m, kickoff);
+    if (!rows.length && !data) return observations + estimates + limits;
     if (!rows.length)
       return (
-        context +
+        observations +
+        estimates +
+        limits +
         unavailable(
           Date.now() < kickoff
             ? "Les statistiques de jeu sont publiées après le coup d'envoi. La forme et les compositions sont accessibles dans les autres onglets."
             : 'Les statistiques de jeu sont indisponibles auprès d’ESPN pour cette rencontre.'
         )
       );
-    return `${context}<div class="live-stats"><div class="live-stat-values"><strong>${esc(m.home)}</strong><span>Statistiques ESPN</span><strong>${esc(m.away)}</strong></div>${rows.join('')}</div>${ctx.isLive(m) ? '<p class="sheet-note">Mise à jour toutes les 30 secondes.</p>' : ''}`;
+    return `${observations}<div class="live-stats"><div class="live-stat-values"><strong>${esc(m.home)}</strong><span>Statistiques ESPN</span><strong>${esc(m.away)}</strong></div>${rows.join('')}</div>${ctx.isLive(m) ? '<p class="sheet-note">Mise à jour toutes les 30 secondes.</p>' : ''}${estimates}${limits}<p class="sheet-note">Seules les statistiques renseignées pour les deux équipes sont affichées.</p>`;
   },
   async feed() {
     const data = await summary(),

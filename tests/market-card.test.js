@@ -49,7 +49,7 @@ test('une estimation ne devient ni une moyenne ni une value ; les dates manquant
   );
   assert.ok(!marketCard({ ...match, oddsBookmakerCounts: {} }, market).includes('undefined'));
 });
-test('les libellés et identifiants sont échappés sans altérer le prix ou la confiance', () => {
+test('les libellés et identifiants sont échappés sans altérer la cote ou la probabilité', () => {
   const card = marketCard(
     { ...match, id: '" onclick="bad()' },
     { ...market, label: '<img onerror=bad()>' }
@@ -57,5 +57,5 @@ test('les libellés et identifiants sont échappés sans altérer le prix ou la 
   assert.ok(!card.includes('<img'));
   assert.match(card, /&lt;img/);
   assert.match(card, /1,55/);
-  assert.match(card, /confiance estimée 76 %/);
+  assert.match(card, /probabilité du modèle 76 %/);
 });
