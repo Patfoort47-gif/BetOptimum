@@ -2,12 +2,18 @@
 import { mkdir, copyFile, cp, rm, readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { seoPages } from './seo/pages.mjs';
 import { writePages } from './seo/render.mjs';
 import { readForecasts } from './seo/snapshots.mjs';
 import { prerenderModelOverview, prerenderSeo } from './prerender-seo.mjs';
 import { renderPublicPredictionResults } from './prerender-prediction-results.mjs';
+import { buildMatchPreview } from '../src/matches/match-preview.js';
+import {
+  eligibleForPublication,
+  readPredictionJournal,
+  verifyPublishedPick
+} from './prediction-audit.mjs';
 import { prematchProjection } from '../src/matches/match-insights.js';
 const root = new URL('../', import.meta.url);
 export async function preparePages(out = new URL('../_site/', import.meta.url)) {
@@ -77,6 +83,16 @@ export async function preparePages(out = new URL('../_site/', import.meta.url)) 
     await copyFile(new URL('vendor/' + name, root), new URL('vendor/' + name, out));
   const fixtureSource = await readFile(new URL('data/fixtures.json', root), 'utf8'),
     fixtures = JSON.parse(fixtureSource);
+  const auditDir = fileURLToPath(new URL('prediction-audit/', root));
+  for (const match of fixtures.matches) {
+    const journal = await readPredictionJournal(match.id, auditDir);
+    verifyPublishedPick(match, journal);
+    if (journal && !eligibleForPublication(journal, Date.now())) {
+      delete match.predictionHash;
+      match.suggestedPick = null;
+      match.preview = buildMatchPreview(match);
+    }
+  }
   // Les fichiers journaliers restent disponibles pour les anciens clients.
   const offersDir = new URL('data/match-offers/v1/', out);
   await mkdir(offersDir, { recursive: true });

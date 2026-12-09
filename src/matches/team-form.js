@@ -4,14 +4,17 @@ const escape = (s) =>
     /[&<>"']/g,
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
   );
-export function teamForm(team, history) {
-  const games = history
+export function teamFormGames(team, history) {
+  return history
     .filter((g) => sameTeam(g.homeTeam?.name ?? '', team) || sameTeam(g.awayTeam?.name ?? '', team))
     .filter(
       (g) => Number.isInteger(g.score?.fullTime?.home) && Number.isInteger(g.score?.fullTime?.away)
     )
     .sort((a, b) => Date.parse(b.utcDate) - Date.parse(a.utcDate))
     .slice(0, 6);
+}
+export function teamForm(team, history) {
+  const games = teamFormGames(team, history);
   let scored = 0,
     conceded = 0;
   const recent = games.map((g) => {

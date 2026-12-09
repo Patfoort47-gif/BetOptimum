@@ -14,7 +14,7 @@ export function poisson(k, lambda) {
   for (let i = 2; i <= k; i++) f *= i;
   return (Math.exp(-lambda) * lambda ** k) / f;
 }
-function computeAnalysis(match) {
+function computeAnalysis(match, now) {
   if (
     match.analysisStatus === 'unavailable' ||
     ![match.homeGoals, match.awayGoals].every((n) => Number.isFinite(n) && n > 0 && n <= 10)
@@ -29,7 +29,7 @@ function computeAnalysis(match) {
     };
   const { probs, reference } = forecastMatch(match, { includeExtended: true });
   const markets = marketKeys(match.odds)
-    .filter((key) => extendedPriceAvailable(match, key))
+    .filter((key) => extendedPriceAvailable(match, key, now))
     .map((key) => {
       const { label, family, dnb } = marketSpec(key, match);
       return [key, label, family, dnb];
@@ -44,7 +44,7 @@ function computeAnalysis(match) {
         label,
         family,
         odd,
-        available: quoteAvailable(match, key),
+        available: quoteAvailable(match, key, now),
         probability: probs[key] ?? null,
         refundProbability,
         marketProbability,
@@ -75,10 +75,10 @@ export function primeAnalysis(match, result) {
   if (analysisCache.size >= 1024) analysisCache.delete(analysisCache.keys().next().value);
   analysisCache.set(key, result);
 }
-export function analyseMatch(match) {
+export function analyseMatch(match, now) {
   const key = analysisKey(match);
-  if (!analysisCache.has(key)) primeAnalysis(match, computeAnalysis(match));
-  const result = analysisCache.get(key);
+  if (now === undefined && !analysisCache.has(key)) primeAnalysis(match, computeAnalysis(match));
+  const result = now === undefined ? analysisCache.get(key) : computeAnalysis(match, now);
   return {
     ...result,
     probs: { ...result.probs },
@@ -104,10 +104,10 @@ export function rankRecommendedMarkets(markets) {
     .slice()
     .sort((a, b) => b.probability - a.probability || a.key.localeCompare(b.key));
 }
-export function recommendedMarket(match) {
+export function recommendedMarket(match, now) {
   if (![match?.homeGoals, match?.awayGoals].every((n) => Number.isFinite(n) && n > 0 && n <= 10))
     return null;
-  const pick = rankRecommendedMarkets(analyseMatch(match).markets)[0];
+  const pick = rankRecommendedMarkets(analyseMatch(match, now).markets)[0];
   return pick
     ? {
         ...pick,

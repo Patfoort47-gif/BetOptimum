@@ -1225,8 +1225,12 @@ function resultSelections(match, analysis) {
   return `<div class="match-result-picks${analysis.available === false && ['home', 'draw', 'away'].some((key) => quoteAvailable(match, key)) ? ' quotes-only' : ''}" role="group" aria-label="Résultat du match : cote réelle et probabilité estimée">${buttons}</div>`;
 }
 function quickSelection(match, best) {
+  if (match.predictionScheduleStatus === 'postponed')
+    return '<div class="recommended"><strong>Match reporté</strong></div>';
   if (!best?.key && !matchHasAvailableQuote(match))
     return '<p class="analysis-note">Cotes indisponibles pour ce match. Les statistiques restent consultables.</p>';
+  if (match.predictionManaged && !best?.key)
+    return '<div class="recommended"><span class="selection-eyebrow">LA SÉLECTION DU MATCH</span><strong>Aucune sélection publiée</strong><small>La sélection nécessite des données historiques et des cotes vérifiables.</small></div>';
   if (!best?.key)
     return '<div class="recommended"><span class="selection-eyebrow">LA SÉLECTION DU MATCH</span><strong>Aucune sélection admissible</strong><small>Il faut une cote supérieure à 1,15 et au moins 10 bookmakers par sélection.</small></div>';
   if (!quoteAvailable(match, best.key))
@@ -1236,7 +1240,10 @@ function quickSelection(match, best) {
   const source = match.oddsCachedMarkets?.includes(best.key)
     ? 'Offre conservée'
     : (match.oddsSource ?? 'Cote bookmaker');
-  return `<section class="selection-summary" aria-label="Sélection du match"><strong class="selection-title">${html(best.label)}</strong><dl><div><dt>Probabilité estimée</dt><dd class="selection-probability">${Math.round(best.probability * 100)} %</dd></div><div class="selection-price"><dt>Cote bookmaker</dt><dd>${decimal(best.odd, 2)}</dd></div></dl><small class="selection-source">${html(source)} · ${coverage} bookmakers · ${html(offer.label)}</small><button type="button" class="button primary match-selection selection-action" data-match="${html(match.id)}" data-market="${html(best.key)}" data-market-label="Ajouter au ticket : ${html(best.label)}">Ajouter au ticket</button></section>`;
+  const captured = match.predictionManaged;
+  const priceLabel = captured ? 'Cote à la capture' : 'Cote bookmaker';
+  const current = captured ? `Cote actuelle : ${decimal(match.odds[best.key], 2)} · ` : '';
+  return `<section class="selection-summary" aria-label="Sélection du match"><strong class="selection-title">${html(best.label)}</strong><dl><div><dt>Probabilité estimée</dt><dd class="selection-probability">${Math.round(best.probability * 100)} %</dd></div><div class="selection-price"><dt>${priceLabel}</dt><dd>${decimal(best.odd, 2)}</dd></div></dl><small class="selection-source">${current}${html(source)} · ${coverage} bookmakers · ${html(offer.label)}</small><button type="button" class="button primary match-selection selection-action" data-match="${html(match.id)}" data-market="${html(best.key)}" data-market-label="Ajouter au ticket : ${html(best.label)}">Ajouter au ticket</button></section>`;
 }
 function renderSafePicks(visible = visibleMatches()) {
   const picks = visible
@@ -1460,7 +1467,7 @@ function renderMatches() {
       .map((m, index) => {
         const a = analyseMatch(m),
           best =
-            m.completed || isLive(m) || kickoffAt(m) <= Date.now()
+            m.predictionManaged || m.completed || isLive(m) || kickoffAt(m) <= Date.now()
               ? (m.suggestedPick ?? null)
               : recommendedMarket(m),
           live = isLive(m) ? state.live[m.id] : null,
@@ -1988,11 +1995,16 @@ function showConfidence(match) {
     pct = probabilityPercent;
   if (match) {
     const best =
-        match.completed || isLive(match) || kickoffAt(match) <= Date.now()
+        match.predictionManaged ||
+        match.completed ||
+        isLive(match) ||
+        kickoffAt(match) <= Date.now()
           ? (match.suggestedPick ?? null)
           : recommendedMarket(match),
       score = pct(best?.probability),
-      quality = analyseMatch(match).markets.find((m) => m.key === best?.key)?.dataConfidence;
+      quality = match.predictionManaged
+        ? best?.dataConfidence
+        : analyseMatch(match).markets.find((m) => m.key === best?.key)?.dataConfidence;
     $('#confidence-content').innerHTML =
       `<p class="confidence-intro"><strong>${html(match.home)} - ${html(match.away)}</strong><br>Pronostic analysé : ${best ? html(best.label) : 'Aucune sélection admissible'}</p><div class="confidence-total"><strong>${score == null ? '-' : score + '/100'}</strong><span>Il s’agit de la probabilité estimée par le modèle pour ce pronostic, pas de l’indice global du site.</span></div><p>${dataBasisMarkup(quality)}</p><p class="model-warning">Le modèle de Poisson estime cette probabilité à partir des buts attendus. Elle ne mesure ni la forme récente des pronostics du site, ni une garantie de gain.</p>`;
   } else {
