@@ -9741,14 +9741,37 @@ section.club-ranking {
 }
 
 /* Navigation mobile et classement dans Matchs. */
+.mobile-section-actions {
+  display: none;
+}
+
 @media (max-width: 767px) {
+  :root {
+    --mobile-nav-target-height: 56px;
+    --mobile-nav-clearance: calc(
+      var(--mobile-nav-target-height) + 9px + env(safe-area-inset-bottom)
+    );
+    scroll-padding-bottom: var(--mobile-nav-clearance);
+  }
+  .footer-bottom {
+    padding-bottom: calc(24px + var(--mobile-nav-clearance));
+  }
+  .mobile-section-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .mobile-section-actions .button {
+    min-height: 44px;
+  }
   .topbar > .tabs {
     display: none;
   }
   .mobile-nav {
     position: fixed;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     inset: auto 0 0;
     gap: 4px;
     padding: 4px max(4px, env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom))
@@ -9767,7 +9790,7 @@ section.club-ranking {
     position: relative;
     gap: 4px;
     min-width: 44px;
-    min-height: 56px;
+    min-height: var(--mobile-nav-target-height);
     padding: 6px 2px;
     border: 0;
     border-radius: 16px;
@@ -12712,10 +12735,6 @@ body .match-card .match-hero .stadium-placeholder-name {
 
   #match-navigation [data-open-ticket] {
     display: none;
-  }
-
-  .mobile-ticket-action {
-    position: relative;
   }
 
   .ticket-nav-count {

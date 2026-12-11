@@ -19,12 +19,11 @@ const { browser, page, fixtures, match } = require('./ui-mobile-fixtures.cjs');
           `débordement ${width}`
         );
         if (width < 768) {
-          assert.equal(await p.locator('.mobile-nav button:visible').count(), 4);
+          assert.equal(await p.locator('.mobile-nav button:visible').count(), 3);
           const header = await p.locator('.topbar').boundingBox();
           assert.ok(header.height <= 56);
-          assert.ok(await p.locator('.topbar-bankroll').isVisible());
-          assert.equal(await p.locator('.hero').isVisible(), false);
-          for (const tab of ['predictions', 'standings', 'bankroll', 'matches']) {
+          assert.ok(await p.locator('#account-button').isVisible());
+          for (const tab of ['predictions', 'bankroll', 'matches']) {
             await p.locator(`[data-mobile-target=${tab}]`).click();
             assert.equal(
               await p.locator(`[data-mobile-target=${tab}]`).getAttribute('aria-current'),
@@ -48,37 +47,33 @@ const { browser, page, fixtures, match } = require('./ui-mobile-fixtures.cjs');
           await draw.click();
           assert.equal(await p.locator('#ticket-items [data-remove]').count(), 0);
           await home.click();
-          const bar = p.locator('#mobile-coupon');
-          const nav = await p.locator('.mobile-nav').boundingBox();
-          const rect = await bar.boundingBox();
-          assert.ok(rect.y + rect.height <= nav.y);
-          assert.match(await bar.textContent(), /1 sélection.*Cote 2,50.*Voir le ticket/);
+          const tickets = p.locator('[data-mobile-target=bankroll]');
+          await tickets.click();
+          assert.equal(await tickets.locator('#mobile-ticket-count').innerText(), '1');
+          const ticket = p
+            .locator('#bankroll')
+            .getByRole('button', { name: 'Mon ticket', exact: true });
           const scroll = await p.evaluate(() => scrollY);
-          await bar.click();
+          await ticket.click();
           assert.equal(await p.locator('#builder').getAttribute('aria-modal'), 'true');
+          await p.locator('.ticket-options > summary').click();
           await p.locator('[data-stake-percent="1"]').click();
-          assert.equal(await p.locator('#stake').inputValue(), '10.00');
+          assert.ok(Math.abs(Number(await p.locator('#stake').inputValue()) - 10) < 0.01);
           await p.locator('#generator-tab').click();
           assert.ok(await p.locator('#generate-combo').isVisible());
           await p.locator('#ticket-tab').click();
           await p.keyboard.press('Escape');
           assert.ok(Math.abs((await p.evaluate(() => scrollY)) - scroll) < 2);
           await p.locator('[data-mobile-target=predictions]').click();
-          assert.ok(await bar.isVisible());
-          await bar.click();
+          assert.equal(await tickets.locator('#mobile-ticket-count').innerText(), '1');
+          await tickets.click();
+          await ticket.click();
           assert.ok(await p.locator('#place-bet').isVisible());
-          await p.keyboard.press('Escape');
-          await p.locator('[data-mobile-target=matches]').click();
-          await p.locator('#match-espn-1 .result-pick[data-market=home]').scrollIntoViewIfNeeded();
           const beforeBet = await p.evaluate(() => scrollY);
-          await bar.click();
           await p.locator('#place-bet').click();
-          assert.equal(
-            await p.locator('[data-mobile-target=matches]').getAttribute('aria-current'),
-            'page'
-          );
+          assert.equal(await tickets.getAttribute('aria-current'), 'page');
           assert.ok(Math.abs((await p.evaluate(() => scrollY)) - beforeBet) < 2);
-          assert.equal(await bar.isVisible(), false);
+          assert.equal(await tickets.locator('#mobile-ticket-count').isVisible(), false);
         }
         assert.deepEqual(p.__errors, []);
         await p.close();

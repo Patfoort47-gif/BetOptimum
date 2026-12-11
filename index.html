@@ -38,8 +38,8 @@
   <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css?v=bet430">
-  <link id="components-style" rel="stylesheet" href="styles/components.css?v=bet454">
-  <link rel="stylesheet" href="style.css?v=home3-ux4">
+  <link id="components-style" rel="stylesheet" href="styles/components.css?v=bet459">
+  <link rel="stylesheet" href="style.css?v=bet459">
   <link rel="stylesheet" href="styles/audience-consent.css">
 <link rel="manifest" href="./manifest.webmanifest?v=bet407"><link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=bet387">  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7089768419314636" crossorigin="anonymous"></script>
 </head>
@@ -114,6 +114,9 @@
             <div class="section-meta"><span class="section-subtitle" id="match-count" role="status" aria-live="polite"></span><button class="help-inline" data-help="value" aria-label="Comprendre les cotes et la value">?</button><span class="freshness-badge" id="odds-freshness">Cotes : synchronisation en cours…</span></div>
             <details class="data-details"><summary>Détails des données</summary><p class="data-source" role="status" aria-live="polite" id="data-source"><span class="source-dot loading"></span> Chargement du calendrier officiel…</p><p id="odds-data-detail" class="data-source"></p></details>
           </div>
+        </div>
+        <div class="mobile-section-actions">
+          <button type="button" class="button secondary" data-open-tab="analyses" aria-controls="match-list">Analyses des matchs</button>
         </div>
         <button type="button" class="button primary calendar-generator" data-open-ticket data-open-generator>Composer un ticket</button>
         <div id="today-empty" class="today-empty" hidden>
@@ -256,6 +259,10 @@
 
     <section id="bankroll" class="section-block tab-hidden" tabindex="-1" aria-labelledby="bankroll-title" data-view="bankroll">
       <div class="section-heading"><div><p class="eyebrow">SUIVI</p><h2 id="bankroll-title" tabindex="-1">Mes simulations</h2><p class="section-subtitle">Vos tickets, vos résultats et votre bankroll virtuelle.</p></div></div>
+      <div class="mobile-section-actions">
+        <button type="button" class="button primary" data-open-ticket data-open-generator aria-controls="builder" aria-expanded="false">Générer un ticket</button>
+        <button type="button" class="button secondary" data-open-ticket="ticket" aria-controls="builder" aria-expanded="false">Mon ticket</button>
+      </div>
       <div id="bankroll-guest" class="card empty"><h3>Mode invité</h3><p>Votre bankroll virtuelle de départ : 1 000,00 €. Choisissez un match pour commencer sans compte.</p></div><div id="bankroll-guest-copy" class="card" hidden></div>
     <section class="stats-grid tab-hidden" hidden data-view="bankroll" aria-label="Résumé bankroll">
       <article class="stat-main"><small>BANKROLL DISPONIBLE</small><span class="bankroll-amount"><span class="bankroll-currency" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="14"/><path d="M22 9a8 8 0 1 0 0 14M7 13h13M7 18h11"/></svg></span><strong id="bankroll-stat">1 000,00 €</strong></span></article>
@@ -474,10 +481,9 @@
   <dialog id="install-guide" class="install-guide" aria-labelledby="install-guide-title" aria-describedby="install-guide-intro"><div class="modal-head"><div><p class="eyebrow">VOTRE RACCOURCI</p><h2 id="install-guide-title">Installer PronoSafe</h2></div><button type="button" class="icon-button" data-close-install-guide aria-label="Fermer le guide d’installation" autofocus>×</button></div><p id="install-guide-intro" data-install-intro></p><ol class="install-steps" data-install-steps></ol><p class="install-guide-note">L’ajout se termine dans votre navigateur. Vous gardez le choix de confirmer.</p><button type="button" class="button primary full" data-close-install-guide>J’ai compris</button></dialog>
   <dialog id="detail-dialog" class="sheet detail-sheet" aria-labelledby="detail-title"><div class="detail-head" id="detail-head"></div><div class="detail-tabs" id="detail-tabs" role="tablist"></div><div class="detail-body" id="detail-body"></div></dialog>
   <nav class="mobile-nav" aria-label="Navigation mobile">
-    <button class="active" aria-current="page" data-mobile-target="matches"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 4.5h-5L8 10z"/></svg>Matchs</button>
-    <button type="button" data-mobile-target="analyses" aria-controls="match-list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M7 15l4-4 3 2 5-7"/></svg>Analyses</button>
-    <button class="mobile-ticket-action" data-open-ticket aria-controls="builder" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4zM13 6v2m0 3v2m0 3v2"/></svg>Ticket <span class="ticket-nav-count" id="mobile-ticket-count" hidden></span></button>
-    <button type="button" data-mobile-target="predictions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19h14M7 15v-3m5 3V8m5 7V5"/></svg>Résultats</button>
+    <button type="button" class="active" aria-current="page" data-mobile-target="matches"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 21v-7h6v7"/></svg>ACCUEIL</button>
+    <button type="button" data-mobile-target="bankroll"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 0-2 2v3a2 2 0 0 1 0 4v3a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-3a2 2 0 0 1 0-4V7a2 2 0 0 0-2-2Z"/><path d="M13 5v2m0 4v2m0 4v2"/></svg>TICKETS <span class="ticket-nav-count" id="mobile-ticket-count" aria-hidden="true" hidden></span></button>
+    <button type="button" data-mobile-target="predictions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m7 14 4-4 4 4 6-6"/></svg>MODÈLE</button>
   </nav>
   <dialog id="share-analysis-dialog" aria-labelledby="share-analysis-title">
     <div class="modal-head"><h2 id="share-analysis-title">Partager l’analyse</h2><button type="button" class="icon-button" data-close-dialog aria-label="Fermer">×</button></div>
@@ -490,6 +496,6 @@
   <p id="pipeline-health" role="status" class="section-subtitle" hidden></p>
   <div id="toast" role="status" aria-live="polite"></div>
   <script type="module" src="./src/core/audience-measurement.js?v=product"></script>
-  <script type="module" src="app.js?v=bet448-product-analytics"></script>
+  <script type="module" src="app.js?v=bet459"></script>
 </body>
 </html>
