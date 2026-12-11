@@ -147,7 +147,13 @@ const { browser, page, fixtures, mock } = require('./ui-mobile-fixtures.cjs');
         await p.addStyleTag({ content: 'html { font-size: 150%; }' });
       } else {
         assert.ok(await p.locator('.topbar > .tabs').isVisible());
-        assert.equal(await p.locator('.topbar > .tabs button:visible').count(), 3);
+        assert.deepEqual(await p.locator('.topbar > .tabs button:visible').allInnerTexts(), [
+          'Matchs',
+          'Analyses',
+          'Résultats',
+          'Mes simulations',
+          'Aide'
+        ]);
         await p.locator('.topbar [data-tab=bankroll]').click();
         assert.ok(await p.locator('#bankroll').isVisible());
         assert.equal(await p.locator('#bankroll .mobile-section-actions').isVisible(), false);
