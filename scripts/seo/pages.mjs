@@ -25,6 +25,7 @@ const score = (m) => `${m.homeScore} – ${m.awayScore}`;
 const label = (m) => `${m.home} – ${m.away}`;
 const links = (entries) => list(entries.map(([path, title]) => link(path, title)));
 const unavailable = paragraph('Données indisponibles pour cet échantillon.');
+const sectionIf = (title, body) => (body ? section(title, body) : '');
 const sectionLinks = (entries) => section('Pour approfondir', links(entries));
 const recent = (a, b) => String(b.kickoff ?? b.date).localeCompare(String(a.kickoff ?? a.date));
 const goals = (games, name) => {
@@ -177,17 +178,19 @@ export function seoPages(fixtures, forecasts, history, now = Date.now()) {
         ['/lexique-des-paris/', 'Définitions des cotes et de la value']
       ],
       'comparateur-cotes': [
-        ['/', 'Ouvrir les marchés de l’application'],
-        ['/lexique-des-paris/', 'Lexique des cotes']
+        ['/#matches', 'Ouvrir les marchés dans le calendrier'],
+        ['/conseils/interpreter-cote/', 'Calculer le retour et la probabilité implicite']
       ],
       'simulateur-bankroll': [
         ['/#bankroll', 'Ouvrir le simulateur de bankroll'],
-        ['/performances/', 'Comprendre le rendement simulé']
+        ['/conseils/bankroll-virtuelle/', 'Suivre l’exposition des tickets en cours'],
+        ['/performances/', 'Consulter le rendement simulé']
       ],
       methodologie: [
         ['/statistiques-football/', 'Moyennes et échantillons'],
         ['/performances/', 'Registre des pronostics'],
-        ['/bilan-des-pronostics/#integrite', 'Origine et intégrité des résultats']
+        ['/bilan-des-pronostics/#integrite', 'Origine et intégrité des résultats'],
+        ['/conseils/modele-de-poisson-football/', 'Reproduire un calcul avec la loi de Poisson']
       ],
       faq: [
         ['/methodologie/', 'Méthodologie'],
@@ -250,14 +253,18 @@ export function seoPages(fixtures, forecasts, history, now = Date.now()) {
         ['/competitions/', 'Calendrier par compétition']
       ])
   );
-  const archived = [...featured.values()]
-    .filter((m) => m.probabilities && Date.parse(m.kickoff) <= now)
+  const documented = [...featured.values()]
+    .filter((m) => m.probabilities && !m.voided)
     .sort(recent);
+  const archived = documented.filter((m) => Date.parse(m.kickoff) <= now);
   add(
     '/analyses/',
     'Analyses de matchs de football',
     'Retrouvez les analyses de rencontres, les données observées et les probabilités conservées avant le coup d’envoi.',
-    section('Rencontres à venir', matchRows(upcoming.filter((m) => featured.has(m.id)))) +
+    section(
+      'Rencontres à venir',
+      matchRows(upcoming.filter((m) => featured.get(m.id)?.probabilities))
+    ) +
       section('Prévisions archivées', matchRows(archived)) +
       section(
         'Lire une analyse',
@@ -320,7 +327,7 @@ export function seoPages(fixtures, forecasts, history, now = Date.now()) {
       })
       .join('');
     const probs = m.probabilities
-      ? `<p>Prévision enregistrée le ${time(m.capturedAt)}. Buts attendus : ${decimal(m.homeGoals)} à domicile et ${decimal(m.awayGoals)} à l’extérieur.</p>` +
+      ? `<p>Prévision enregistrée le ${time(m.capturedAt)}. Buts estimés par le modèle : ${decimal(m.homeGoals)} à domicile et ${decimal(m.awayGoals)} à l’extérieur.</p>` +
         list(
           Object.entries(m.probabilities).map(
             ([key, value]) =>
@@ -342,6 +349,13 @@ export function seoPages(fixtures, forecasts, history, now = Date.now()) {
       .sort(recent)
       .slice(0, 4);
     const title = `${label(m)} : analyse du ${m.date}`;
+    const resultText = m.voided
+      ? 'Rencontre annulée.'
+      : hasScore(m)
+        ? `Score final ESPN : ${score(m)}.`
+        : Date.parse(scheduledKickoff) > now
+          ? 'Rencontre à venir.'
+          : 'Score final indisponible.';
     const details = hasScore(m)
       ? `Score final ESPN ${score(m)}. Retrouvez la forme des équipes et les probabilités archivées disponibles.`
       : m.probabilities
@@ -353,26 +367,20 @@ export function seoPages(fixtures, forecasts, history, now = Date.now()) {
       title,
       description,
       `<p>${time(scheduledKickoff)} · ${link(leaguePath, m.league)}.</p><p>${teamLink(m.home, m.homeId)} · ${teamLink(m.away, m.awayId)}</p>` +
-        section(
-          'Résultat',
-          paragraph(
-            m.voided
-              ? 'Rencontre annulée.'
-              : hasScore(m)
-                ? `Score final ESPN : ${score(m)}.`
-                : 'Score final indisponible.'
-          )
-        ) +
+        section('Résultat', paragraph(resultText)) +
         (hasScore(m) && m.verifiedAt ? `<p>Score vérifié le ${time(m.verifiedAt)}.</p>` : '') +
         section('Probabilités du modèle de Poisson', probs) +
         stats +
-        section('Confrontations directes dans l’historique disponible', matchRows(encounters, 5)) +
+        sectionIf(
+          'Confrontations directes dans l’historique disponible',
+          encounters.length ? matchRows(encounters, 5) : ''
+        ) +
         sectionLinks([
           ...(calendarById.has(m.id)
             ? [[`/#match-${m.id}`, 'Ouvrir la fiche dans le calendrier interactif']]
             : []),
           ['/methodologie/', 'Calcul du 1N2'],
-          ['/statistiques-football/', 'Interpréter les statistiques']
+          ['/conseils/analyser-match-football/', 'Vérifier les sources et la forme des équipes']
         ]) +
         (other.length ? section('Autres analyses de la compétition', matchRows(other)) : ''),
       {
@@ -398,21 +406,7 @@ export function seoPages(fixtures, forecasts, history, now = Date.now()) {
     );
   }
 
-  add(
-    '/competitions/',
-    'Compétitions de football',
-    'Explorez les calendriers, scores et équipes suivis pour les championnats et coupes de football.',
-    links(
-      competitions.map(([name, key, , description]) => [
-        `/competitions/${key}/`,
-        `${name} · ${description}`
-      ])
-    ) +
-      sectionLinks([
-        ['/matchs/', 'Calendrier commun'],
-        ['/#classements', 'Classements sportifs ESPN']
-      ])
-  );
+  const competitionDirectory = [];
   for (const [name, key, , intro] of competitions) {
     const scheduled = upcoming.filter((m) => m.league === name);
     const played = results.filter((m) => m.league === name);
@@ -429,6 +423,12 @@ export function seoPages(fixtures, forecasts, history, now = Date.now()) {
         rankings.set(id, row);
       }
     const standing = standings.get(name);
+    const analyses = documented.filter((m) => m.league === name);
+    competitionDirectory.push({
+      path: `/competitions/${key}/`,
+      name,
+      detailed: played.length >= 5 && Boolean(scheduled.length || standing)
+    });
     const seasonTeams =
       standing?.groups
         .flatMap((group) => group.rows)
@@ -470,7 +470,7 @@ export function seoPages(fixtures, forecasts, history, now = Date.now()) {
       : paragraph('Classement ESPN récent indisponible dans le flux publié.');
     add(
       `/competitions/${key}/`,
-      `Pronostics et résultats ${name}`,
+      `${name} : calendrier, résultats et classement`,
       `${intro} Retrouvez les résultats et le calendrier de ${name} suivis par PronoSafe.`,
       sourceDate +
         section('Matchs à venir', matchRows(scheduled)) +
@@ -491,12 +491,11 @@ export function seoPages(fixtures, forecasts, history, now = Date.now()) {
           'Équipes suivies',
           teams.length ? links(teams.map((team) => [team.path, team.name])) : unavailable
         ) +
-        section(
-          'Analyses disponibles',
-          matchRows(
-            [...featured.values()].filter((m) => m.league === name && m.probabilities).sort(recent)
-          )
-        ),
+        sectionIf('Analyses disponibles', analyses.length ? matchRows(analyses) : '') +
+        sectionLinks([
+          ['/conseils/statistiques-equipe/', 'Comparer la forme des équipes'],
+          ['/analyses/', 'Consulter les prévisions archivées']
+        ]),
       {
         heading: name,
         parent: ['/competitions/', 'Compétitions'],
@@ -505,24 +504,32 @@ export function seoPages(fixtures, forecasts, history, now = Date.now()) {
     );
   }
 
+  const directoryLinks = (rows) =>
+    rows.length ? links(rows.map(({ path, name }) => [path, name])) : '';
   add(
-    '/equipes/',
-    'Équipes de football et statistiques',
-    'Consultez les moyennes de buts, les résultats et les prochaines rencontres des équipes suivies.',
-    sourceDate +
-      section(
-        'Fiches des équipes suivies',
-        links(
-          [...teamPages.values()]
-            .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
-            .map((team) => [team.path, team.name])
-        )
-      ),
-    { index: teamPages.size > 0 }
+    '/competitions/',
+    'Compétitions de football',
+    'Explorez les calendriers, scores et équipes suivis pour les championnats et coupes de football.',
+    sectionIf(
+      'Compétitions avec résultats et suivi actif',
+      directoryLinks(competitionDirectory.filter((competition) => competition.detailed))
+    ) +
+      sectionIf(
+        'Autres compétitions suivies',
+        directoryLinks(competitionDirectory.filter((competition) => !competition.detailed))
+      ) +
+      sectionLinks([
+        ['/matchs/', 'Calendrier commun'],
+        ['/#classements', 'Classements sportifs ESPN']
+      ])
   );
+
+  const teamDirectory = [];
   for (const team of teamPages.values()) {
     const includes = (m) => sides.some((side) => String(m[side + 'Id']) === team.id);
     const played = results.filter(includes);
+    const scheduled = upcoming.filter(includes);
+    const analyses = documented.filter(includes);
     const mine = (side) =>
       played.filter((m) => !m.neutralSite && String(m[side + 'Id']) === team.id);
     const teamLeagues = [...team.leagues];
@@ -531,9 +538,17 @@ export function seoPages(fixtures, forecasts, history, now = Date.now()) {
       return (standing?.groups ?? []).flatMap((group) =>
         group.rows
           .filter((row) => row.id === team.id)
-          .map(
-            (row) =>
-              `${link(leaguePaths.get(name), name)} · ${e(row.rank)}e${standing.groups.length > 1 ? ' · ' + e(group.name) : ''} · ${time(standing.capturedAt)}`
+          .map((row) =>
+            [
+              link(leaguePaths.get(name), name),
+              `${e(row.rank)}e`,
+              standing.groups.length > 1 ? e(group.name) : '',
+              Number.isInteger(row.played) ? `${e(row.played)} matchs joués` : '',
+              Number.isInteger(row.points) ? `${e(row.points)} points` : '',
+              time(standing.capturedAt)
+            ]
+              .filter(Boolean)
+              .join(' · ')
           )
       );
     });
@@ -547,38 +562,51 @@ export function seoPages(fixtures, forecasts, history, now = Date.now()) {
     );
     const split = sides.flatMap((side) => {
       const matches = mine(side);
-      return matches.length
+      return matches.length >= 2
         ? [[e(side === 'home' ? 'Domicile' : 'Extérieur'), ...goals(matches, side)]]
         : [];
     });
+    teamDirectory.push({
+      path: team.path,
+      name: team.name,
+      detailed: played.length >= 3 && Boolean(ranks.length || scheduled.length || analyses.length)
+    });
+    const coverage = [
+      ...(played.length ? ['résultats récents'] : []),
+      ...(scheduled.length ? ['prochains matchs'] : []),
+      ...(ranks.length ? ['classement ESPN'] : []),
+      ...(analyses.length ? ['analyses de matchs'] : [])
+    ];
     add(
       team.path,
       `Statistiques et matchs de ${team.name}`,
-      `Retrouvez les résultats, le calendrier et les moyennes de buts de ${team.name} dans les rencontres suivies par PronoSafe.`,
+      coverage.length
+        ? `${team.name} dans le suivi PronoSafe : ${coverage.join(', ')}.`
+        : `${team.name} : consultez les compétitions suivies par PronoSafe.`,
       sourceDate +
         section(
           'Compétitions suivies',
           links(teamLeagues.map((name) => [leaguePaths.get(name), name]))
         ) +
-        section('Classements ESPN', ranks.length ? list(ranks) : unavailable) +
-        section('Derniers résultats', matchRows(played)) +
-        section('Prochains matchs', matchRows(upcoming.filter(includes))) +
-        section(
+        sectionIf('Classements ESPN', ranks.length ? list(ranks) : '') +
+        sectionIf('Derniers résultats', played.length ? matchRows(played) : '') +
+        sectionIf('Prochains matchs', scheduled.length ? matchRows(scheduled) : '') +
+        sectionIf(
           'Buts dans les rencontres disponibles',
-          overall.length
+          overall.length >= 2
             ? table(
                 ['Lieu', 'Matchs', 'Marqués par match', 'Encaissés par match'],
                 [['Tous lieux', ...goals(overall, 'home')], ...split],
                 'Moyennes par lieu'
+              ) +
+                paragraph(
+                  'Les moyennes portent sur les résultats disponibles dans le flux. Chaque ligne par lieu couvre au moins deux matchs et exclut les terrains neutres.'
+                )
+            : paragraph(
+                'Il faut au moins deux scores dans le flux publié pour afficher des moyennes de buts.'
               )
-            : unavailable
         ) +
-        section(
-          'Analyses de l’équipe',
-          matchRows(
-            [...featured.values()].filter((m) => includes(m) && m.probabilities).sort(recent)
-          )
-        ) +
+        sectionIf('Analyses de l’équipe', analyses.length ? matchRows(analyses) : '') +
         sectionLinks([
           ['/#classements', 'Classements sportifs ESPN'],
           ['/statistiques-football/', 'Lire les moyennes de buts']
@@ -591,6 +619,26 @@ export function seoPages(fixtures, forecasts, history, now = Date.now()) {
       }
     );
   }
+
+  teamDirectory.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  add(
+    '/equipes/',
+    'Équipes de football et statistiques',
+    'Consultez les résultats, les prochains matchs et les classements disponibles pour les équipes suivies.',
+    sourceDate +
+      sectionIf(
+        'Équipes avec au moins trois résultats récents',
+        directoryLinks(teamDirectory.filter((team) => team.detailed))
+      ) +
+      sectionIf(
+        'Autres équipes suivies',
+        directoryLinks(teamDirectory.filter((team) => !team.detailed))
+      ) +
+      sectionLinks([
+        ['/conseils/statistiques-equipe/', 'Interpréter les statistiques d’une équipe']
+      ]),
+    { index: teamPages.size > 0 }
+  );
 
   const report = predictionReport(history, {}, now);
   const counts = (r) =>
@@ -688,9 +736,17 @@ export function seoPages(fixtures, forecasts, history, now = Date.now()) {
     'Conseils pour analyser le football',
     'Apprenez à lire les statistiques, les probabilités et les résultats des simulations de football.',
     section(
-      'Guides et méthodes d’analyse',
-      links(articles.map(({ key, title }) => [`/conseils/${key}/`, title]))
-    )
+      'Méthodes à appliquer sur un match',
+      links([
+        ['/methodologie/', 'Comprendre le calcul de PronoSafe'],
+        ['/conseils/analyser-match-football/', 'Vérifier la forme et les sources'],
+        ['/conseils/modele-de-poisson-football/', 'Calculer une probabilité de score']
+      ])
+    ) +
+      section(
+        'Tous les conseils',
+        links(articles.map(({ key, title }) => [`/conseils/${key}/`, title]))
+      )
   );
   for (const { key, title, description, sections, related } of articles) {
     const path = `/conseils/${key}/`;
