@@ -391,6 +391,7 @@ for (const match of previousData.matches ?? []) {
 }
 const enriched = [];
 const awaitedPublications = new Set();
+const published = new Map();
 const uniqueIds = new Set(unique.map(({ id }) => id));
 for (const match of unique) {
   const evidence = {};
@@ -465,6 +466,8 @@ for (const match of unique) {
     !journal.events.some((event) => event.type === 'publication')
   )
     awaitedPublications.add(match.id);
+  else if (journal && !journal.snapshot.legacy)
+    published.set(match.id, journal.snapshot.probabilities);
   match.preview = buildMatchPreview(match);
   match.quoteTracking = trackClosingOdds(match, previous);
   enriched.push(match);
@@ -521,7 +524,8 @@ const archive = reconcilePredictions(
   predictionHistory,
   enriched.filter((match) => !awaitedPublications.has(match.id)),
   settlements,
-  observedAt
+  observedAt,
+  published
 );
 await publishFixtures({
   standings,

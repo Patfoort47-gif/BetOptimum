@@ -84,6 +84,12 @@ import {
 } from './src/ticket/guest-wallet.js';
 import { combinedEstimate } from './src/ticket/ticket-math.js';
 import { createSubmission } from './src/ticket/bet-submission.js';
+import {
+  analysisHash,
+  archiveRoute,
+  archiveScopeHash,
+  renderArchivedAnalysis
+} from './src/history/archived-analysis.js';
 import { renderPredictionShowcase } from './src/history/prediction-showcase.js?v=edge-stakes';
 import {
   predictionReport,
@@ -459,7 +465,7 @@ function loadDetailStyles() {
 function ensureDetails() {
   if (!detailsPromise)
     detailsPromise = Promise.all([
-      import('./src/matches/details.js?v=analytics'),
+      import('./src/matches/details.js?v=archive-partage'),
       loadDetailStyles()
     ])
       .then(
@@ -1502,8 +1508,8 @@ function renderMatches() {
         ) {
           previewMarkup = `<p><strong>${html(m.home)} – ${html(m.away)}</strong> · ${longDay(m.date)}</p><dl class="model-overview"><div><dt>Domicile</dt><dd>${outcomes.home} %</dd></div><div><dt>Nul</dt><dd>${outcomes.draw} %</dd></div><div><dt>Extérieur</dt><dd>${outcomes.away} %</dd></div></dl>`;
         }
-        const share = /^espn-[0-9]+$/.test(m.id)
-          ? `<button type="button" class="button secondary match-share-action" data-share-analysis="${html(m.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Partager l’analyse</button>`
+        const archiveLink = analysisHash(m.id)
+          ? `<a class="button secondary" href="${analysisHash(m.id)}">Consulter l’archive du match</a>`
           : '';
         const analysis = `<div class="match-resources match-analysis">
           <section class="analysis-section"><h3>Observations</h3>${observedStats(m)}</section>
@@ -1528,7 +1534,8 @@ function renderMatches() {
           ${glossary}
           ${prematch && a.available ? matchPreviewMarkup(m) : ''}
           <div class="match-follow-actions" role="group" aria-label="Suivre les équipes du match">${fav(m.home)}${fav(m.away)}</div>
-          <div class="analysis-actions"><button type="button" class="button secondary" data-match-model-report>Résultats du modèle</button>${share}</div>
+          <div class="analysis-actions"><a class="button secondary" href="${html(archiveScopeHash('competition', m.league))}">Analyses de la compétition</a>${archiveLink}</div>
+          <p>Analyses par équipe · <a href="${html(archiveScopeHash('equipe', m.home))}">${html(m.home)}</a> · <a href="${html(archiveScopeHash('equipe', m.away))}">${html(m.away)}</a></p>
         </div>`;
         return `<article id="match-${html(m.id)}" data-id="${html(m.id)}" class="match-card${m.featured ? ' featured' : ''}${m.completed ? ' completed' : ''}${live ? ' live' : ''}${state.goal?.id === m.id && state.goal.until > Date.now() ? ' goal' : ''}"><div class="match-hero">${stadiumMarkup(m)}<div class="match-head"><span class="match-league">${logoTag('league-logo small', leagueLogoUrl(m.league), m.league, null, index === 0)}<b>${html(m.league)}</b><span class="match-date">· ${longDay(m.date)}</span></span><span class="match-head-badges">${tag}</span><button type="button" class="match-header-stats" data-match-stats="${html(m.id)}" aria-haspopup="dialog" aria-controls="detail-dialog" aria-label="Voir les stats de ${html(m.home)} contre ${html(m.away)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16M8 16v-4m5 4V8m5 8V5"/></svg><span class="stats-long">Voir les stats</span><span class="stats-short">Stats</span></button></div><div class="match-teams"><div class="team-group"><button class="team home" ${teamData(m, 'home')}>${teamLogoMarkup(m, 'home', index === 0)}<strong>${html(m.home)}</strong></button>${teamFormMarkup(m.homeStats, m.home)}</div>${`<div class="match-center">${center}</div>`}<div class="team-group"><button class="team away" ${teamData(m, 'away')}>${teamLogoMarkup(m, 'away', index === 0)}<strong>${html(m.away)}</strong></button>${teamFormMarkup(m.awayStats, m.away)}</div></div></div>${prematch || probs ? `<div class="match-overview">${prematch ? quickSelection(m, best, a.available) : ''}${probs}</div>` : ''}${resultSelections(m, a)}<details class="match-secondary match-other-markets" data-stats="${html(m.id)}-more-picks"${expandedMatchStats.has(m.id + '-more-picks') ? ' open' : ''}><summary>Voir plus de pronostics <span aria-hidden="true">▼</span></summary>${betting}</details><p class="selection-feedback" data-selection-feedback="${html(m.id)}" hidden></p><details id="match-stats-${html(m.id)}" class="match-secondary match-explanation" data-stats="${html(m.id)}-resources"${expandedMatchStats.has(m.id + '-resources') ? ' open' : ''}><summary>Comprendre l’analyse</summary>${analysis}</details></article>`;
       })
@@ -1719,6 +1726,22 @@ function renderPredictionStats() {
           : archiveLoadedAt
             ? 'Bilan synchronisé.'
             : '';
+  const archivePanel = $('#archived-analysis');
+  const route = archiveRoute(location.hash);
+  if (archivePanel) {
+    archivePanel.hidden = !route;
+    if (route) {
+      const markup = renderArchivedAnalysis(
+        route,
+        publicPredictionHistory(publicForecastArchive),
+        archiveLoadedAt ? 'ready' : archiveStatus
+      );
+      if (archivePanel.archiveMarkup !== markup) {
+        archivePanel.innerHTML = markup;
+        archivePanel.archiveMarkup = markup;
+      }
+    }
+  }
   const content = $('#prediction-content');
   if (content) content.hidden = !archiveLoadedAt;
   if (!archiveLoadedAt) return;
@@ -1906,7 +1929,7 @@ function renderPredictionStats() {
         const captured = hasTimestamp(item.capturedAt)
           ? timestampLabel.format(new Date(item.capturedAt))
           : 'inconnue';
-        return `<div class="prediction-row ${html(item.status)}"><time datetime="${html(item.date)}">${html(dateLabel(item.date))}</time><span><strong>${html(item.match)}</strong><br><small>${html(item.league || '')} · ${html(item.label)} · ${html(sourceLabel[predictionProvenance(item).oddsSource])}${Number(item.odd) > 1 ? ` @ ${decimal(Number(item.odd), 2)}` : ''}${item.stake != null ? ` · Mise fictive ${money(item.stake)}` : ''}</small><br><small>Date de capture : ${html(captured)} · Version : ${html(item.modelVersion || 'inconnue')}</small></span><b>${resultLabels[item.status]}${item.score ? ` · ${html(item.score)}` : ''}</b></div>`;
+        return `<div class="prediction-row ${html(item.status)}"><time datetime="${html(item.date)}">${html(dateLabel(item.date))}</time><span><strong>${analysisHash(item.id) ? `<a href="${analysisHash(item.id)}">${html(item.match)}</a>` : html(item.match)}</strong><br><small>${html(item.league || '')} · ${html(item.label)} · ${html(sourceLabel[predictionProvenance(item).oddsSource])}${Number(item.odd) > 1 ? ` @ ${decimal(Number(item.odd), 2)}` : ''}${item.stake != null ? ` · Mise fictive ${money(item.stake)}` : ''}</small><br><small>Date de capture : ${html(captured)} · Version : ${html(item.modelVersion || 'inconnue')}</small></span><b>${resultLabels[item.status]}${item.score ? ` · ${html(item.score)}` : ''}</b></div>`;
       })
       .join('') || emptyState('predictions', allItems.length > 0);
   $('#prediction-page').textContent = `Page ${state.predictionPage} / ${totalPages}`;
@@ -3010,7 +3033,13 @@ async function refreshFixtures() {
     renderFixtureNotice();
   }
 }
-function setActiveTab(tab, scroll = false, profileTarget = null, historyMode = 'replace') {
+function setActiveTab(
+  tab,
+  scroll = false,
+  profileTarget = null,
+  historyMode = 'replace',
+  archiveHash = ''
+) {
   const analyses = tab === 'analyses';
   if (analyses || tab === 'community') tab = 'matches';
   if (tab === 'shop') {
@@ -3060,7 +3089,7 @@ function setActiveTab(tab, scroll = false, profileTarget = null, historyMode = '
     });
   if (tab === 'predictions') syncTrial?.report();
   if (tab === 'predictions' || tab === 'profile') loadPredictionArchive();
-  if (changedTab) renderActiveTab();
+  if (changedTab && tab !== 'predictions') renderActiveTab();
   if (tab === 'profile') openProfile(profileTarget ?? { self: true });
   else profilePage?.stop();
   const target =
@@ -3092,7 +3121,7 @@ function setActiveTab(tab, scroll = false, profileTarget = null, historyMode = '
           : tab === 'community'
             ? '#communaute'
             : tab === 'predictions'
-              ? '#bilan-pronos'
+              ? archiveHash || '#bilan-pronos'
               : tab === 'matches' && location.hash === '#conseils-du-jour'
                 ? location.hash
                 : '';
@@ -3110,6 +3139,7 @@ function setActiveTab(tab, scroll = false, profileTarget = null, historyMode = '
     heading?.focus({ preventScroll: true });
     heading?.scrollIntoView({ block: 'start', behavior: 'instant' });
   }
+  if (tab === 'predictions') renderPredictionStats();
 }
 let drawerReturnFocus = null;
 function setBuilderDrawer(open) {
@@ -4308,10 +4338,6 @@ $('#match-list').addEventListener('click', (e) => {
     emitMeasurementEvent('analysis_view');
     syncTrial?.analysis();
   }
-  if (e.target.closest('[data-match-model-report]')) {
-    setActiveTab('predictions', true, null, 'push');
-    return;
-  }
   if (e.target.closest('[data-leave-favorites]')) {
     $('#reset-match-filters').click();
     $('#date-navigator').querySelector('.active')?.focus();
@@ -4349,28 +4375,6 @@ $('#match-list').addEventListener('click', (e) => {
         ? `${name} ajouté aux favoris`
         : `${name} retiré des favoris`
     );
-    return;
-  }
-  const share = e.target.closest('[data-share-analysis]');
-  if (share) {
-    const link = new URL(
-      '#match-' + share.dataset.shareAnalysis,
-      location.origin + location.pathname
-    );
-    Promise.resolve()
-      .then(() => navigator.clipboard.writeText(link.href))
-      .then(() => {
-        emitMeasurementEvent('share');
-        toast('Lien de l’analyse copié.');
-      })
-      .catch(() => {
-        const dialog = $('#share-analysis-dialog'),
-          input = $('#share-analysis-url');
-        input.value = link.href;
-        if (!dialog.open) dialog.showModal();
-        input.focus();
-        input.select();
-      });
     return;
   }
   const statsShortcut = e.target.closest('[data-match-stats]');
@@ -4979,6 +4983,35 @@ document.querySelector('[data-mobile-account]')?.addEventListener('click', (even
   toggleAccountMenu();
 });
 $('#predictions').addEventListener('click', (event) => {
+  const share = event.target.closest('[data-share-analysis]');
+  if (share) {
+    const hash = analysisHash(share.dataset.shareAnalysis);
+    if (
+      !hash ||
+      !archiveLoadedAt ||
+      !publicPredictionHistory(publicForecastArchive).some(
+        (row) => row.id === share.dataset.shareAnalysis
+      )
+    )
+      return;
+    const link = new URL('./', location.href);
+    link.hash = hash;
+    Promise.resolve()
+      .then(() => navigator.clipboard.writeText(link.href))
+      .then(() => {
+        emitMeasurementEvent('share');
+        toast('Lien de l’analyse copié.');
+      })
+      .catch(() => {
+        const dialog = $('#share-analysis-dialog'),
+          input = $('#share-analysis-url');
+        input.value = link.href;
+        if (!dialog.open) dialog.showModal();
+        input.focus();
+        input.select();
+      });
+    return;
+  }
   if (event.target.closest('a[href="#model-journal"]')) {
     event.preventDefault();
     $('#model-journal').scrollIntoView({ behavior: motionBehavior() });
@@ -5153,7 +5186,7 @@ setActiveTab(
           : ['#communaute', '#challenges'].includes(location.hash) ||
               location.hash.startsWith('#ligue-privee-')
             ? 'community'
-            : location.hash === '#bilan-pronos'
+            : location.hash === '#bilan-pronos' || archiveRoute(location.hash)
               ? 'predictions'
               : location.hash === '#analyses'
                 ? 'analyses'
@@ -5163,7 +5196,9 @@ setActiveTab(
     ? { nickname: linkedProfile, self: false }
     : location.hash === '#mes-alertes'
       ? { self: true, tab: 'notifications' }
-      : null
+      : null,
+  'replace',
+  archiveRoute(location.hash) ? location.hash : ''
 );
 render();
 if (typeof window !== 'undefined') {
@@ -5523,6 +5558,11 @@ globalThis.addEventListener?.('hashchange', () => {
   if (sharedMatch) {
     pendingAlertMatch = sharedMatch[1];
     openAlertMatch(fixturesStatus === 'ready' && !fixtureRefresh);
+    return;
+  }
+  if (archiveRoute(location.hash)) {
+    setActiveTab('predictions', true, null, 'replace', location.hash);
+    $('#archived-analysis')?.focus({ preventScroll: true });
     return;
   }
   const routes = {

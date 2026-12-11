@@ -116,7 +116,7 @@ export function applyMatchResult(match, result) {
   });
 }
 
-export function reconcilePredictions(history, matches, results, at) {
+export function reconcilePredictions(history, matches, results, at, published = new Map()) {
   const byId = new Map(
     results.filter((result) => result.observedAt).map((result) => [result.id, result])
   );
@@ -124,7 +124,9 @@ export function reconcilePredictions(history, matches, results, at) {
   const archive = history.slice();
   for (const match of matches) {
     const pick = match.suggestedPick;
-    if (!match.id || ids.has(match.id) || !pick?.key || !byId.has(match.id)) continue;
+    const probabilities = published.get(match.id);
+    if (!match.id || ids.has(match.id) || !pick?.key || (!byId.has(match.id) && !probabilities))
+      continue;
     ids.add(match.id);
     archive.push({
       id: match.id,
@@ -135,6 +137,16 @@ export function reconcilePredictions(history, matches, results, at) {
       key: pick.key,
       odd: pick.odd,
       probability: pick.probability,
+      ...(probabilities
+        ? {
+            matchProbabilities: {
+              home: probabilities.home,
+              draw: probabilities.draw,
+              away: probabilities.away
+            }
+          }
+        : {}),
+      status: 'pending',
       ...predictionProvenance(pick, match),
       quoteTracking: match.quoteTracking ?? null
     });

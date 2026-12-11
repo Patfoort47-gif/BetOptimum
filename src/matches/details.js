@@ -1,3 +1,4 @@
+import { archiveScopeHash } from '../history/archived-analysis.js';
 import { capturedAtMarkup, prematchGoalDisplay } from './analysis-display.js';
 import { escapeHtml as esc } from '../core/html.js';
 import { decimal } from '../core/number-format.js';
@@ -1132,6 +1133,10 @@ export async function showStandings() {
         `<button class="filter ${standingsView.league === name ? 'active' : ''}" data-standings-league="${esc(name)}">${ctx.logoTag('league-logo', ctx.leagueLogoUrl(name), name)}${esc(name)}</button>`
     )
     .join('');
+  const archive = document.querySelector('#standings-analysis');
+  if (archive && standingsView.league) {
+    archive.innerHTML = `<a href="${esc(archiveScopeHash('competition', standingsView.league))}">Analyses archivées · ${esc(standingsView.league)}</a>`;
+  }
   ctx.updateScrollers?.();
   document
     .querySelectorAll('[data-standings-mode]')
