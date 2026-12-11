@@ -3069,7 +3069,7 @@ function setActiveTab(
     button.setAttribute('aria-current', active ? 'page' : 'false');
   });
   document.querySelectorAll('[data-mobile-target]').forEach((button) => {
-    const active = button.dataset.mobileTarget === navTarget;
+    const active = button.dataset.mobileTarget === (analyses ? 'matches' : navTarget);
     button.classList.toggle('active', active);
     button.setAttribute('aria-current', active ? 'page' : 'false');
   });
@@ -5532,8 +5532,9 @@ document.querySelectorAll('[data-open-ticket]').forEach((button) =>
       setActiveTab('matches');
       $('#builder')?.scrollIntoView({ behavior: motionBehavior() });
     }
-    if (openGenerator) {
-      setBuilderTab('generator', true);
+    const panel = openGenerator ? 'generator' : button.dataset.openTicket;
+    if (panel) {
+      setBuilderTab(panel, true);
       if (mobile) $('#builder').scrollTop = 0;
     }
   })

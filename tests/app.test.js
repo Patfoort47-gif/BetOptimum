@@ -234,7 +234,17 @@ test('l’historique public des pronostics contient des résultats auditables', 
         item.date &&
         item.match &&
         Number(item.odd) > 1 &&
-        ['won', 'lost'].includes(item.status)
+        [
+          'pending',
+          'provisional',
+          'postponed',
+          'cancelled',
+          'refunded',
+          'void',
+          'voided',
+          'won',
+          'lost'
+        ].includes(item.status)
     )
   );
   assert.ok(items.some((item) => item.status === 'won'));

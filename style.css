@@ -744,7 +744,7 @@ body :is(.button, .match-header-stats, .mobile-nav button, .result-pick):not(:di
   }
 
   body .mobile-nav button {
-    min-height: 56px;
+    min-height: var(--mobile-nav-target-height);
     min-width: 0;
     padding-inline: 1px;
     border-radius: 14px;
@@ -762,11 +762,6 @@ body :is(.button, .match-header-stats, .mobile-nav button, .result-pick):not(:di
 
   body .mobile-nav button:enabled:active {
     transform: scale(0.95);
-  }
-
-  body .mobile-nav .mobile-ticket-action {
-    color: var(--on-accent);
-    background: var(--accent);
   }
 
   body #toast {
@@ -2079,7 +2074,7 @@ body #help-dialog .modal-head .icon-button {
 
 @media (max-width: 767px) {
   body .mobile-nav button {
-    min-block-size: 48px;
+    min-block-size: var(--mobile-nav-target-height);
     font-size: 0.75rem;
   }
 
