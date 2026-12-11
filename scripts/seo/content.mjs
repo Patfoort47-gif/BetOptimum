@@ -78,6 +78,10 @@ export const guides = [
         'Ouvrez l’application, choisissez un match et ajoutez une sélection au ticket. En mode invité, le capital de départ est de 1 000 € fictifs. L’appareil conserve la simulation localement.'
       ],
       [
+        'Suivre un ticket jusqu’au résultat',
+        'Depuis les matchs, ouvrez une rencontre et ajoutez une sélection disponible au ticket. Dans le ticket, choisissez une mise et validez en mode invité. Ouvrez ensuite « Mes simulations » pour distinguer les tickets en attente des tickets réglés. Si une mise fictive de 10 € perd, le solde reste inférieur de 10 € au solde de départ. Si la sélection est remboursée, les 10 € reviennent au solde. Les tickets invités restent dans le stockage local de ce navigateur. Effacer les données du site efface aussi cet historique local.'
+      ],
+      [
         'Lire la variation du solde',
         'La mise est débitée à la confirmation. Si la sélection gagne, le retour correspond à la mise multipliée par la cote. Avec une mise fictive de 10 € à 2,50, le retour est de 25 € et le bénéfice net de 15 €.'
       ]

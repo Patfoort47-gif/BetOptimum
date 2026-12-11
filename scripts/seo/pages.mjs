@@ -1,8 +1,9 @@
 import { escapeHtml as e } from '../../src/core/html.js';
-import { parisDate } from '../../src/model/model.js';
+import { parisDate, poisson } from '../../src/model/model.js';
 import { marketSpec } from '../../src/model/markets.js';
 import { quoteAvailable, selectionBookmakerCount } from '../../src/model/quote-policy.js';
 import { predictionReport, publicPredictionHistory } from '../../src/history/prediction-report.js';
+import { calibrationReport } from '../../src/history/prediction-calibration.js';
 import { competitions, guides } from './content.mjs';
 import { articles } from './articles.mjs';
 import { hasScore, matchPath, slug } from './snapshots.mjs';
@@ -159,6 +160,64 @@ export function seoPages(fixtures, forecasts, history, now = Date.now()) {
     )
     .slice(0, 24);
 
+  const example = featured.get('espn-401915369');
+  const exampleSections =
+    example?.probabilities &&
+    example.homeStats &&
+    example.awayStats &&
+    hasScore(example) &&
+    !example.voided
+      ? {
+          'statistiques-football': section(
+            'Comparer Liverpool et Porto avant le match',
+            table(
+              [
+                'Équipe',
+                'Matchs utilisés',
+                'Buts marqués par match',
+                'Buts encaissés par match',
+                'Source'
+              ],
+              [
+                ['home', example.home],
+                ['away', example.away]
+              ].map(([side, team]) => {
+                const stats = example[side + 'Stats'];
+                return [
+                  team,
+                  stats.sample,
+                  decimal(stats.avgScored),
+                  decimal(stats.avgConceded),
+                  stats.source
+                ].map(e);
+              }),
+              'Forme récente archivée'
+            ) +
+              paragraph(
+                'Les moyennes portent sur les rencontres exploitables pour chaque équipe avant la prévision. Les adversaires et le nombre de matchs diffèrent entre les deux séries.'
+              ) +
+              `<p>${link(example.path, 'Vérifier la forme récente et le score final')}</p>`
+          ),
+          'probabilites-football': section(
+            'Reproduire le calcul sur Liverpool et Porto',
+            paragraph(
+              `La prévision archivée utilise ${decimal(example.homeGoals)} but attendu pour Liverpool et ${decimal(example.awayGoals)} pour Porto. Pour le score 2 à 1, appliquez P(k) = exp(−λ) × λᵏ / k! à chaque équipe, puis multipliez P(Liverpool = 2) par P(Porto = 1). Ce score vaut environ ${rate(poisson(2, example.homeGoals) * poisson(1, example.awayGoals))}.`
+            ) +
+              paragraph(
+                `Construisez de la même façon les cases de 0 à 40 buts par équipe. Divisez chaque case par la somme de la grille, puis additionnez les cases selon que le score de Liverpool est supérieur, égal ou inférieur à celui de Porto. L’archive indique respectivement ${rate(example.probabilities.home)}, ${rate(example.probabilities.draw)} et ${rate(example.probabilities.away)}.`
+              ) +
+              `<p>${link(example.path, 'Vérifier les paramètres et la prévision archivée')}</p>`
+          ),
+          methodologie: section(
+            'Des résultats récents à la prévision',
+            paragraph(
+              `Pour Liverpool et Porto, prenez les moyennes archivées avant le match. Liverpool marque ${decimal(example.homeStats.avgScored)} buts par rencontre et Porto en encaisse ${decimal(example.awayStats.avgConceded)}. La moyenne des deux, multipliée par 1,08, donne environ ${decimal(example.homeGoals)}. Pour Porto, combinez ses ${decimal(example.awayStats.avgScored)} buts marqués avec les ${decimal(example.homeStats.avgConceded)} buts encaissés par Liverpool, puis multipliez par 0,92. Vous obtenez environ ${decimal(example.awayGoals)}. Les moyennes affichées sont arrondies.`
+            ) +
+              `<p>${link('/probabilites-football/', 'Passer de ces moyennes au calcul du 1N2')} · ${link(example.path, 'Consulter la prévision et les sources')}</p>`
+          )
+        }
+      : {};
+
   for (const [key, title, heading, desc, sections] of guides) {
     const related = {
       'pronostics-foot': [
@@ -202,6 +261,7 @@ export function seoPages(fixtures, forecasts, history, now = Date.now()) {
       title,
       desc,
       sections.map(([h, p]) => section(h, paragraph(p))).join('') +
+        (exampleSections[key] ?? '') +
         (key === 'comparateur-cotes'
           ? section(
               'Cotes 1N2 observées sur les prochains matchs',
@@ -266,6 +326,12 @@ export function seoPages(fixtures, forecasts, history, now = Date.now()) {
       matchRows(upcoming.filter((m) => featured.get(m.id)?.probabilities))
     ) +
       section('Prévisions archivées', matchRows(archived)) +
+      sectionIf(
+        'Exemple à vérifier après le match',
+        exampleSections.methodologie
+          ? `<p>${link(example.path, 'Liverpool et Porto')}. Comparez l’issue que le modèle jugeait la plus probable au score final ESPN. La fiche permet de vérifier les deux informations.</p>`
+          : ''
+      ) +
       section(
         'Lire une analyse',
         paragraph(
@@ -670,13 +736,43 @@ export function seoPages(fixtures, forecasts, history, now = Date.now()) {
     key,
     marketSpec(key)?.label ?? key
   ]);
-  const archiveCount = publicPredictionHistory(history).filter((row) => row.date <= today).length;
+  const publicRows = publicPredictionHistory(history).filter((row) => row.date <= today);
+  const datedSelections = publicRows.filter(
+    (row) => Date.parse(row.capturedAt) < Date.parse(row.kickoff)
+  );
+  const calibration = calibrationReport(datedSelections);
+  const calibrationSection = section(
+    'Fiabilité des probabilités archivées',
+    paragraph(
+      `Sur ${publicRows.length} sélections publiques, ${datedSelections.length} ont une capture vérifiable avant le coup d’envoi. Le calcul retient ${calibration.count} sélections gagnantes ou perdantes avec une probabilité valide, toutes origines de cotes confondues. Il couvre les sélections proposées par PronoSafe et mélange plusieurs marchés. Le taux de réussite et le ROI figurent dans les tableaux précédents.`
+    ) +
+      (calibration.count
+        ? paragraph(
+            `Le score de Brier binaire est de ${calibration.brier.toLocaleString('fr-FR', { maximumFractionDigits: 4 })}. C’est l’écart quadratique moyen entre la probabilité et le résultat, codé 1 en cas de gain et 0 en cas de perte. Un score de 0 serait parfait. Les petites tranches restent sensibles à quelques résultats. Cette mesure descriptive ne permet pas de classer le modèle face à une référence.`
+          ) +
+          table(
+            ['Probabilité annoncée', 'Sélections', 'Probabilité moyenne', 'Fréquence observée'],
+            calibration.bins
+              .filter((bin) => bin.count)
+              .map((bin) =>
+                [
+                  `${rate(bin.lower)} à ${bin.upper === 1 ? '100 % inclus' : 'moins de ' + rate(bin.upper)}`,
+                  bin.count,
+                  rate(bin.announced),
+                  rate(bin.observed)
+                ].map(e)
+              ),
+            'Calibration des sélections capturées avant le coup d’envoi'
+          )
+        : unavailable) +
+      `<p>${link('/conseils/fiabilite-modele-statistique/', 'Comprendre le score de Brier et la calibration')} · ${link('/data/predictions-history.json', 'Consulter le registre source (JSON)')}</p>`
+  );
   add(
     '/performances/',
     'Performances des pronostics football',
     'Consultez le bilan historique des pronostics, le taux de réussite et le ROI de la simulation.',
     paragraph(
-      `${archiveCount} pronostics dans le registre public depuis le 1er novembre 2026, toutes origines de cotes confondues. Les tableaux retiennent par défaut les cotes bookmaker d’origine vérifiée. Le résultat sportif provient du registre ; les mises et le rendement sont simulés.`
+      `${publicRows.length} pronostics dans le registre public depuis le 1er novembre 2026, toutes origines de cotes confondues. Les tableaux retiennent par défaut les cotes bookmaker d’origine vérifiée. Le résultat sportif provient du registre ; les mises et le rendement sont simulés.`
     ) +
       section(
         'Bilan et périodes',
@@ -724,6 +820,7 @@ export function seoPages(fixtures, forecasts, history, now = Date.now()) {
             )
           : unavailable
       ) +
+      calibrationSection +
       sectionLinks([
         ['/#bilan-pronos', 'Filtrer et parcourir l’intégralité du bilan'],
         ['/bilan-des-pronostics/', 'Conventions de calcul'],
@@ -754,7 +851,9 @@ export function seoPages(fixtures, forecasts, history, now = Date.now()) {
       path,
       title,
       description,
-      sections.map(([h, p]) => section(h, paragraph(p))).join('') + sectionLinks(related),
+      sections.map(([h, p]) => section(h, paragraph(p))).join('') +
+        (exampleSections[key] ?? '') +
+        sectionLinks(related),
       {
         parent: ['/conseils/', 'Conseils'],
         data: {
