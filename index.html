@@ -219,6 +219,7 @@
         <p class="muted">Les résultats passés ne garantissent pas les résultats futurs.</p>
         <a class="button secondary" href="#bilan-pronos" data-home-tab="predictions">Voir le bilan détaillé</a>
         <a class="button secondary" href="./bilan-des-pronostics/">Consulter le bilan public</a>
+        <a class="button secondary" href="./performances/">Examiner la fiabilité des prévisions</a>
       </section>
 
       <section class="card home-panel" aria-labelledby="home-simulation">
@@ -227,6 +228,7 @@
         <div class="home-actions">
           <button type="button" class="button primary" data-open-ticket data-open-generator aria-controls="builder">Composer un ticket</button>
           <a class="button secondary" href="#bankroll" data-home-tab="bankroll">Voir mes paris</a>
+          <a class="button secondary" href="./simulateur-bankroll/">Mode d’emploi sans compte</a>
         </div>
       </section>
 
@@ -234,6 +236,7 @@
         <h2 id="home-method">Méthodologie et sources</h2>
         <p>Le modèle de Poisson convertit les estimations de buts de chaque équipe en probabilités de scores. Le détail de la méthode explique les données utilisées, la provenance des cotes et les limites des estimations.</p>
         <button type="button" class="button secondary" data-open-dialog="about-dialog" data-section="methode">Lire la méthode et les sources</button>
+        <a class="button secondary" href="./probabilites-football/">Reproduire un calcul 1N2</a>
       </section>
 
       <section class="card home-panel home-faq" aria-labelledby="home-faq">
@@ -280,6 +283,7 @@
     </section>
     <section id="predictions" class="section-block tab-hidden" tabindex="-1" aria-labelledby="predictions-title" data-view="predictions">
       <div class="model-page-heading"><div><h2 id="predictions-title">Résultats du modèle</h2><p class="muted">Archive des pronostics du site · Paris virtuels · 18+ · Aucune garantie.</p><p class="muted">Les performances passées ne garantissent pas les résultats futurs.</p><p><a href="./methodologie/">Méthodologie du modèle</a> · <a href="./bilan-des-pronostics/#integrite">Origine et intégrité des résultats</a></p></div><div class="model-load"><p id="prediction-load-status" role="status">Chargement des résultats du modèle…</p><button id="retry-predictions" class="button secondary">Actualiser le bilan</button></div></div>
+      <section id="archived-analysis" class="card page-content" aria-label="Archive publique des pronostics" tabindex="-1" hidden></section>
       <div id="prediction-content" hidden>
       <div id="prediction-overview"></div>
       <div class="model-filter-panel"><div class="model-filter-title"><strong data-copy="modelFilter">Filtrer les résultats</strong><div class="model-period-shortcuts" role="group" aria-label="Période du bilan"><button data-report-period="yesterday">Hier</button><button data-report-period="7">7 jours</button><button data-report-period="30">30 jours</button><button data-report-period="all">Historique</button></div></div><details class="model-more-filters"><summary>Affiner par compétition, marché et résultat</summary><div class="prediction-toolbar" id="prediction-filters"><label>Période<select id="prediction-period"><option value="yesterday">Hier</option><option value="all">Depuis le début</option><option value="7">7 derniers jours</option><option value="30">30 derniers jours</option><option value="90">3 derniers mois</option><option value="365">12 derniers mois</option></select></label><label>Compétition<select id="prediction-league"><option value="all">Toutes</option></select></label><label>Marché<select id="prediction-market"><option value="all">Tous</option><option value="home">Victoire domicile</option><option value="draw">Match nul</option><option value="away">Victoire extérieure</option><option value="over">Plus de 2,5 buts</option><option value="btts">Les deux marquent</option></select></label><label>Origine des cotes<select id="prediction-source"><option value="bookmaker">Cotes réelles</option><option value="model">Cotes synthétiques du modèle</option><option value="unknown">Origine inconnue</option><option value="all">Toute l’archive</option></select></label><label>Résultat<select id="prediction-result"><option value="all">Tous</option><option value="won">Gagnés</option><option value="lost">Perdus</option><option value="cancelled">Annulés</option><option value="refunded">Remboursés</option><option value="postponed">Reportés</option><option value="provisional">Provisoires</option><option value="pending">En attente</option></select></label><button class="button secondary" id="reset-prediction-filters">Réinitialiser</button></div><p class="model-scope-note">Le bilan, la courbe et le journal démarrent le 1er novembre 2026 et suivent ces filtres. Le ROI est calculé sur les mises des pronostics gagnés et perdus.</p></details></div>
@@ -303,7 +307,7 @@
       </div>
     </section>
 
-    <section id="standings" class="section-block tab-hidden" data-view="standings" aria-label="Classement des championnats"><div class="section-heading"><div><p class="eyebrow">CHAMPIONNATS</p><h2>Classement des équipes</h2><p class="section-subtitle">Classements sportifs officiels par compétition. Source : ESPN.</p></div></div><div id="standings-leagues" class="filters" role="group" aria-label="Choisir un championnat"></div><div id="standings-body" role="status"></div></section>
+    <section id="standings" class="section-block tab-hidden" data-view="standings" aria-label="Classement des championnats"><div class="section-heading"><div><p class="eyebrow">CHAMPIONNATS</p><h2>Classement des équipes</h2><p class="section-subtitle">Classements sportifs officiels par compétition. Source : ESPN.</p></div></div><div id="standings-leagues" class="filters" role="group" aria-label="Choisir un championnat"></div><p id="standings-analysis"></p><div id="standings-body" role="status"></div></section>
     <section id="profil" class="section-block tab-hidden" data-view="profile" aria-label="Profil"><div id="profile-page" class="profile-page"></div></section>
     <div hidden inert data-retired-rankings><div id="community"></div><div id="community-tabs"></div><div id="feed-dot"></div><div id="club-section-description"></div><select id="club-league-select"></select><div id="club-competition"></div><div id="my-league"></div><div id="club-general"></div><div id="podium"></div><div id="general-scope"></div><select id="general-sort"></select><select id="general-division"></select><select id="general-club"></select><input id="general-search"><div id="general-criteria"></div><div id="general-status"></div><div id="general-list"></div><button id="general-prev"></button><div id="general-page"></div><button id="general-next"></button><div id="my-leagues"></div><div id="league-catalog"></div><div id="follows-panel"></div><div id="private-leagues"></div><div id="club-progress-summary"></div><div id="challenge-list"></div><div id="badges-panel"></div><div id="fame-panel"></div></div>
       </main>
@@ -487,7 +491,7 @@
   </nav>
   <dialog id="share-analysis-dialog" aria-labelledby="share-analysis-title">
     <div class="modal-head"><h2 id="share-analysis-title">Partager l’analyse</h2><button type="button" class="icon-button" data-close-dialog aria-label="Fermer">×</button></div>
-    <label for="share-analysis-url">Lien public du match</label>
+    <label for="share-analysis-url">Lien public du pronostic archivé</label>
     <input id="share-analysis-url" type="url" readonly>
   </dialog>
   <dialog id="private-dialog" class="special-dialog" aria-labelledby="private-title"><div class="dialog-tools"><button class="icon-button" data-close-dialog aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><p><button class="button secondary" data-open-dialog="rules-dialog" data-section="points">Consulter les règles</button></p><div id="private-content"></div><button class="button secondary full" data-close-dialog>Fermer</button></dialog>
@@ -496,6 +500,6 @@
   <p id="pipeline-health" role="status" class="section-subtitle" hidden></p>
   <div id="toast" role="status" aria-live="polite"></div>
   <script type="module" src="./src/core/audience-measurement.js?v=product"></script>
-  <script type="module" src="app.js?v=bet459"></script>
+  <script type="module" src="app.js?v=bet459-461"></script>
 </body>
 </html>
