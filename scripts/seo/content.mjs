@@ -1,9 +1,9 @@
 export const guides = [
   [
     'pronostics-foot',
-    'Pronostics football gratuits',
-    'Lire un pronostic football',
-    'Comparez les chances de victoire, de nul et de défaite avant de simuler un ticket de football.',
+    'Comment lire un pronostic football',
+    'Comment lire un pronostic football',
+    'Vérifiez le marché, la date de la prévision et les données de forme avant d’interpréter un pronostic football.',
     [
       [
         'Lire les trois issues',
@@ -12,6 +12,10 @@ export const guides = [
       [
         'Vérifier la base du calcul',
         'Regardez la taille de l’échantillon et la date de capture. Une équipe qui vient de changer d’entraîneur ou qui joue sur terrain neutre peut s’écarter de son historique.'
+      ],
+      [
+        'Relire une prévision après le match',
+        'Dans une analyse archivée, relevez l’heure de capture de la prévision et le score final. Vérifiez que le score répond au marché choisi : un 1N2 porte sur le temps réglementaire. Pour évaluer la méthode, comparez ensuite plusieurs prévisions émises avant les matchs.'
       ]
     ]
   ],

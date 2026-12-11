@@ -83,3 +83,45 @@ test('un classement ESPN conserve le rang et les valeurs manquantes', () => {
   });
   assert.deepEqual(stand, [{ name: '', rows: [{ id: '42', name: 'Équipe', rank: 2 }] }]);
 });
+
+test('un score isolé reste visible sans produire de moyenne ni retirer la fiche du sitemap', () => {
+  const fixtures = {
+    ...feed({
+      ...match,
+      kickoff: '2026-12-06T19:00:00Z',
+      completed: true,
+      homeScore: 0,
+      awayScore: 2
+    }),
+    standings: {
+      'Ligue 1': {
+        capturedAt: before,
+        groups: [{ rows: [{ id: '10', name: match.home, rank: 2, played: 15, points: 31 }] }]
+      }
+    }
+  };
+  const page = seoPages(fixtures, [], [], Date.parse(before)).find(
+    (entry) => entry.path === '/equipes/equipe-1-10/'
+  );
+  assert.equal(page.index, true);
+  assert.match(page.body, /0 – 2/);
+  assert.match(page.body, /15 matchs joués · 31 points/);
+  assert.match(page.body, /au moins deux scores/);
+  assert.doesNotMatch(page.body, /<table>|Analyses de l’équipe/);
+});
+
+test('le répertoire des analyses distingue une prévision publiée du calendrier', () => {
+  const fixtures = {
+    ...feed(match),
+    matches: [match, { ...match, id: 'espn-43', home: 'Sans prévision', analysisStatus: 'pending' }]
+  };
+  const [snapshot] = captureForecasts([], fixtures, before);
+  const pages = seoPages(fixtures, [snapshot], [], Date.parse(before));
+  const directory = pages.find((page) => page.path === '/analyses/');
+  assert.match(directory.body, /espn-42/);
+  assert.doesNotMatch(directory.body, /espn-43/);
+  const analysis = pages.find((page) => page.path === snapshot.path);
+  assert.match(analysis.body, /Rencontre à venir/);
+  assert.match(analysis.body, /Buts estimés par le modèle/);
+  assert.doesNotMatch(analysis.body, /Confrontations directes/);
+});
