@@ -71,6 +71,7 @@ data.settlements = mergeResults(data.settlements ?? [], results, observedAt);
 const byId = new Map(data.settlements.map((result) => [result.id, result]));
 const fixtureIds = new Set();
 const eligible = [];
+const published = new Map();
 for (const match of data.matches ?? []) {
   fixtureIds.add(match.id);
   if (!match.completed && !match.voided) await retainLegacyPrediction(match, Date.now());
@@ -79,6 +80,12 @@ for (const match of data.matches ?? []) {
     schedule: schedules.get(match.id),
     now: Date.now()
   });
+  if (
+    journal &&
+    !journal.snapshot.legacy &&
+    journal.events.some((event) => event.type === 'publication')
+  )
+    published.set(match.id, journal.snapshot.probabilities);
   if (
     !journal ||
     journal.snapshot.legacy ||
@@ -89,7 +96,7 @@ for (const match of data.matches ?? []) {
 for (const [id, schedule] of schedules) {
   if (!fixtureIds.has(id)) await recordMatchPrediction({ id }, null, { schedule, now: Date.now() });
 }
-const archive = reconcilePredictions(history, eligible, data.settlements, observedAt);
+const archive = reconcilePredictions(history, eligible, data.settlements, observedAt, published);
 data.scoresUpdatedAt = observedAt;
 data.coverage = { ...data.coverage, settlements: data.settlements.length };
 validateFixtureIndex(data);
