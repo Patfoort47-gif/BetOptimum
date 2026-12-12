@@ -60,7 +60,24 @@ def fetch_json(url):
 
 
 def search(team, league):
-    roster = fetch_json(f'https://site.api.espn.com/apis/site/v2/sports/soccer/{league}/teams/{team}/roster')
+    url = f'https://site.api.espn.com/apis/site/v2/sports/soccer/{league}/teams/{team}/roster'
+    # Même client HTTP que le reste des collectes ESPN du dépôt.
+    try:
+        if os.getenv('GITHUB_ACTIONS'):
+            code = '''const res = await fetch(process.argv[1], {signal: AbortSignal.timeout(20000)});
+if (!res.ok) throw Error(String(res.status));
+console.log(JSON.stringify(await res.json()));'''
+            roster = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', code, url]))
+        else:
+            roster = fetch_json(url)
+        if not roster.get('athletes'):
+            raise ValueError('Effectif vide')
+    except (ValueError, OSError, subprocess.CalledProcessError):
+        notice('Effectif ESPN indisponible, reprise des identifiants déjà rencontrés')
+        saved = json.loads((ROOT / 'config/portrait-roster.json').read_text())
+        remaining = [dict(id=k, displayName=v) for k, v in saved.items() if k not in catalog]
+        start = (datetime.date.today().toordinal() * 20) % max(1, len(remaining))
+        roster = {'athletes': (remaining[start:] + remaining[:start])[:20]}
     pending = []
     failures = 0
     results = []
