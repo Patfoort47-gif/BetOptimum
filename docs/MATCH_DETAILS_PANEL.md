@@ -14,8 +14,18 @@ Recette : `NODE_PATH=/tmp/bet-ui-tools/node_modules node scripts/check-header-st
 
 ## Portraits de la composition
 
-Chaque jour, le workflow de recherche examine un club des six championnats et dépose les résultats Wikimedia Commons dans l’artefact portraits-a-verifier. Si ESPN est indisponible, la collecte reprend jusqu’à 20 joueurs déjà rencontrés dans config/portrait-roster.json. Si Wikimedia est indisponible, pending.json conserve les identifiants ESPN et les liens de recherche à reprendre. Aucun résultat brut n’est publié. Pour cibler un club en local, exécuter `python3 scripts/player-portraits.py search 160 fra.1`.
+Chaque jour, le workflow examine un club par championnat (Ligue 1, Premier League, Liga, Serie A, Bundesliga et Ligue 2), en série, et dépose les résultats Wikimedia Commons dans un artefact portraits-a-verifier par compétition. Un cycle couvre tous les clubs en 18 à 20 jours si la composition des divisions reste stable. En cas d’indisponibilité ESPN, la collecte utilise uniquement les joueurs du club demandé dans config/portrait-roster.json. La Ligue 2 conserve la collecte en direct.
+
+Pour renouveler les 96 effectifs des cinq grands championnats, lancer `python3 scripts/player-portraits.py refresh` puis vérifier les mouvements avec `node scripts/portrait-coverage.mjs > couverture.csv`. Ce décompte utilise les identifiants ESPN présents dans les effectifs et le catalogue local. Il exclut les URL distantes et ne prédit pas la couverture d’un onze particulier. Les effectifs de secours ne sont pas publiés dans le site.
+
+Pour la collecte initiale des cinq championnats, les pages de catégorie Wikimedia ont été rapprochées par nom complet unique, année de naissance et catégorie sportive. Les vignettes ont ensuite été contrôlées avant import. Pour les recherches suivantes, vérifier ces éléments avant publication. Si Wikimedia est indisponible, pending.json conserve les identifiants ESPN et les liens de recherche à reprendre. Aucun résultat brut n’est publié. Pour cibler un club en local, exécuter `python3 scripts/player-portraits.py search 160 fra.1`.
 
 Dans candidates.json, sélectionner une seule photo par joueur après contrôle de la fiche source, de l’identité (nom, club ou sélection et identifiant ESPN), des droits et du crédit. Enregistrer les entrées retenues dans un tableau JSON séparé et ajouter à chacune le champ `"crop": [x, y, côté]` en pixels de la vignette thumb, depuis le coin supérieur gauche. Exécuter `python3 scripts/player-portraits.py import selection.json` avec ImageMagick installé. Contrôler les WebP et les crédits avant de versionner portraits/ et src/matches/player-catalog.js. Les recadrages sont diffusés sous la même licence que leur source.
 
 Sur mobile, simuler un échec des images ESPN puis vérifier la photo locale, les crédits, le changement de côté et la fermeture. Bloquer aussi le WebP pour vérifier les initiales.
+
+### Recette du terrain commun
+
+Quand les deux onze sont disponibles, « Les deux » présente le domicile en haut et l’extérieur en bas. Le filtre par équipe conserve une vue individuelle, gardien en bas. Les cartons, buts et remplacements ne figurent que sur les compositions officielles. Aucun événement du match précédent n’est reporté sur une composition probable. Une URL explicite ESPN reste prioritaire, suivie de la photo locale, de l’URL ESPN déduite et enfin des initiales.
+
+Après préparation de Pages, lancer `NODE_PATH=/tmp/bet-ui-tools/node_modules node scripts/check-header-stats.cjs` avec le site servi localement sur le port 4173. La recette vérifie les 22 titulaires, le détail au toucher, le passage à 11 joueurs, les symboles et la fermeture sur quatre largeurs et deux thèmes.

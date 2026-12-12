@@ -3,7 +3,7 @@ const { browser, page, fixtures } = require('./ui-mobile-fixtures.cjs');
 (async () => {
   const b = await browser();
   try {
-    for (const width of [320, 390, 1024])
+    for (const width of [320, 375, 390, 1024])
       for (const dark of [false, true]) {
         const p = await page(b, {
           width,
@@ -20,6 +20,27 @@ const { browser, page, fixtures } = require('./ui-mobile-fixtures.cjs');
           }
         });
         const requests = [];
+        const rosters = ['101', '102'].map((id, side) => ({
+          team: { id },
+          formation: side ? '4-2-3-1' : '5-3-2',
+          roster: (side
+            ? ['G', 'LB', 'CD-L', 'CD-R', 'RB', 'LM', 'RM', 'AM-L', 'AM', 'AM-R', 'F']
+            : ['G', 'LWB', 'CD-L', 'CD', 'CD-R', 'RWB', 'LM', 'CM', 'RM', 'LF', 'RF']
+          ).map((abbreviation, i) => ({
+            starter: true,
+            jersey: i + 1,
+            position: { abbreviation },
+            athlete: {
+              id: i === 1 ? '250166' : String(90000000 + i),
+              displayName: i === 1 ? 'Gabriel Gudmundsson' : 'L. McTominay'
+            },
+            subbedOut: i === 7,
+            stats: [
+              { name: 'yellowCards', value: Number(i === 8) },
+              { name: 'totalGoals', value: Number(i === 10) }
+            ]
+          }))
+        }));
         await p.route('https://site.api.espn.com/**/summary?event=*', (route) => {
           const event = new URL(route.request().url()).searchParams.get('event');
           requests.push(event);
@@ -28,7 +49,10 @@ const { browser, page, fixtures } = require('./ui-mobile-fixtures.cjs');
             statistics: [{ name: 'totalShots', value: shots }]
           });
           return route.fulfill({
-            json: event === '2' ? { boxscore: { teams: [team('102', 4), team('101', 9)] } } : {}
+            json:
+              event === '2'
+                ? { boxscore: { teams: [team('102', 4), team('101', 9)] } }
+                : { rosters }
           });
         });
         const first = p.locator('#match-espn-1'),
@@ -53,8 +77,24 @@ const { browser, page, fixtures } = require('./ui-mobile-fixtures.cjs');
         assert.equal(await dialog.locator('.sheet-empty').count(), 0);
         assert.equal(await dialog.getByText('Face-à-face (H2H)').count(), 0);
         await dialog.getByRole('tab', { name: 'Compo' }).click();
-        await dialog.locator('[data-lineup-side="away"]').click();
-        await dialog.locator('[data-panel-side="away"]').waitFor();
+        await dialog.locator('.match-pitch.dual').waitFor();
+        assert.equal(await dialog.locator('.pitch-player:visible').count(), 22);
+        assert.equal(await dialog.locator('.pitch-player .goal').count(), 2);
+        assert.equal(await dialog.locator('.pitch-player .yellow').count(), 2);
+        assert.equal(await dialog.locator('.pitch-player .sub').count(), 2);
+        assert.ok(
+          await dialog.locator('.match-pitch').evaluate((el) => el.scrollWidth <= el.clientWidth)
+        );
+        await dialog.locator('.pitch-player').first().click();
+        assert.equal(await dialog.locator('.pitch-player span:visible').count(), 1);
+        for (const side of ['away', 'home', 'both']) {
+          await dialog.locator('[data-lineup-side="' + side + '"]').click();
+          assert.equal(
+            await dialog.locator('.pitch-player:visible').count(),
+            side === 'both' ? 22 : 11
+          );
+          assert.equal(await dialog.locator('.pitch-player span:visible').count(), 0);
+        }
         await p.keyboard.press('Escape');
         await dialog.waitFor({ state: 'hidden' });
         assert.equal(await panel.getAttribute('open'), null);
