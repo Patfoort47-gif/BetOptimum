@@ -7,16 +7,21 @@ permissions:
   contents: read
 jobs:
   candidates:
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        league: [fra.1, eng.1, esp.1, ita.1, ger.1, fra.2]
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - run: python3 scripts/player-portraits.py rotate
-      - uses: actions/upload-artifact@v4
+      - run: python3 scripts/player-portraits.py rotate ${{ matrix.league }}
+      - uses: actions/upload-artifact@v6
         with:
-          name: portraits-a-verifier
+          name: portraits-a-verifier-${{ matrix.league }}
           path: |
             candidates.json
             pending.json

@@ -59,7 +59,7 @@ def fetch_json(url):
             time.sleep(5)
 
 
-def search(team, league):
+def load_roster(team, league, allow_saved=True):
     url = f'https://site.api.espn.com/apis/site/v2/sports/soccer/{league}/teams/{team}/roster'
     # Même client HTTP que le reste des collectes ESPN du dépôt.
     try:
@@ -73,15 +73,20 @@ console.log(JSON.stringify(await res.json()));'''
         if not roster.get('athletes'):
             raise ValueError('Effectif vide')
     except (ValueError, OSError, subprocess.CalledProcessError):
-        notice('Effectif ESPN indisponible, reprise des identifiants déjà rencontrés')
-        saved = json.loads((ROOT / 'config/portrait-roster.json').read_text())
-        remaining = [dict(id=k, displayName=v) for k, v in saved.items() if k not in catalog]
-        start = (datetime.date.today().toordinal() * 20) % max(1, len(remaining))
-        roster = {'athletes': (remaining[start:] + remaining[:start])[:20]}
+        saved = json.loads((ROOT / 'config/portrait-roster.json').read_text()).get(team)
+        if not allow_saved or not saved or saved['league'] != league:
+            raise
+        notice(f"Effectif ESPN indisponible, reprise de l’effectif enregistré pour {saved['club']}")
+        return [dict(id=k, displayName=v) for k, v in saved['players'].items()]
+    return roster['athletes']
+
+
+def search(team, league):
+    players = load_roster(team, league)
     pending = []
     failures = 0
     results = []
-    for player in roster['athletes'][:45]:
+    for player in players:
         if player['id'] in catalog:
             continue
         name = player['displayName']
@@ -109,8 +114,7 @@ console.log(JSON.stringify(await res.json()));'''
                 if 'thumburl' in info:
                     results.append(candidate(player, info))
     notice(f'{league} / {team} : {len(results)} photos candidates, {len(pending)} recherches à reprendre')
-    if pending:
-        Path('pending.json').write_text(json.dumps(pending, ensure_ascii=False, indent=2))
+    Path('pending.json').write_text(json.dumps(pending, ensure_ascii=False, indent=2))
     Path('candidates.json').write_text(json.dumps(results, ensure_ascii=False, indent=2))
 
 
@@ -142,6 +146,30 @@ def publish(record, raw):
     CATALOG.write_text(HEADER + json.dumps(catalog, ensure_ascii=False, sort_keys=True, indent=2) + ';\n')
 
 
+LEAGUES = {'fra.1': 'Ligue 1', 'eng.1': 'Premier League', 'esp.1': 'La Liga',
+           'ita.1': 'Serie A', 'ger.1': 'Bundesliga', 'fra.2': 'Ligue 2'}
+
+
+def clubs(league):
+    standings = json.loads((ROOT / 'data/fixtures.json').read_text())['standings']
+    return {str(row['id']): row['name'] for group in standings[LEAGUES[league]]['groups']
+            for row in group['rows']}
+
+
+def refresh():
+    # Ne pas écraser le dernier inventaire complet si une requête échoue.
+    saved = {}
+    for league in LEAGUES:
+        if league == 'fra.2':
+            continue
+        for team, name in clubs(league).items():
+            players = {str(p['id']): p['displayName'] for p in load_roster(team, league, False)}
+            if len(players) < 11:
+                raise ValueError(f'Effectif incomplet pour {name}')
+            saved[team] = dict(club=name, league=league, players=players)
+    (ROOT / 'config/portrait-roster.json').write_text(json.dumps(saved, ensure_ascii=False, indent=2) + '\n')
+
+
 if __name__ == '__main__':
     if sys.argv[1] == 'import':
         for row in json.loads(Path(sys.argv[2]).read_text()):
@@ -150,10 +178,10 @@ if __name__ == '__main__':
             publish(row, request(row['thumb']))
     elif sys.argv[1] == 'search':
         search(sys.argv[2], sys.argv[3])
+    elif sys.argv[1] == 'refresh':
+        refresh()
     elif sys.argv[1] == 'rotate':
-        standings = json.loads((ROOT / 'data/fixtures.json').read_text())['standings']
-        leagues = {'Ligue 1': 'fra.1', 'Premier League': 'eng.1', 'La Liga': 'esp.1',
-                   'Serie A': 'ita.1', 'Bundesliga': 'ger.1', 'Ligue 2': 'fra.2'}
-        teams = [(row['id'], slug) for league, slug in leagues.items()
-                 for group in standings.get(league, {}).get('groups', []) for row in group['rows']]
-        search(*sorted(set(teams))[datetime.date.today().toordinal() % len(set(teams))])
+        league = sys.argv[2]
+        teams = sorted(clubs(league))
+        day = datetime.datetime.now(datetime.timezone.utc).date().toordinal()
+        search(teams[day % len(teams)], league)

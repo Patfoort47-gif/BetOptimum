@@ -1,4 +1,3 @@
-import { portraits } from './player-catalog.js';
 import { archiveScopeHash } from '../history/archived-analysis.js';
 import { capturedAtMarkup, prematchGoalDisplay } from './analysis-display.js';
 import { escapeHtml as esc } from '../core/html.js';
@@ -68,10 +67,10 @@ export function initDetails(context) {
     (event) => {
       const image = event.target;
       if (!image.matches?.('.sports-image')) return;
-      const next = image.dataset.portraitFallback || image.dataset.localPortrait;
-      if (!image.dataset.portraitFallback) delete image.dataset.localPortrait;
+      const next = image.dataset.localPortrait || image.dataset.portraitFallback;
       if (!next) return image.remove();
-      delete image.dataset.portraitFallback;
+      if (image.dataset.localPortrait) delete image.dataset.localPortrait;
+      else delete image.dataset.portraitFallback;
       image.src = next;
     },
     true
@@ -192,8 +191,13 @@ function onSheetClick(event) {
     view.lineupSide = switcher.dataset.lineupSide;
     for (const button of dialog.querySelectorAll('[data-lineup-side]'))
       button.setAttribute('aria-pressed', String(button === switcher));
+    const both = view.lineupSide === 'both';
+    dialog.querySelector('.match-pitch')?.classList.toggle('dual', both);
     for (const panel of dialog.querySelectorAll('[data-panel-side]'))
-      panel.hidden = panel.dataset.panelSide !== view.lineupSide;
+      panel.hidden = !both && panel.dataset.panelSide !== view.lineupSide;
+    dialog
+      .querySelector('.pitch-player[aria-expanded="true"]')
+      ?.setAttribute('aria-expanded', 'false');
     return;
   }
   const player = event.target.closest('.pitch-player');
@@ -794,13 +798,13 @@ function sportsUrl(photo) {
     : '';
 }
 function sportsImage(photo, fallback = '', local = '') {
-  const url = sportsUrl(photo);
+  const url = sportsUrl(photo) || local || fallback;
   if (!url) return '';
   const retry = fallback && fallback !== url ? ` data-portrait-fallback="${esc(fallback)}"` : '';
-  return `<img class="sports-image" loading="lazy" decoding="async" alt=""${retry}${local ? ` data-local-portrait="${esc(local)}"` : ''} src="${esc(url)}">`;
+  return `<img class="sports-image" loading="lazy" decoding="async" alt=""${retry}${local && local !== url ? ` data-local-portrait="${esc(local)}"` : ''} src="${esc(url)}">`;
 }
 
-export function playerPortrait(player) {
+export function playerPortrait(player, portraits = {}) {
   const athlete = player.athlete ?? {};
   const explicit = [athlete.headshot, athlete.photo, player.photo].map(sportsUrl).find(Boolean);
   // L’identifiant de la ligne de composition peut différer de celui du joueur.
@@ -809,14 +813,18 @@ export function playerPortrait(player) {
     ? `https://a.espncdn.com/i/headshots/soccer/players/full/${id}.png`
     : '';
   const local = byId && Object.hasOwn(portraits, id) ? `./portraits/${id}.webp` : '';
-  return sportsImage(explicit || byId, byId, local);
+  // Seule une URL explicite passe avant la photo locale. Le CDN par ID est un essai.
+  return sportsImage(explicit, byId, local);
 }
 const MATCH_TABS = {
   async lineup(showPartial) {
     const current = view,
       m = current.match,
       ids = { home: sideId('home'), away: sideId('away') },
-      data = await summary(),
+      [data, { portraits }] = await Promise.all([
+        summary(),
+        import('./player-catalog.js').catch(() => ({ portraits: {} }))
+      ]),
       sides = ['home', 'away'].map((side) => ({
         side,
         id:
@@ -836,10 +844,10 @@ const MATCH_TABS = {
     });
     if (available.some((team) => team.official) && available.some((team) => !team.official))
       showPartial(
-        `<div class="lineups">${available
-          .filter((team) => team.official)
-          .map(lineupBlock)
-          .join('')}</div>${loading}`
+        lineupView(
+          available.filter((team) => team.official),
+          portraits
+        ) + loading
       );
     const lineups = await Promise.all(
       available.map(async (team) => {
@@ -864,14 +872,7 @@ const MATCH_TABS = {
         };
       })
     );
-    const selected = current.lineupSide ?? lineups.find((team) => team.roster)?.side ?? 'home';
-    const choices = lineups
-      .map(
-        (team) =>
-          `<button type="button" data-lineup-side="${team.side}" aria-pressed="${selected === team.side}">${team.side === 'home' ? 'Dom' : 'Ext'} · ${esc(team.name)}</button>`
-      )
-      .join('');
-    return `<div class="lineup-switch">${choices}</div>${lineups.map((team) => `<div data-panel-side="${team.side}" ${team.side === selected ? '' : 'hidden'}>${lineupBlock(team)}</div>`).join('')}${lineups.every((l) => l.official) ? '' : '<p class="sheet-note">La compo officielle remplace la compo probable environ 1 h avant le coup d\'envoi.</p>'}`;
+    return lineupView(lineups, portraits, current.lineupSide);
   },
   async table() {
     const m = view.match;
@@ -1081,23 +1082,64 @@ function feedItem(event) {
 export function lineupHeading(team, logoTag = ctx.logoTag) {
   return `<div class="lineup-head">${logoTag('crest mini', team.logo, team.name)}<strong>${esc(team.name)}</strong>${team.roster?.formation ? `<span class="formation">${esc(team.roster.formation)}</span>` : ''}</div><p class="lineup-label ${team.official ? 'official' : ''}">${esc(team.label)}</p>`;
 }
-function lineupBlock(team) {
-  const head = lineupHeading(team);
-  if (!team.roster) return `<div class="lineup">${head}</div>`;
-  const starters = team.roster.roster.filter((p) => p.starter),
-    subs = team.roster.roster.filter((p) => !p.starter);
-  return `<div class="lineup ${team.side}">${head}${matchPitch(starters, team.side)}${team.official && subs.length ? `<details class="subs"><summary>Remplaçants (${subs.length})</summary><ul>${subs.map((p) => `<li><span class="jersey">${esc(p.jersey ?? '')}</span>${esc(p.athlete?.displayName)}</li>`).join('')}</ul></details>` : ''}</div>`;
+function lineupView(lineups, portraits, requested) {
+  const full = lineups.length === 2 && lineups.every((team) => team.roster);
+  const selected = full
+    ? requested || 'both'
+    : lineups.find((team) => team.roster)?.side || (requested === 'away' ? 'away' : 'home');
+  const option = (side, label) =>
+    `<button type="button" data-lineup-side="${side}" aria-pressed="${side === selected}">${label}</button>`;
+  const choices =
+    lineups.length === 1
+      ? ''
+      : `<div class="lineup-switch">${full ? option('both', 'Les deux') : ''}${lineups.map((team) => option(team.side, esc(team.name))).join('')}</div>`;
+  const attr = (team) =>
+    `data-panel-side="${team.side}" ${selected !== 'both' && selected !== team.side ? 'hidden' : ''}`;
+  const halves = lineups
+    .map((team) => {
+      if (!team.roster) return '';
+      const players = team.roster.roster.filter((p) => p.starter);
+      const crest =
+        ctx.logoTag('crest mini', team.logo, team.name) || (team.side === 'home' ? 'Dom' : 'Ext');
+      const formation = team.roster.formation || '';
+      return `<section class="field-half ${team.side}" aria-label="${esc(team.name)}" ${attr(team)}>
+      <div class="pitch-team" title="${esc(team.name)}">${crest}<strong>${esc(formation)}</strong></div>
+      <div class="pitch-status">${team.official ? 'Officielle' : 'Probable'}</div>
+      ${matchPitch(players, team, portraits)}
+    </section>`;
+    })
+    .join('');
+  const extras = lineups
+    .map((team) => {
+      if (!team.roster) return `<div ${attr(team)}>${lineupHeading(team)}</div>`;
+      const subs = team.roster.roster.filter((p) => !p.starter);
+      const bench =
+        team.official && subs.length
+          ? `<details class="subs"><summary>${esc(team.name)} · Remplaçants (${subs.length})</summary><ul>${subs.map((p) => `<li><span class="jersey">${esc(p.jersey ?? '')}</span>${esc(p.athlete?.displayName)}</li>`).join('')}</ul></details>`
+          : '';
+      const note = team.official
+        ? ''
+        : `<p class="sheet-note">${esc(team.name)} · ${esc(team.label)}</p>`;
+      return `<div ${attr(team)}>${note}${bench}</div>`;
+    })
+    .join('');
+  const starters = lineups.flatMap((team) => team.roster?.roster.filter((p) => p.starter) ?? []);
+  const pitch = halves
+    ? `<div class="pitch match-pitch ${selected === 'both' ? 'dual' : ''}">${pitchLines}${halves}</div>`
+    : '';
+  return `${choices}<div class="lineup-board">${pitch}${extras}${portraitCredits(starters, portraits)}</div>`;
 }
 // Placement sur le terrain : une ligne par rôle (gardien en bas, attaque en haut), de gauche à droite selon le poste.
 function role(abbr = '') {
-  if (abbr === 'G') return 0;
+  if (abbr === 'G' || abbr === 'GK') return 0;
   if (/^(CD|CB|LB|RB|LWB|RWB|SW)(-|$)/.test(abbr) || abbr === 'D') return 1;
   if (/^DM(-|$)/.test(abbr)) return 2;
   if (/^(CM|LM|RM)(-|$)/.test(abbr) || abbr === 'M') return 3;
   if (/^(AM|LW|RW)(-|$)/.test(abbr)) return 4;
   return 5;
 }
-const lateral = (abbr) => (/-L$|^L/.test(abbr) ? 0 : /-R$|^R/.test(abbr) ? 2 : 1);
+const lateral = (abbr) =>
+  /^L/.test(abbr) ? -2 : /^R/.test(abbr) ? 2 : /-L$/.test(abbr) ? -1 : /-R$/.test(abbr) ? 1 : 0;
 function playerRows(players) {
   const rows = new Map();
   for (const p of players) {
@@ -1117,7 +1159,7 @@ function playerRows(players) {
   return ordered;
 }
 const pitchLines = `<svg class="pitch-lines" viewBox="0 0 300 400" preserveAspectRatio="none" aria-hidden="true"><rect x="8" y="8" width="284" height="384" rx="4"/><path d="M8 200H292"/><circle cx="150" cy="200" r="38"/><path d="M80 392V330H220V392M115 392V365H185V392M80 8V70H220V8M115 8V35H185V8"/></svg>`;
-function portraitCredits(players) {
+function portraitCredits(players, portraits) {
   const links = players
     .map((p) => {
       const id = p.athlete?.id ?? p.athleteId;
@@ -1129,11 +1171,38 @@ function portraitCredits(players) {
     })
     .join('');
   return links
-    ? `<details class="subs portrait-credits"><summary>Crédits photos</summary>Portraits de secours recadrés depuis Wikimedia Commons, sous les licences indiquées.${links}</details>`
+    ? `<details class="subs portrait-credits"><summary>Crédits photos</summary>Portraits recadrés depuis Wikimedia Commons, sous les licences indiquées.${links}</details>`
     : '';
 }
-function matchPitch(players, side) {
-  const rows = playerRows(players).reverse();
+export function formationRows(players, formation) {
+  const ordered = playerRows(players);
+  const sizes = [
+    1,
+    ...String(formation ?? '')
+      .split('-')
+      .map(Number)
+  ];
+  if (
+    sizes.some((n) => !Number.isInteger(n) || n < 1 || n > 5) ||
+    sizes.reduce((sum, n) => sum + n, 0) !== players.length ||
+    role(ordered[0]?.[0]?.position?.abbreviation) !== 0
+  )
+    return ordered;
+  // Les pistons jouent devant les trois centraux dans un 3-5-2.
+  const rank = ({ position }) =>
+    /^(LWB|RWB)$/.test(position?.abbreviation) ? 1.5 : role(position?.abbreviation);
+  const pool = ordered.flat().sort((a, b) => rank(a) - rank(b));
+  return sizes.map((size) =>
+    pool
+      .splice(0, size)
+      .sort(
+        (a, b) => lateral(a.position?.abbreviation ?? '') - lateral(b.position?.abbreviation ?? '')
+      )
+  );
+}
+
+function matchPitch(players, team, portraits) {
+  const rows = formationRows(players, team.roster.formation);
   const renderPlayer = (p) => {
     const a = p.athlete ?? {},
       name = a.displayName || a.fullName || a.shortName || 'Joueur';
@@ -1145,18 +1214,35 @@ function matchPitch(players, side) {
       .split(/\s+/)
       .map((w) => w[0])
       .filter(Boolean);
-    const photo = playerPortrait(p);
+    const photo = playerPortrait(p, portraits);
     const number = p.jersey ?? a.jersey;
+    const stat = (key) =>
+      team.official && Number(p.stats?.find?.((s) => s.name === key)?.value) > 0;
+    const events = [
+      stat('totalGoals') && ['goal', 'But', '⚽'],
+      stat('yellowCards') && ['yellow', 'Carton jaune', ''],
+      stat('redCards') && ['red', 'Carton rouge', ''],
+      team.official && p.subbedOut === true && ['sub', 'Remplacé', '⇄']
+    ].filter(Boolean);
+    const badges = events.length
+      ? `<i aria-hidden="true">${events.map(([kind, , icon]) => `<u class="${kind}">${icon}</u>`).join('')}</i>`
+      : '';
     const info = [
       name,
       number && 'N° ' + number,
-      p.position?.displayName || p.position?.name || p.position?.abbreviation
+      p.position?.displayName || p.position?.name || p.position?.abbreviation,
+      ...events.map(([, label]) => label)
     ]
       .filter(Boolean)
       .join(' · ');
-    return `<button type="button" class="pitch-player" aria-expanded="false" aria-label="${esc(info)}"><b>${esc(initials.length > 1 ? initials[0] + initials.at(-1) : initials[0])}${photo}${number != null ? `<em>${esc(number)}</em>` : ''}</b><small>${esc(last)}</small><span>${esc(info)}</span></button>`;
+    return `<button type="button" class="pitch-player${last.length >= 9 ? ' long-name' : ''}" aria-expanded="false" aria-label="${esc(info)}"><b>${esc(initials.length > 1 ? initials[0] + initials.at(-1) : initials[0])}${photo}${badges}</b><small>${number != null ? `<em>${esc(number)}</em> ` : ''}${esc(last)}</small><span>${esc(info)}</span></button>`;
   };
-  return `<div class="pitch match-pitch ${side}">${pitchLines}${rows.map((list) => `<div class="pitch-row">${list.map(renderPlayer).join('')}</div>`).join('')}</div>${portraitCredits(players)}`;
+  return rows
+    .map(
+      (list) =>
+        `<div class="pitch-row${list.length >= 4 ? ' dense' : ''}">${list.map(renderPlayer).join('')}</div>`
+    )
+    .join('');
 }
 function pitch(players, side) {
   const ordered = playerRows(players);
