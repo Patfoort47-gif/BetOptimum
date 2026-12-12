@@ -1178,3 +1178,12 @@ dialog.detail-sheet[open] {
   color: var(--accent-text);
   padding: 10px;
 }
+.portrait-credits {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.portrait-credits a {
+  color: var(--accent-text);
+  text-decoration: underline;
+}

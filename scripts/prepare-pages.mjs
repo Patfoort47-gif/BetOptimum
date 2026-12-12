@@ -62,6 +62,7 @@ export async function preparePages(out = new URL('../_site/', import.meta.url)) 
     'data',
     'styles',
     'stadiums',
+    'portraits',
     'icons',
     'fonts',
     'bilan-des-pronostics',
