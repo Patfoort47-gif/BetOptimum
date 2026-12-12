@@ -1,0 +1,23 @@
+name: Vérifier les portraits API-Football
+on:
+  push:
+    branches: [BET-409-audit-api-football]
+    paths: ['scripts/check-player-photos.mjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Comparer cinq effectifs aux portraits locaux
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+        run: node scripts/check-player-photos.mjs
