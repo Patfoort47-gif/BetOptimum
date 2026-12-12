@@ -1,3 +1,4 @@
+import { apiPhotos } from './api-player-photos.js';
 import { archiveScopeHash } from '../history/archived-analysis.js';
 import { capturedAtMarkup, prematchGoalDisplay } from './analysis-display.js';
 import { escapeHtml as esc } from '../core/html.js';
@@ -67,9 +68,9 @@ export function initDetails(context) {
     (event) => {
       const image = event.target;
       if (!image.matches?.('.sports-image')) return;
-      const next = image.dataset.localPortrait || image.dataset.portraitFallback;
+      const next = image.dataset.alternatePortrait || image.dataset.portraitFallback;
       if (!next) return image.remove();
-      if (image.dataset.localPortrait) delete image.dataset.localPortrait;
+      if (image.dataset.alternatePortrait) delete image.dataset.alternatePortrait;
       else delete image.dataset.portraitFallback;
       image.src = next;
     },
@@ -797,11 +798,11 @@ function sportsUrl(photo) {
     ? url
     : '';
 }
-function sportsImage(photo, fallback = '', local = '') {
-  const url = sportsUrl(photo) || local || fallback;
+function sportsImage(photo, fallback = '', alternate = '') {
+  const url = sportsUrl(photo) || alternate || fallback;
   if (!url) return '';
   const retry = fallback && fallback !== url ? ` data-portrait-fallback="${esc(fallback)}"` : '';
-  return `<img class="sports-image" loading="lazy" decoding="async" alt=""${retry}${local && local !== url ? ` data-local-portrait="${esc(local)}"` : ''} src="${esc(url)}">`;
+  return `<img class="sports-image" loading="lazy" decoding="async" alt="" referrerpolicy="no-referrer"${retry}${alternate && alternate !== url ? ` data-alternate-portrait="${esc(alternate)}"` : ''} src="${esc(url)}">`;
 }
 
 export function playerPortrait(player, portraits = {}) {
@@ -813,8 +814,12 @@ export function playerPortrait(player, portraits = {}) {
     ? `https://a.espncdn.com/i/headshots/soccer/players/full/${id}.png`
     : '';
   const local = byId && Object.hasOwn(portraits, id) ? `./portraits/${id}.webp` : '';
-  // Seule une URL explicite passe avant la photo locale. Le CDN par ID est un essai.
-  return sportsImage(explicit, byId, local);
+  const remote = byId && apiPhotos[id];
+  const apiPhoto =
+    Number.isSafeInteger(remote) && remote > 0
+      ? `https://media.api-sports.io/football/players/${remote}.png`
+      : '';
+  return sportsImage(explicit, byId, local || apiPhoto);
 }
 const MATCH_TABS = {
   async lineup(showPartial) {

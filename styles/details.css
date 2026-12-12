@@ -1170,12 +1170,14 @@ dialog.detail-sheet[open] {
   border-radius: 50%;
   background: #244746;
 }
-.pitch-player b:has(img[src*='espncdn.com']) {
+.pitch-player b:has(:is(img[src*='espncdn.com'], img[src^='https://media.api-sports.io/football/players/']))
+{
   background: none;
   box-shadow: none;
   color: transparent;
 }
-.pitch-player img[src*='espncdn.com'] {
+.pitch-player :is(img[src*='espncdn.com'], img[src^='https://media.api-sports.io/football/players/'])
+{
   border-radius: 0;
   background: none;
   object-fit: contain;

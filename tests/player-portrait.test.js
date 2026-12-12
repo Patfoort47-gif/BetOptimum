@@ -31,7 +31,7 @@ import { portraits } from '../src/matches/player-catalog.js';
 import { readFileSync } from 'node:fs';
 
 test('Compo : le catalogue local utilise uniquement les identifiants ESPN vérifiés', () => {
-  assert.doesNotMatch(playerPortrait({ athlete: { id: '999999999' } }), /data-local-portrait/);
+  assert.doesNotMatch(playerPortrait({ athlete: { id: '999999999' } }), /data-alternate-portrait/);
   assert.match(
     playerPortrait({ athleteId: 250166 }, portraits),
     /src="\.\/portraits\/250166\.webp"/
@@ -53,11 +53,11 @@ test('Compo : priorité à la photo explicite puis au WebP local avant le CDN d�
   const html = playerPortrait(player, portraits);
   assert.ok(html.includes(`src="${local}"`));
   assert.ok(html.includes(`data-portrait-fallback="${portrait}"`));
-  assert.doesNotMatch(html, /data-local-portrait/);
+  assert.doesNotMatch(html, /data-alternate-portrait/);
   player.athlete.headshot = 'https://a.espncdn.com/explicit.png';
   const explicit = playerPortrait(player, portraits);
   assert.ok(explicit.includes('src="https://a.espncdn.com/explicit.png"'));
-  assert.ok(explicit.includes(`data-local-portrait="${local}"`));
+  assert.ok(explicit.includes(`data-alternate-portrait="${local}"`));
   assert.ok(explicit.includes(`data-portrait-fallback="${portrait}"`));
 });
 
