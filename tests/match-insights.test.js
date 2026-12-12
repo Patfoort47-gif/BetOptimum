@@ -31,6 +31,8 @@ test('forme limitée à cinq matchs antérieurs et face-à-face dédupliqués', 
   );
   assert.equal(r.form.home.length, 5);
   assert.equal(r.form.home[0].opponent, '3');
+  assert.equal(r.form.home[0].homeAway, 'home');
+  assert.equal(r.form.away[0].homeAway, 'away');
   assert.equal(r.form.away[0].result, 'L');
   assert.equal(r.h2h.length, 5);
   assert.equal(r.h2h[0].date, '2026-11-07T12:00:00Z');

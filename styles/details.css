@@ -1004,3 +1004,177 @@ dialog.detail-sheet[open] {
     word-break: normal;
   }
 }
+
+#detail-tabs {
+  gap: 4px;
+  padding-inline: 10px;
+}
+#detail-tabs button {
+  flex: 1 0 max-content;
+  white-space: nowrap;
+  min-width: 44px;
+}
+.lineup-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.lineup-switch button {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  min-height: 44px;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 6px;
+  overflow-wrap: anywhere;
+}
+.lineup-switch [aria-pressed='true'] {
+  background: var(--accent);
+  color: #071b13;
+}
+.lineup-head strong,
+.match-info dd,
+.insight-games span {
+  overflow-wrap: anywhere;
+}
+.match-pitch {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  aspect-ratio: auto;
+  min-height: 400px;
+  padding: 12px 4px;
+  gap: 12px;
+}
+.pitch-row {
+  position: relative;
+  display: flex;
+  justify-content: space-around;
+  flex-wrap: wrap;
+  row-gap: 10px;
+}
+.pitch-player {
+  display: flex;
+  flex: 1 0 54px;
+  max-width: 45%;
+  min-width: 0;
+  align-items: center;
+  flex-direction: column;
+  gap: 5px;
+  padding: 0 1px;
+  border: none;
+  background: none;
+  color: white;
+}
+.pitch-player b {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 2px solid #b2f6d6;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #187660, #092b26);
+  font-size: 13px;
+}
+.pitch-player img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  background: #c9e6db;
+}
+.pitch-player em {
+  position: absolute;
+  bottom: -3px;
+  right: -5px;
+  padding: 2px 4px;
+  background: #09201b;
+  border-radius: 10px;
+  font: 700 10px/13px sans-serif;
+}
+.pitch-player small {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: 2px 3px;
+  border-radius: 5px;
+  background: #071911bf;
+  font: 600 11px/1.25 sans-serif;
+}
+.pitch-player span {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 5%;
+  width: 90%;
+  z-index: 2;
+  background: #091c17;
+  border: 1px solid #84eabc;
+  border-radius: 10px;
+  padding: 10px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.pitch-row:last-child .pitch-player span {
+  top: auto;
+  bottom: 100%;
+}
+.pitch-player[aria-expanded='true'] span {
+  display: block;
+}
+.pitch-player[aria-expanded='true'] b {
+  outline: 2px solid white;
+}
+.insight-games .opponent {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+}
+.opponent img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  vertical-align: middle;
+  margin-right: 5px;
+}
+.insight-games small {
+  color: var(--muted);
+}
+.match-info {
+  display: grid;
+  gap: 8px;
+  margin-top: 0;
+}
+.match-info div {
+  background: var(--surface-2);
+  padding: 14px;
+  border-radius: 14px;
+}
+.match-info dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.match-info svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--accent-text);
+  stroke-width: 1.7;
+}
+.match-info dd {
+  margin: 5px 0 0 26px;
+  font-weight: 600;
+}
+.sheet-note [data-retry-sports] {
+  background: none;
+  border: none;
+  color: var(--accent-text);
+  padding: 10px;
+}

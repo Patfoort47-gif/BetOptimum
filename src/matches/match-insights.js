@@ -22,6 +22,8 @@ export function matchInsights(summary = {}, schedules = [], ids = {}, kickoff = 
             date: g.gameDate ?? g.date,
             result: g.gameResult,
             score: g.score ?? '',
+            homeAway: g.homeAway ?? g.atVs,
+            logo: g.opponent?.logo ?? g.opponent?.logos?.[0]?.href,
             opponent: g.opponent?.displayName ?? ''
           }))
         : games.flatMap((e) => {
@@ -45,6 +47,8 @@ export function matchInsights(summary = {}, schedules = [], ids = {}, kickoff = 
                       ? 'L'
                       : 'D',
                 score: `${score(me)} - ${score(other)}`,
+                homeAway: me.homeAway,
+                logo: other.team?.logo ?? other.team?.logos?.[0]?.href,
                 opponent: other.team?.displayName ?? ''
               }
             ];
