@@ -2257,7 +2257,9 @@ body .hero-main .button:not(.primary) {
 body .button.primary:not(:disabled) {
   background: linear-gradient(115deg, var(--mint), var(--accent));
   color: var(--on-accent);
-  box-shadow: inset 0 1px #ffffff55, 0 4px 14px #00987220;
+  box-shadow:
+    inset 0 1px #ffffff55,
+    0 4px 14px #00987220;
 }
 
 body :is(.section-heading, .modal-head, .page-content) :is(h1, h2) {
@@ -2271,7 +2273,8 @@ body .section-heading .section-subtitle {
   line-height: 1.5;
 }
 
-body :is(.tabs, .mobile-nav, .section-navigation, .builder-tabs, .detail-tabs)
+body
+  :is(.tabs, .mobile-nav, .section-navigation, .builder-tabs, .detail-tabs)
   :is(button.active, button[aria-selected='true']) {
   background-color: var(--accent-soft);
   color: var(--accent-text);
@@ -2282,7 +2285,9 @@ body :is(.match-card, .builder-card, .model-overview > div, .bankroll-kpis > div
   background-image: linear-gradient(145deg, var(--accent-soft), transparent 34%);
 }
 
-body :is(#predictions, #standings, #bankroll, .profile-page) > :is(.section-heading, .model-page-heading) {
+body
+  :is(#predictions, #standings, #bankroll, .profile-page)
+  > :is(.section-heading, .model-page-heading) {
   background: linear-gradient(110deg, var(--glass) 50%, var(--accent-soft));
   border: 1px solid var(--line);
   padding: var(--panel-padding);
@@ -2351,7 +2356,11 @@ body :is(.page-dialog, .page-content) p {
 
 @media (prefers-reduced-motion: no-preference) {
   body :is(.button, .tab-button, .detail-tabs button, .mobile-nav button, .match-selection) {
-    transition: background-color 150ms, border-color 150ms, box-shadow 150ms, transform 150ms;
+    transition:
+      background-color 150ms,
+      border-color 150ms,
+      box-shadow 150ms,
+      transform 150ms;
   }
 
   body .button:enabled:active {
