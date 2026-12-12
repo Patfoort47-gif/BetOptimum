@@ -1,3 +1,4 @@
+import { portraits } from './player-catalog.js';
 import { archiveScopeHash } from '../history/archived-analysis.js';
 import { capturedAtMarkup, prematchGoalDisplay } from './analysis-display.js';
 import { escapeHtml as esc } from '../core/html.js';
@@ -67,7 +68,8 @@ export function initDetails(context) {
     (event) => {
       const image = event.target;
       if (!image.matches?.('.sports-image')) return;
-      const next = image.dataset.portraitFallback;
+      const next = image.dataset.portraitFallback || image.dataset.localPortrait;
+      if (!image.dataset.portraitFallback) delete image.dataset.localPortrait;
       if (!next) return image.remove();
       delete image.dataset.portraitFallback;
       image.src = next;
@@ -791,11 +793,11 @@ function sportsUrl(photo) {
     ? url
     : '';
 }
-function sportsImage(photo, fallback = '') {
+function sportsImage(photo, fallback = '', local = '') {
   const url = sportsUrl(photo);
   if (!url) return '';
   const retry = fallback && fallback !== url ? ` data-portrait-fallback="${esc(fallback)}"` : '';
-  return `<img class="sports-image" loading="lazy" decoding="async" alt=""${retry} src="${esc(url)}">`;
+  return `<img class="sports-image" loading="lazy" decoding="async" alt=""${retry}${local ? ` data-local-portrait="${esc(local)}"` : ''} src="${esc(url)}">`;
 }
 
 export function playerPortrait(player) {
@@ -806,7 +808,8 @@ export function playerPortrait(player) {
   const byId = /^[1-9]\d{0,14}$/.test(id)
     ? `https://a.espncdn.com/i/headshots/soccer/players/full/${id}.png`
     : '';
-  return sportsImage(explicit || byId, byId);
+  const local = byId && Object.hasOwn(portraits, id) ? `./portraits/${id}.webp` : '';
+  return sportsImage(explicit || byId, byId, local);
 }
 const MATCH_TABS = {
   async lineup(showPartial) {
@@ -1114,6 +1117,21 @@ function playerRows(players) {
   return ordered;
 }
 const pitchLines = `<svg class="pitch-lines" viewBox="0 0 300 400" preserveAspectRatio="none" aria-hidden="true"><rect x="8" y="8" width="284" height="384" rx="4"/><path d="M8 200H292"/><circle cx="150" cy="200" r="38"/><path d="M80 392V330H220V392M115 392V365H185V392M80 8V70H220V8M115 8V35H185V8"/></svg>`;
+function portraitCredits(players) {
+  const links = players
+    .map((p) => {
+      const id = p.athlete?.id ?? p.athleteId;
+      if (!Object.hasOwn(portraits, id)) return '';
+      const { name, source, artist, license, licenseUrl } = portraits[id];
+      const link = (url, text) =>
+        `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>`;
+      return `<p>${link(source, name)} · ${esc(artist)} · ${licenseUrl ? link(licenseUrl, license) : esc(license)}</p>`;
+    })
+    .join('');
+  return links
+    ? `<details class="subs portrait-credits"><summary>Crédits photos</summary>Portraits de secours recadrés depuis Wikimedia Commons, sous les licences indiquées.${links}</details>`
+    : '';
+}
 function matchPitch(players, side) {
   const rows = playerRows(players).reverse();
   const renderPlayer = (p) => {
@@ -1138,7 +1156,7 @@ function matchPitch(players, side) {
       .join(' · ');
     return `<button type="button" class="pitch-player" aria-expanded="false" aria-label="${esc(info)}"><b>${esc(initials.length > 1 ? initials[0] + initials.at(-1) : initials[0])}${photo}${number != null ? `<em>${esc(number)}</em>` : ''}</b><small>${esc(last)}</small><span>${esc(info)}</span></button>`;
   };
-  return `<div class="pitch match-pitch ${side}">${pitchLines}${rows.map((list) => `<div class="pitch-row">${list.map(renderPlayer).join('')}</div>`).join('')}</div>`;
+  return `<div class="pitch match-pitch ${side}">${pitchLines}${rows.map((list) => `<div class="pitch-row">${list.map(renderPlayer).join('')}</div>`).join('')}</div>${portraitCredits(players)}`;
 }
 function pitch(players, side) {
   const ordered = playerRows(players);

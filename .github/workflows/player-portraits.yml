@@ -1,0 +1,21 @@
+name: Rechercher des portraits Wikimedia
+on:
+  schedule:
+    - cron: '37 4 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 scripts/player-portraits.py rotate
+      - uses: actions/upload-artifact@v4
+        with:
+          name: portraits-a-verifier
+          path: candidates.json
+          retention-days: 30

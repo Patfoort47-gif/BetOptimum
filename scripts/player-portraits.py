@@ -1,0 +1,102 @@
+"""Recherche hors site et import manuel des portraits vérifiés."""
+import datetime
+import html
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+from urllib.parse import urlencode, urlsplit
+from urllib.request import Request, urlopen
+
+ROOT = Path(__file__).resolve().parents[1]
+CATALOG = ROOT / 'src/matches/player-catalog.js'
+HEADER = '// prettier-ignore\nexport const portraits = '
+catalog = json.loads(CATALOG.read_text().removeprefix(HEADER).rstrip(';\n')) if CATALOG.exists() else {}
+
+
+def request(url):
+    time.sleep(1)
+    req = Request(url, headers={'User-Agent': 'PronoSafe/1.0 (https://pronosafe.fr)'})
+    with urlopen(req, timeout=25) as response:
+        return response.read(8_000_000)
+
+
+def candidate(player, info):
+    def field(key):
+        value = info['extmetadata'].get(key, {}).get('value', '')
+        return ' '.join(html.unescape(re.sub('<[^>]+>', '', value)).split())
+
+    return dict(id=player['id'], name=player['displayName'],
+                source=info['descriptionurl'].split('?')[0], artist=field('Artist'),
+                license=field('LicenseShortName'), licenseUrl=field('LicenseUrl'),
+                thumb=info['thumburl'].split('?')[0].replace('https://thumb.wikimedia.org/',
+                                                            'https://upload.wikimedia.org/'))
+
+
+def search(team, league):
+    roster = json.loads(request(f'https://site.api.espn.com/apis/site/v2/sports/soccer/{league}/teams/{team}/roster'))
+    results = []
+    for player in roster['athletes'][:45]:
+        if player['id'] in catalog:
+            continue
+        name = player['displayName']
+        query = f'"{name}"' + (' football' if ' ' not in name else '')
+        params = dict(action='query', format='json', generator='search',
+                      gsrsearch=query + ' filetype:bitmap', gsrnamespace=6, gsrlimit=5,
+                      prop='imageinfo', iiprop='url|extmetadata|size', iiurlwidth=250,
+                      iiextmetadatafilter='Artist|LicenseShortName|LicenseUrl|ImageDescription')
+        data = json.loads(request('https://commons.wikimedia.org/w/api.php?' + urlencode(params)))
+        if 'error' in data:
+            raise RuntimeError(data['error'])
+        for page in data.get('query', {}).get('pages', {}).values():
+            for info in page.get('imageinfo', []):
+                if 'thumburl' in info:
+                    results.append(candidate(player, info))
+    Path('candidates.json').write_text(json.dumps(results, ensure_ascii=False, indent=2))
+
+
+def publish(record, raw):
+    record = record.copy()
+    key = record.pop('id')
+    record.pop('thumb')
+    x, y, side = record.pop('crop')
+    if not re.fullmatch('[1-9][0-9]{0,14}', key) or not record['artist']:
+        raise ValueError(key)
+    if not record['source'].startswith('https://commons.wikimedia.org/wiki/File:'):
+        raise ValueError(record['source'])
+    if record['license'] != 'Public domain':
+        if not re.fullmatch(r'CC0|CC BY(-SA)? [1-4]\.0( br)?|CC BY(-SA)? 2\.5', record['license']):
+            raise ValueError(record['license'])
+        if urlsplit(record['licenseUrl']).hostname != 'creativecommons.org':
+            raise ValueError(record['licenseUrl'])
+        record['licenseUrl'] = record['licenseUrl'].replace('http://', 'https://')
+    else:
+        record['licenseUrl'] = ''
+    if not all(type(v) is int and 0 <= v <= 2000 for v in (x, y, side)) or side < 45:
+        raise ValueError(key)
+    fmt = 'jpeg' if raw.startswith(b'\xff\xd8') else 'png'
+    photo = subprocess.run(['convert', fmt + ':-', '-crop', f'{side}x{side}+{x}+{y}',
+                            '+repage', '-resize', '96x96', '-strip', '-quality', '87', 'webp:-'],
+                           input=raw, stdout=subprocess.PIPE, check=True).stdout
+    (ROOT / 'portraits' / (key + '.webp')).write_bytes(photo)
+    catalog[key] = record
+    CATALOG.write_text(HEADER + json.dumps(catalog, ensure_ascii=False, sort_keys=True, indent=2) + ';\n')
+
+
+if __name__ == '__main__':
+    if sys.argv[1] == 'import':
+        for row in json.loads(Path(sys.argv[2]).read_text()):
+            if not row['thumb'].startswith('https://upload.wikimedia.org/wikipedia/commons/'):
+                raise ValueError(row['thumb'])
+            publish(row, request(row['thumb']))
+    elif sys.argv[1] == 'search':
+        search(sys.argv[2], sys.argv[3])
+    elif sys.argv[1] == 'rotate':
+        standings = json.loads((ROOT / 'data/fixtures.json').read_text())['standings']
+        leagues = {'Ligue 1': 'fra.1', 'Premier League': 'eng.1', 'La Liga': 'esp.1',
+                   'Serie A': 'ita.1', 'Bundesliga': 'ger.1', 'Ligue 2': 'fra.2'}
+        teams = [(row['id'], slug) for league, slug in leagues.items()
+                 for group in standings.get(league, {}).get('groups', []) for row in group['rows']]
+        search(*sorted(set(teams))[datetime.date.today().toordinal() % len(set(teams))])

@@ -11,3 +11,11 @@ BET-345 : « Comprendre le pronostic » ouvre un accordéon natif utilisable au 
 BET-360 : le bouton « Stats » (« Voir les stats » sur desktop) se trouve dans la barre supérieure du bandeau de 125 px, à côté de la compétition et des badges. Il ouvre directement « Comprendre le pronostic » du match concerné, place le focus sur son résumé et fait défiler jusqu’au panneau. Le défilement est immédiat avec réduire les animations. `aria-controls` désigne le panneau et `aria-expanded` suit aussi sa fermeture manuelle. L’ouverture reste indépendante entre les cartes et persiste après sélection. Le panneau ne présente pas de xG observés inventés : leur indisponibilité est explicitement signalée.
 
 Recette : `NODE_PATH=/tmp/bet-ui-tools/node_modules node scripts/check-header-stats.cjs`, huit largeurs de 320 à 1440 px en clair/sombre. Contrôles : hauteur, pastille 38 px à 15 % d’opacité, absence de collision des badges et du bouton, ouverture au clavier, focus, bonne carte, contenu statistique et comparaison des cotes, fermeture et état conservé après ajout d’une sélection. Photos et logos sont simulés ; aucun téléphone physique utilisé.
+
+## Portraits de la composition
+
+Chaque jour, le workflow de recherche examine un club des six championnats et dépose les résultats Wikimedia Commons dans l’artefact portraits-a-verifier. Aucun résultat brut n’est publié. Pour cibler un club en local, exécuter `python3 scripts/player-portraits.py search 160 fra.1`.
+
+Dans candidates.json, sélectionner une seule photo par joueur après contrôle de la fiche source, de l’identité (nom, club ou sélection et identifiant ESPN), des droits et du crédit. Enregistrer les entrées retenues dans un tableau JSON séparé et ajouter à chacune le champ `"crop": [x, y, côté]` en pixels de la vignette thumb, depuis le coin supérieur gauche. Exécuter `python3 scripts/player-portraits.py import selection.json` avec ImageMagick installé. Contrôler les WebP et les crédits avant de versionner portraits/ et src/matches/player-catalog.js. Les recadrages sont diffusés sous la même licence que leur source.
+
+Sur mobile, simuler un échec des images ESPN puis vérifier la photo locale, les crédits, le changement de côté et la fermeture. Bloquer aussi le WebP pour vérifier les initiales.
