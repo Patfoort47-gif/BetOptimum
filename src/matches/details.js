@@ -62,6 +62,13 @@ export function initDetails(context) {
   ctx = context;
   dialog = document.querySelector('#detail-dialog');
   dialog.addEventListener('click', onSheetClick);
+  dialog.addEventListener(
+    'error',
+    (event) => {
+      if (event.target.matches?.('.sports-image')) event.target.remove();
+    },
+    true
+  );
   dialog.addEventListener('keydown', (event) => {
     if (
       !event.target.matches('[data-sheet-tab]') ||
@@ -173,6 +180,22 @@ function show(next) {
     }, 30000);
 }
 function onSheetClick(event) {
+  const switcher = event.target.closest('[data-lineup-side]');
+  if (switcher) {
+    view.lineupSide = switcher.dataset.lineupSide;
+    for (const button of dialog.querySelectorAll('[data-lineup-side]'))
+      button.setAttribute('aria-pressed', String(button === switcher));
+    for (const panel of dialog.querySelectorAll('[data-panel-side]'))
+      panel.hidden = panel.dataset.panelSide !== view.lineupSide;
+    return;
+  }
+  const player = event.target.closest('.pitch-player');
+  const active = dialog.querySelector('.pitch-player[aria-expanded="true"]');
+  active?.setAttribute('aria-expanded', 'false');
+  if (player) {
+    player.setAttribute('aria-expanded', String(player !== active));
+    return;
+  }
   if (event.target.closest('[data-retry-sports="sheet"]')) {
     renderBody();
     return;
@@ -228,15 +251,15 @@ function tabsFor() {
     ];
   const m = view.match,
     base = [
-      ['insights', 'Forme et confrontations'],
+      ['insights', 'Forme'],
       ['lineup', 'Compo'],
       ['info', 'Infos']
     ],
     started = Date.now() >= ctx.kickoffAt(m);
   if (ctx.isLive(m) || (started && !m.completed))
-    return [['stats', 'Stats'], ['feed', 'Fil du match'], ...base];
-  if (m.completed) return [['stats', 'Stats'], ['feed', 'Fil du match'], ...base];
-  return [...base, ['stats', 'Stats du match']];
+    return [['stats', 'Stats'], ['feed', 'Fil'], ...base];
+  if (m.completed) return [['stats', 'Stats'], ['feed', 'Fil'], ...base];
+  return [...base, ['stats', 'Stats']];
 }
 function renderTabs() {
   document.querySelector('#detail-tabs').innerHTML = tabsFor()
@@ -280,9 +303,9 @@ async function renderBody() {
     if (token !== renderToken || view !== current) return;
     console.error(error);
     html =
-      (current.type === 'match' && ['insights', 'stats'].includes(current.tab)
-        ? projectedGoals(current.match, ctx.kickoffAt(current.match))
-        : '') + retry('Données ESPN momentanément indisponibles.', 'sheet');
+      current.type === 'match' && ['insights', 'stats'].includes(current.tab)
+        ? projectedGoals(current.match, ctx.kickoffAt(current.match)) || emptyMatchTab(true)
+        : retry('Données ESPN momentanément indisponibles.', 'sheet');
   }
   if (token === renderToken && view === current && dialog.open) {
     body.innerHTML = html;
@@ -409,14 +432,13 @@ function goalValues(match, pair) {
 
 function projectedGoals(match, kickoff) {
   const values = prematchGoalDisplay(match, kickoff);
+  if (!values) return '';
   return (
     '<h3>Estimations</h3><h4>Buts attendus par le modèle</h4>' +
-    (values
-      ? '<p class="analysis-kind">Estimation du modèle</p>' +
-        goalValues(match, values) +
-        '<p class="sheet-note">La loi de Poisson utilise ces moyennes pour estimer les scores possibles.</p>' +
-        capturedAtMarkup(values.capturedAt)
-      : '<p class="analysis-unavailable">Prévision d’avant-match indisponible.</p>')
+    '<p class="analysis-kind">Estimation du modèle</p>' +
+    goalValues(match, values) +
+    '<p class="sheet-note">La loi de Poisson utilise ces moyennes pour estimer les scores possibles.</p>' +
+    capturedAtMarkup(values.capturedAt)
   );
 }
 
@@ -424,18 +446,17 @@ function matchGoalStats(match, feed, insights, kickoff) {
   const started = match.completed || Date.now() >= kickoff;
   if (!started) {
     const averages = recentXg(match, ctx.allMatches(), feed, Math.min(Date.now(), kickoff));
+    if (!averages.home && !averages.away) return '';
     return (
-      '<h4>xG récents des équipes</h4><p class="sheet-note">Les xG mesurent la qualité des occasions de but. Ici, ils proviennent des matchs joués.</p>' +
-      (averages.home || averages.away
-        ? '<dl class="info-list">' +
-          ['home', 'away']
-            .map((side) => {
-              const row = averages[side];
-              return `<div><dt>${esc(match[side])}</dt><dd>${row ? `${decimal(row.for)} créés · ${decimal(row.against)} concédés · ${row.count} match${row.count === 1 ? '' : 's'}` : 'Historique indisponible'}</dd></div>`;
-            })
-            .join('') +
-          '</dl><p class="sheet-note">Moyennes calculées à partir de cinq matchs au maximum. Sources selon la rencontre : PitchAPI ou Sportmonks.</p>'
-        : unavailable('Aucun match récent couvert pour ces équipes.'))
+      '<h4>xG récents des équipes</h4><p class="sheet-note">Les xG mesurent la qualité des occasions de but. Sources selon la rencontre : PitchAPI ou Sportmonks.</p><dl class="info-list">' +
+      ['home', 'away']
+        .map((side) => {
+          const row = averages[side];
+          if (!row) return '';
+          return `<div><dt>${esc(match[side])}</dt><dd>${decimal(row.for)} créés · ${decimal(row.against)} concédés · ${row.count} match${row.count === 1 ? '' : 's'}</dd></div>`;
+        })
+        .join('') +
+      '</dl><p class="sheet-note">Moyennes des cinq derniers matchs au maximum parmi les rencontres couvertes.</p>'
     );
   }
   const finished = match.completed || insights.finished;
@@ -446,21 +467,16 @@ function matchGoalStats(match, feed, insights, kickoff) {
   const xg = publishedValid ? published : match.voided ? null : insights.xg;
   const source = publishedValid ? published.source : 'ESPN';
   const label = finished ? 'xG observés en fin de match' : 'xG observés en direct';
+  if (!xg) return '';
   return (
-    `<h4>${label}</h4><p class="sheet-note">Les xG mesurent la qualité des occasions de but.</p>` +
-    (xg
-      ? `<p class="analysis-kind analysis-observed">Données fournisseur · estimation de la qualité des tirs</p>` +
-        goalValues(match, xg) +
-        `<p class="sheet-note">Source ${source}.</p>`
-      : unavailable(
-          finished
-            ? 'Les xG observés ne sont pas disponibles pour cette rencontre.'
-            : 'Les xG en direct ne sont pas encore disponibles.'
-        ))
+    `<h4>${label}</h4><p class="analysis-kind analysis-observed">Données fournisseur · estimation de la qualité des tirs</p>` +
+    goalValues(match, xg) +
+    `<p class="sheet-note">Source : ${source}.</p>`
   );
 }
 function faceToFace(games) {
-  return `<h4>Face-à-face (H2H)</h4>${games.length ? `<ol class="insight-games">${games.map((g) => `<li><time>${frDate(g.date, { day: 'numeric', month: 'short', year: 'numeric' })}</time><span>${esc(g.home)} - ${esc(g.away)}</span><strong>${esc(g.score)}</strong></li>`).join('')}</ol><p class="sheet-note">Derniers résultats disponibles dans les calendriers ESPN.</p>` : unavailable('Aucun face-à-face disponible dans les calendriers ESPN pour cette rencontre.')}`;
+  if (!games.length) return '';
+  return `<h4>Face-à-face (H2H)</h4><ol class="insight-games">${games.map((g) => `<li><time>${frDate(g.date, { day: 'numeric', month: 'short', year: 'numeric' })}</time><span>${esc(g.home)} - ${esc(g.away)}</span><strong>${esc(g.score)}</strong></li>`).join('')}</ol><p class="sheet-note">Derniers résultats disponibles dans les calendriers ESPN.</p>`;
 }
 const teamSlug = () => slugOf(view.league) ?? slugOf(teamLeagues(view.name)[0]) ?? 'all';
 
@@ -761,9 +777,19 @@ async function cupRun(league) {
 }
 
 // Détail du match
+function emptyMatchTab(retryable) {
+  return `<p class="sheet-note">Données indisponibles pour le moment. ${retryable ? '<button type="button" data-retry-sports="sheet">Réessayer</button>' : ''}</p>`;
+}
+function sportsImage(photo) {
+  const url = photo?.href ?? photo;
+  return typeof url === 'string' && /^https:\/\/(?:a[12]?|secure)\.espncdn\.com\//i.test(url)
+    ? `<img class="sports-image" alt="" src="${esc(url)}">`
+    : '';
+}
 const MATCH_TABS = {
   async lineup(showPartial) {
-    const m = view.match,
+    const current = view,
+      m = current.match,
       ids = { home: sideId('home'), away: sideId('away') },
       data = await summary(),
       sides = ['home', 'away'].map((side) => ({
@@ -780,7 +806,7 @@ const MATCH_TABS = {
         (r) => r.team?.id === String(team.id) || r.homeAway === team.side
       );
       return roster?.roster?.some((p) => p.starter)
-        ? { ...team, roster, label: 'Composition officielle', official: true }
+        ? { ...team, roster, label: 'Compo officielle', official: true }
         : team;
     });
     if (available.some((team) => team.official) && available.some((team) => !team.official))
@@ -813,7 +839,14 @@ const MATCH_TABS = {
         };
       })
     );
-    return `<div class="lineups">${lineups.map(lineupBlock).join('')}</div>${lineups.every((l) => l.official) ? '' : '<p class="sheet-note">La compo officielle remplace la compo probable environ 1 h avant le coup d\'envoi.</p>'}`;
+    const selected = current.lineupSide ?? lineups.find((team) => team.roster)?.side ?? 'home';
+    const choices = lineups
+      .map(
+        (team) =>
+          `<button type="button" data-lineup-side="${team.side}" aria-pressed="${selected === team.side}">${team.side === 'home' ? 'Dom' : 'Ext'} · ${esc(team.name)}</button>`
+      )
+      .join('');
+    return `<div class="lineup-switch">${choices}</div>${lineups.map((team) => `<div data-panel-side="${team.side}" ${team.side === selected ? '' : 'hidden'}>${lineupBlock(team)}</div>`).join('')}${lineups.every((l) => l.official) ? '' : '<p class="sheet-note">La compo officielle remplace la compo probable environ 1 h avant le coup d\'envoi.</p>'}`;
   },
   async table() {
     const m = view.match;
@@ -855,13 +888,26 @@ const MATCH_TABS = {
       ]),
       form = (side) => {
         const games = insights.form[side];
-        return `<section><h4>Forme de ${esc(m[side])}</h4>${games.length ? `<ol class="insight-games">${games.map((g) => `<li><time>${frDate(g.date)}</time><span class="result-pill ${RESULT[g.result]?.[1] ?? 'draw'}">${RESULT[g.result]?.[0] ?? '?'}</span><span>${esc(g.opponent)}</span><strong>${esc(g.score)}</strong></li>`).join('')}</ol>` : unavailable('Aucun résultat récent disponible.')}</section>`;
+        if (!games.length) return '';
+        return `<section><h4>Forme de ${esc(m[side])}</h4><ol class="insight-games">${games.map((g) => `<li><time>${frDate(g.date)}</time><span class="result-pill ${RESULT[g.result]?.[1] ?? 'draw'}">${RESULT[g.result]?.[0] ?? '?'}</span><span class="opponent">${sportsImage(g.logo)}${esc(g.opponent)}</span><small>${{ home: 'Dom', away: 'Ext', vs: 'Dom', '@': 'Ext' }[g.homeAway] ?? ''}</small><strong>${esc(g.score)}</strong></li>`).join('')}</ol></section>`;
       };
-    return `<h3>Observations</h3><div class="two-cols">${form('home')}${form('away')}</div><p class="sheet-note">Matchs antérieurs au coup d'envoi, du plus récent au plus ancien. V signifie victoire, N nul et D défaite. Source ESPN.</p>${faceToFace(insights.h2h)}${matchGoalStats(m, xgFeed, insights, kickoff)}${projectedGoals(m, kickoff)}<h3>Limites</h3><p class="sheet-note">La couverture varie selon les équipes et les compétitions.</p>${insights.sourceUnavailable ? retry('Données ESPN partiellement ou totalement indisponibles.', 'sheet') : ''}`;
+    const forms = form('home') + form('away');
+    const recent = forms
+      ? `<div class="two-cols">${forms}</div><p class="sheet-note">Du plus récent au plus ancien avant le coup d’envoi · ESPN. V signifie victoire, N nul et D défaite.</p>`
+      : '';
+    const observations =
+      recent + faceToFace(insights.h2h) + matchGoalStats(m, xgFeed, insights, kickoff);
+    const estimates = projectedGoals(m, kickoff);
+    if (!observations && !estimates) return emptyMatchTab(insights.sourceUnavailable);
+    return (
+      (observations ? '<h3>Observations</h3>' + observations : '') +
+      estimates +
+      '<h3>Limites</h3><p class="sheet-note">La couverture varie selon les équipes et les compétitions.</p>'
+    );
   },
   async info() {
-    const data = await summary(),
-      m = view.match,
+    const m = view.match,
+      data = await summary().catch(() => ({})),
       venue = data.gameInfo?.venue,
       form = (side) => {
         const games =
@@ -875,9 +921,32 @@ const MATCH_TABS = {
                 return `<span class="result-pill ${r[1]}" title="${esc(`${g.score ?? ''} · ${g.competitionName ?? ''}`)}">${r[0]}</span>`;
               })
               .join('')}</div>`
-          : '<p class="muted-text">Indisponible</p>';
+          : '';
       };
-    return `<dl class="info-list"><div><dt>Coup d'envoi</dt><dd>${frDate(ctx.kickoffAt(m), { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</dd></div><div><dt>Stade</dt><dd>${venue ? `${esc(venue.fullName)}${venue.address?.city ? `, ${esc(venue.address.city)}` : ''}${venue.address?.country ? ` (${esc(venue.address.country)})` : ''}` : 'Non communiqué'}</dd></div><div><dt>Compétition</dt><dd>${esc(m.league)}</dd></div></dl><div class="two-cols"><div><h4 class="table-title">Forme de ${esc(m.home)}</h4>${form('home')}</div><div><h4 class="table-title">Forme de ${esc(m.away)}</h4>${form('away')}</div></div><p class="sheet-note">Du plus ancien au plus récent (à droite), toutes compétitions confondues. Les blessures, les suspensions et l'entraîneur ne sont pas fournis par notre source.</p>`;
+    const row = (label, value, path) =>
+      value
+        ? `<div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>${label}</dt><dd>${esc(value)}</dd></div>`
+        : '';
+    const forms = ['home', 'away']
+      .map((side) => {
+        const badges = form(side);
+        return badges
+          ? `<div><h4 class="table-title">Forme de ${esc(m[side])}</h4>${badges}</div>`
+          : '';
+      })
+      .join('');
+    const stadium = [
+      venue?.fullName || m.venue?.name,
+      venue?.address?.city,
+      venue?.address?.country
+    ]
+      .filter(Boolean)
+      .join(', ');
+    return `<dl class="match-info">
+    ${row("Coup d'envoi", frDate(ctx.kickoffAt(m), { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }), 'M12 3a9 9 0 1 0 .01 0M12 7v5l4 2')}
+    ${row('Stade', stadium, 'M3 5h18v14H3zM12 5v14M12 9a3 3 0 1 0 .01 0')}
+    ${row('Compétition', m.league, 'M7 3h10v7a5 5 0 0 1-10 0zM7 5H3q0 6 5 6M17 5h4q0 6-5 6M12 15v6M7 21h10')}
+    </dl>${forms ? `<div class="two-cols">${forms}</div><p class="sheet-note">Du plus ancien au plus récent, toutes compétitions confondues.</p>` : ''}`;
   },
   async stats() {
     const m = view.match,
@@ -889,15 +958,7 @@ const MATCH_TABS = {
         loadMatchInsights(dataRequest, ids, kickoff),
         loadXgFeed()
       ]),
-      observations =
-        '<h3>Observations</h3>' +
-        matchGoalStats(m, xgFeed, insights, kickoff) +
-        faceToFace(insights.h2h),
-      limits =
-        '<h3>Limites</h3>' +
-        (insights.sourceUnavailable
-          ? retry('Données ESPN partiellement ou totalement indisponibles.', 'sheet')
-          : ''),
+      context = matchGoalStats(m, xgFeed, insights, kickoff) + faceToFace(insights.h2h),
       teams = Object.values(ids).map((id) =>
         data?.boxscore?.teams?.find((team) => String(team.team?.id) === String(id))
       ),
@@ -922,17 +983,15 @@ const MATCH_TABS = {
       ];
     });
     const estimates = projectedGoals(m, kickoff);
-    if (!rows.length && !data) return observations + estimates + limits;
+    const observations = context || rows.length ? '<h3>Observations</h3>' + context : '';
+    if (!observations && !estimates) return emptyMatchTab(insights.sourceUnavailable);
+    const limits = '<h3>Limites</h3>';
     if (!rows.length)
       return (
         observations +
         estimates +
         limits +
-        unavailable(
-          Date.now() < kickoff
-            ? "Les statistiques de jeu sont publiées après le coup d'envoi. La forme et les compositions sont accessibles dans les autres onglets."
-            : 'Les statistiques de jeu sont indisponibles auprès d’ESPN pour cette rencontre.'
-        )
+        '<p class="sheet-note">La couverture varie selon les équipes et les compétitions.</p>'
       );
     return `${observations}<div class="live-stats"><div class="live-stat-values"><strong>${esc(m.home)}</strong><span>Statistiques ESPN</span><strong>${esc(m.away)}</strong></div>${rows.join('')}</div>${ctx.isLive(m) ? '<p class="sheet-note">Mise à jour toutes les 30 secondes.</p>' : ''}${estimates}${limits}<p class="sheet-note">Seules les statistiques renseignées pour les deux équipes sont affichées.</p>`;
   },
@@ -999,11 +1058,10 @@ export function lineupHeading(team, logoTag = ctx.logoTag) {
 }
 function lineupBlock(team) {
   const head = lineupHeading(team);
-  if (!team.roster)
-    return `<div class="lineup">${head}${unavailable('Aucune compo récente trouvée pour cette équipe.')}</div>`;
+  if (!team.roster) return `<div class="lineup">${head}</div>`;
   const starters = team.roster.roster.filter((p) => p.starter),
     subs = team.roster.roster.filter((p) => !p.starter);
-  return `<div class="lineup ${team.side}">${head}${pitch(starters, team.side)}${team.official && subs.length ? `<details class="subs"><summary>Remplaçants (${subs.length})</summary><ul>${subs.map((p) => `<li><span class="jersey">${esc(p.jersey ?? '')}</span>${esc(p.athlete?.displayName)}</li>`).join('')}</ul></details>` : ''}</div>`;
+  return `<div class="lineup ${team.side}">${head}${matchPitch(starters, team.side)}${team.official && subs.length ? `<details class="subs"><summary>Remplaçants (${subs.length})</summary><ul>${subs.map((p) => `<li><span class="jersey">${esc(p.jersey ?? '')}</span>${esc(p.athlete?.displayName)}</li>`).join('')}</ul></details>` : ''}</div>`;
 }
 // Placement sur le terrain : une ligne par rôle (gardien en bas, attaque en haut), de gauche à droite selon le poste.
 function role(abbr = '') {
@@ -1015,7 +1073,7 @@ function role(abbr = '') {
   return 5;
 }
 const lateral = (abbr) => (/-L$|^L/.test(abbr) ? 0 : /-R$|^R/.test(abbr) ? 2 : 1);
-function pitch(players, side) {
+function playerRows(players) {
   const rows = new Map();
   for (const p of players) {
     const r = role(p.position?.abbreviation);
@@ -1031,8 +1089,39 @@ function pitch(players, side) {
           (a.formationPlace ?? 0) - (b.formationPlace ?? 0)
       )
     );
+  return ordered;
+}
+const pitchLines = `<svg class="pitch-lines" viewBox="0 0 300 400" preserveAspectRatio="none" aria-hidden="true"><rect x="8" y="8" width="284" height="384" rx="4"/><path d="M8 200H292"/><circle cx="150" cy="200" r="38"/><path d="M80 392V330H220V392M115 392V365H185V392M80 8V70H220V8M115 8V35H185V8"/></svg>`;
+function matchPitch(players, side) {
+  const rows = playerRows(players).reverse();
+  const renderPlayer = (p) => {
+    const a = p.athlete ?? {},
+      name = a.displayName || a.fullName || a.shortName || 'Joueur';
+    const last =
+      a.lastName ||
+      (a.shortName || name.trim().split(/\s+/).at(-1)).replace(/^(?:\S\.\s*)+/u, '') ||
+      name;
+    const initials = name
+      .split(/\s+/)
+      .map((w) => w[0])
+      .filter(Boolean);
+    const photo = sportsImage(a.headshot || a.photo || p.photo);
+    const number = p.jersey ?? a.jersey;
+    const info = [
+      name,
+      number && 'N° ' + number,
+      p.position?.displayName || p.position?.name || p.position?.abbreviation
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    return `<button type="button" class="pitch-player" aria-expanded="false" aria-label="${esc(info)}"><b>${esc(initials.length > 1 ? initials[0] + initials.at(-1) : initials[0])}${photo}${number != null ? `<em>${esc(number)}</em>` : ''}</b><small>${esc(last)}</small><span>${esc(info)}</span></button>`;
+  };
+  return `<div class="pitch match-pitch ${side}">${pitchLines}${rows.map((list) => `<div class="pitch-row">${list.map(renderPlayer).join('')}</div>`).join('')}</div>`;
+}
+function pitch(players, side) {
+  const ordered = playerRows(players);
   const count = ordered.length;
-  return `<div class="pitch ${side}"><svg class="pitch-lines" viewBox="0 0 300 400" preserveAspectRatio="none" aria-hidden="true"><rect x="8" y="8" width="284" height="384" rx="4"/><path d="M8 200H292"/><circle cx="150" cy="200" r="38"/><path d="M80 392V330H220V392M115 392V365H185V392M80 8V70H220V8M115 8V35H185V8"/></svg>${ordered
+  return `<div class="pitch ${side}">${pitchLines}${ordered
     .map((list, row) => {
       const y = count > 1 ? 90 - row * (80 / (count - 1)) : 50;
       return list
