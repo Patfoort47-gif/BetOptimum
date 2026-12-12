@@ -2,6 +2,8 @@
 import datetime
 import html
 import json
+import os
+from urllib.error import HTTPError
 from pathlib import Path
 import re
 import subprocess
@@ -35,8 +37,32 @@ def candidate(player, info):
                                                             'https://upload.wikimedia.org/'))
 
 
+def notice(message):
+    if os.getenv('GITHUB_ACTIONS'):
+        print(f'::notice::{message}')
+    else:
+        print(message)
+
+
+def fetch_json(url):
+    for attempt in range(3):
+        try:
+            return json.loads(request(url))
+        except HTTPError as error:
+            notice(f'{urlsplit(url).hostname} HTTP {error.code}')
+            if error.code not in (429, 500, 502, 503, 504) or attempt == 2:
+                raise
+            time.sleep(max(5, min(90, int(error.headers.get('Retry-After', '15')))))
+        except (OSError, ValueError):
+            if attempt == 2:
+                raise
+            time.sleep(5)
+
+
 def search(team, league):
-    roster = json.loads(request(f'https://site.api.espn.com/apis/site/v2/sports/soccer/{league}/teams/{team}/roster'))
+    roster = fetch_json(f'https://site.api.espn.com/apis/site/v2/sports/soccer/{league}/teams/{team}/roster')
+    pending = []
+    failures = 0
     results = []
     for player in roster['athletes'][:45]:
         if player['id'] in catalog:
@@ -47,13 +73,27 @@ def search(team, league):
                       gsrsearch=query + ' filetype:bitmap', gsrnamespace=6, gsrlimit=5,
                       prop='imageinfo', iiprop='url|extmetadata|size', iiurlwidth=250,
                       iiextmetadatafilter='Artist|LicenseShortName|LicenseUrl|ImageDescription')
-        data = json.loads(request('https://commons.wikimedia.org/w/api.php?' + urlencode(params)))
-        if 'error' in data:
-            raise RuntimeError(data['error'])
+        try:
+            if failures >= 3:
+                raise RuntimeError('pause')
+            data = fetch_json('https://commons.wikimedia.org/w/api.php?' + urlencode(params))
+            if 'error' in data:
+                notice('Wikimedia ' + data['error'].get('code', 'error'))
+                raise RuntimeError('API')
+            failures = 0
+        except (OSError, ValueError, RuntimeError):
+            failures += 1
+            pending.append(dict(id=player['id'], name=name,
+                                search='https://commons.wikimedia.org/wiki/Special:MediaSearch?' +
+                                urlencode(dict(type='image', search=query))))
+            continue
         for page in data.get('query', {}).get('pages', {}).values():
             for info in page.get('imageinfo', []):
                 if 'thumburl' in info:
                     results.append(candidate(player, info))
+    notice(f'{league} / {team} : {len(results)} photos candidates, {len(pending)} recherches à reprendre')
+    if pending:
+        Path('pending.json').write_text(json.dumps(pending, ensure_ascii=False, indent=2))
     Path('candidates.json').write_text(json.dumps(results, ensure_ascii=False, indent=2))
 
 

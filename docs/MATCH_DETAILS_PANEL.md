@@ -14,7 +14,7 @@ Recette : `NODE_PATH=/tmp/bet-ui-tools/node_modules node scripts/check-header-st
 
 ## Portraits de la composition
 
-Chaque jour, le workflow de recherche examine un club des six championnats et dépose les résultats Wikimedia Commons dans l’artefact portraits-a-verifier. Aucun résultat brut n’est publié. Pour cibler un club en local, exécuter `python3 scripts/player-portraits.py search 160 fra.1`.
+Chaque jour, le workflow de recherche examine un club des six championnats et dépose les résultats Wikimedia Commons dans l’artefact portraits-a-verifier. Si Wikimedia est indisponible, pending.json conserve les identifiants ESPN et les liens de recherche à reprendre. Aucun résultat brut n’est publié. Pour cibler un club en local, exécuter `python3 scripts/player-portraits.py search 160 fra.1`.
 
 Dans candidates.json, sélectionner une seule photo par joueur après contrôle de la fiche source, de l’identité (nom, club ou sélection et identifiant ESPN), des droits et du crédit. Enregistrer les entrées retenues dans un tableau JSON séparé et ajouter à chacune le champ `"crop": [x, y, côté]` en pixels de la vignette thumb, depuis le coin supérieur gauche. Exécuter `python3 scripts/player-portraits.py import selection.json` avec ImageMagick installé. Contrôler les WebP et les crédits avant de versionner portraits/ et src/matches/player-catalog.js. Les recadrages sont diffusés sous la même licence que leur source.
 
