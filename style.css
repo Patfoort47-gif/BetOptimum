@@ -2408,3 +2408,56 @@ body :is(dialog, .join-view) :is(input, select, textarea):focus-visible {
   outline: 2px solid var(--accent-text);
   outline-offset: 2px;
 }
+
+.standings-modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  max-width: 540px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.standings-modes button {
+  min-height: 44px;
+  border: 0;
+  padding: 4px;
+  background: transparent;
+  color: var(--muted);
+  border-radius: 12px;
+  font: 700 clamp(12px, 3vw, 15px) var(--numeric);
+}
+.standings-modes button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.leaders-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-block: 16px;
+}
+.leaders-heading h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.leaders-heading strong {
+  text-align: right;
+  font-size: 0.85rem;
+  color: var(--accent-text);
+}
+#standings .leader-name {
+  overflow-wrap: anywhere;
+}
+#standings .leader-team {
+  min-height: 36px;
+}
+#standings .leader-list li {
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+#standings .leader-list li:has(.leader-rank[data-first]) {
+  background: var(--accent-soft);
+}

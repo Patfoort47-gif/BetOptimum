@@ -465,7 +465,7 @@ function loadDetailStyles() {
 function ensureDetails() {
   if (!detailsPromise)
     detailsPromise = Promise.all([
-      import('./src/matches/details.js?v=archive-partage'),
+      import('./src/matches/details.js?v=archive-partage-leaders'),
       loadDetailStyles()
     ])
       .then(

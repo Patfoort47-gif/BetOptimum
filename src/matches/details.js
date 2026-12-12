@@ -583,7 +583,7 @@ const zoneLabel = (label) =>
     .replace('Qualifiers', 'qualifications');
 const leaderValue = (item, key) =>
   Number(new RegExp(`${key}: (\\d+)`).exec(item.displayValue ?? '')?.[1] ?? item.value ?? 0);
-const matchesPlayed = (item) => Number(/Matches: (\d+)/.exec(item.displayValue ?? '')?.[1] ?? 0);
+const matchesPlayed = (item) => /Matches: (\d+)/.exec(item.displayValue ?? '')?.[1];
 // Rang dans la compétition (ex aequo compris) d'après le top 50 publié par ESPN
 function rankMap(data, name, key) {
   const items = leadersOf(data ?? {}, name),
@@ -603,7 +603,7 @@ function rankNote(item, ranks, league, unit) {
 }
 function leaderList(items, key, unit, ranks = null, league = null) {
   if (!items.length) return unavailable(`Aucun ${unit} pour le moment.`);
-  return `<ol class="leader-list">${items.map((item, index) => `<li><span class="leader-rank">${index + 1}</span><span class="leader-name"><strong>${esc(item.athlete?.displayName)}</strong>${rankNote(item, ranks, league, unit)}${item.athlete?.team ? `<button class="leader-team" ${teamAttrs(item.athlete.team.id, item.athlete.team.displayName, item.athlete.team.logos?.[0]?.href, standingsView.league)}>${ctx.logoTag('crest mini', item.athlete.team.logos?.[0]?.href, item.athlete.team.displayName)}${esc(item.athlete.team.displayName)}</button>` : ''}</span><span class="leader-value"><b>${leaderValue(item, key)}</b><small>${matchesPlayed(item)} m.</small></span></li>`).join('')}</ol>`;
+  return `<ol class="leader-list">${items.map((item, index) => `<li><span class="leader-rank" ${item.competitionRank === 1 ? 'data-first' : ''}>${item.competitionRank ?? index + 1}</span><span class="leader-name"><strong>${esc(item.athlete?.displayName)}</strong>${rankNote(item, ranks, league, unit)}${item.athlete?.team ? `<button class="leader-team" ${teamAttrs(item.athlete.team.id, item.athlete.team.displayName, item.athlete.team.logos?.[0]?.href, league ?? standingsView.league)}>${ctx.logoTag('crest mini', item.athlete.team.logos?.[0]?.href, item.athlete.team.displayName)}${esc(item.athlete.team.displayName)}</button>` : ''}</span><span class="leader-value"><b>${leaderValue(item, key)}</b>${matchesPlayed(item) ? `<small>${matchesPlayed(item)} matchs</small>` : ''}</span></li>`).join('')}</ol>`;
 }
 const leagueLeaders = (league) =>
   espn(`site/v2/sports/soccer/${slugOf(league)}/statistics`, 1800000);
@@ -1336,6 +1336,31 @@ export function openMatch(match, tab) {
 }
 
 // Section Classements
+export function rankedLeaders(data, mode) {
+  const goals = mode === 'scorers';
+  const key = goals ? 'Goals' : 'Assists';
+  const items = leadersOf(data, goals ? 'goalsLeaders' : 'assistsLeaders')
+    .filter((item) => item.athlete?.displayName && leaderValue(item, key) > 0)
+    .sort((a, b) => leaderValue(b, key) - leaderValue(a, key));
+  let rank = 0;
+  return items.map((item, index) => {
+    if (!index || leaderValue(item, key) !== leaderValue(items[index - 1], key)) rank = index + 1;
+    return { ...item, competitionRank: rank };
+  });
+}
+
+function leagueLeaderboard(data, mode, league) {
+  const items = rankedLeaders(data, mode);
+  const goals = mode === 'scorers';
+  const label = goals ? 'Buteurs' : 'Passeurs';
+  if (!items.length)
+    return unavailable(`Aucune statistique disponible pour ce classement en ${esc(league)}.`);
+  const season = data.season?.displayName?.match(/^\d{4}(?:-\d{2,4})?/)?.[0];
+  return `<div class="leaders-heading"><h3>${label} · ${esc(league)}${season ? ' · ' + season.replace('-', '/') : ''}</h3><strong>${goals ? 'Buts' : 'Passes décisives'}</strong></div>
+  ${leaderList(items, goals ? 'Goals' : 'Assists', goals ? 'buteur' : 'passeur', null, league)}
+  <p class="sheet-note">ESPN publie jusqu’à 50 joueurs par classement. Les ex æquo partagent le même rang.</p>`;
+}
+
 const tableLeagues = () =>
   Object.keys(ctx.LEAGUES)
     .filter(hasTable)
@@ -1347,12 +1372,19 @@ const tableLeagues = () =>
 export async function showStandings() {
   const leagues = tableLeagues();
   standingsView.league ??= leagues[0];
-  document.querySelector('#standings-leagues').innerHTML = leagues
-    .map(
-      (name) =>
-        `<button class="filter ${standingsView.league === name ? 'active' : ''}" data-standings-league="${esc(name)}">${ctx.logoTag('league-logo', ctx.leagueLogoUrl(name), name)}${esc(name)}</button>`
-    )
-    .join('');
+  const picker = document.querySelector('#standings-leagues');
+  if (!picker.children.length)
+    picker.innerHTML = leagues
+      .map(
+        (name) =>
+          `<button class="filter ${standingsView.league === name ? 'active' : ''}" data-standings-league="${esc(name)}">${ctx.logoTag('league-logo', ctx.leagueLogoUrl(name), name)}${esc(name)}</button>`
+      )
+      .join('');
+  picker.querySelectorAll('[data-standings-league]').forEach((button) => {
+    const active = button.dataset.standingsLeague === standingsView.league;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
   const archive = document.querySelector('#standings-analysis');
   if (archive && standingsView.league) {
     archive.innerHTML = `<a href="${esc(archiveScopeHash('competition', standingsView.league))}">Analyses archivées · ${esc(standingsView.league)}</a>`;
@@ -1361,7 +1393,10 @@ export async function showStandings() {
   document
     .querySelectorAll('[data-standings-mode]')
     .forEach((button) =>
-      button.classList.toggle('active', button.dataset.standingsMode === standingsView.mode)
+      button.setAttribute(
+        'aria-pressed',
+        String(button.dataset.standingsMode === standingsView.mode)
+      )
     );
   const body = document.querySelector('#standings-body'),
     token = ++standingsToken;
@@ -1373,11 +1408,8 @@ export async function showStandings() {
         await espn(`v2/sports/soccer/${slugOf(standingsView.league)}/standings`, 1800000)
       );
     else {
-      const data = await leagueLeaders(standingsView.league);
-      html =
-        standingsView.mode === 'scorers'
-          ? leaderList(leadersOf(data, 'goalsLeaders').slice(0, 20), 'Goals', 'buteur')
-          : leaderList(leadersOf(data, 'assistsLeaders').slice(0, 20), 'Assists', 'passeur');
+      const { league, mode } = standingsView;
+      html = leagueLeaderboard(await leagueLeaders(league), mode, league);
     }
   } catch (error) {
     console.error(error);
