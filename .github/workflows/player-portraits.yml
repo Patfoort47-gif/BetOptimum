@@ -17,5 +17,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: portraits-a-verifier
-          path: candidates.json
+          path: |
+            candidates.json
+            pending.json
           retention-days: 30

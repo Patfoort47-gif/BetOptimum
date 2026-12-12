@@ -2,6 +2,8 @@
 import datetime
 import html
 import json
+import os
+from urllib.error import HTTPError
 from pathlib import Path
 import re
 import subprocess
@@ -35,8 +37,49 @@ def candidate(player, info):
                                                             'https://upload.wikimedia.org/'))
 
 
+def notice(message):
+    if os.getenv('GITHUB_ACTIONS'):
+        print(f'::notice::{message}')
+    else:
+        print(message)
+
+
+def fetch_json(url):
+    for attempt in range(3):
+        try:
+            return json.loads(request(url))
+        except HTTPError as error:
+            notice(f'{urlsplit(url).hostname} HTTP {error.code}')
+            if error.code not in (429, 500, 502, 503, 504) or attempt == 2:
+                raise
+            time.sleep(max(5, min(90, int(error.headers.get('Retry-After', '15')))))
+        except (OSError, ValueError):
+            if attempt == 2:
+                raise
+            time.sleep(5)
+
+
 def search(team, league):
-    roster = json.loads(request(f'https://site.api.espn.com/apis/site/v2/sports/soccer/{league}/teams/{team}/roster'))
+    url = f'https://site.api.espn.com/apis/site/v2/sports/soccer/{league}/teams/{team}/roster'
+    # Même client HTTP que le reste des collectes ESPN du dépôt.
+    try:
+        if os.getenv('GITHUB_ACTIONS'):
+            code = '''const res = await fetch(process.argv[1], {signal: AbortSignal.timeout(20000)});
+if (!res.ok) throw Error(String(res.status));
+console.log(JSON.stringify(await res.json()));'''
+            roster = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', code, url]))
+        else:
+            roster = fetch_json(url)
+        if not roster.get('athletes'):
+            raise ValueError('Effectif vide')
+    except (ValueError, OSError, subprocess.CalledProcessError):
+        notice('Effectif ESPN indisponible, reprise des identifiants déjà rencontrés')
+        saved = json.loads((ROOT / 'config/portrait-roster.json').read_text())
+        remaining = [dict(id=k, displayName=v) for k, v in saved.items() if k not in catalog]
+        start = (datetime.date.today().toordinal() * 20) % max(1, len(remaining))
+        roster = {'athletes': (remaining[start:] + remaining[:start])[:20]}
+    pending = []
+    failures = 0
     results = []
     for player in roster['athletes'][:45]:
         if player['id'] in catalog:
@@ -47,13 +90,27 @@ def search(team, league):
                       gsrsearch=query + ' filetype:bitmap', gsrnamespace=6, gsrlimit=5,
                       prop='imageinfo', iiprop='url|extmetadata|size', iiurlwidth=250,
                       iiextmetadatafilter='Artist|LicenseShortName|LicenseUrl|ImageDescription')
-        data = json.loads(request('https://commons.wikimedia.org/w/api.php?' + urlencode(params)))
-        if 'error' in data:
-            raise RuntimeError(data['error'])
+        try:
+            if failures >= 3:
+                raise RuntimeError('pause')
+            data = fetch_json('https://commons.wikimedia.org/w/api.php?' + urlencode(params))
+            if 'error' in data:
+                notice('Wikimedia ' + data['error'].get('code', 'error'))
+                raise RuntimeError('API')
+            failures = 0
+        except (OSError, ValueError, RuntimeError):
+            failures += 1
+            pending.append(dict(id=player['id'], name=name,
+                                search='https://commons.wikimedia.org/wiki/Special:MediaSearch?' +
+                                urlencode(dict(type='image', search=query))))
+            continue
         for page in data.get('query', {}).get('pages', {}).values():
             for info in page.get('imageinfo', []):
                 if 'thumburl' in info:
                     results.append(candidate(player, info))
+    notice(f'{league} / {team} : {len(results)} photos candidates, {len(pending)} recherches à reprendre')
+    if pending:
+        Path('pending.json').write_text(json.dumps(pending, ensure_ascii=False, indent=2))
     Path('candidates.json').write_text(json.dumps(results, ensure_ascii=False, indent=2))
 
 
