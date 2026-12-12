@@ -1988,8 +1988,6 @@ body .home-hero .hero-copy {
   body #dashboard > .home-hero .hero-main.card {
     padding: 16px;
     border: 1px solid var(--line);
-    background-color: var(--surface);
-    background-image: radial-gradient(ellipse at 96% 8%, var(--accent-soft), transparent 69%);
   }
 
   .home-hero .home-actions .button {
@@ -2169,4 +2167,244 @@ body .section-meta .freshness-badge {
   max-inline-size: 100%;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+/* Surfaces communes aux vues, aux fiches et aux pages de lecture. */
+:root {
+  --accent: #31dfac;
+  --accent-text: #51e6bb;
+  --muted: #acbbcf;
+  --glass: #101b2c;
+  --line: #25354a;
+  --banner: #0a192b;
+  --banner-text: #f7fbff;
+  --banner-muted: #c4d5e3;
+  --mint: #58efbf;
+}
+
+:root.light {
+  --accent: #20cd99;
+  --glass: #fff;
+  --bg: #eff5f8;
+}
+
+body :is(.hero-main, .hero-score, .match-card, .builder-card, .ticket) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+body .hero-main.card:not(.opt) {
+  --text: var(--banner-text);
+  --muted: var(--banner-muted);
+  --accent-text: var(--mint);
+  --surface: var(--banner);
+  --surface-2: #19304a;
+  --line-strong: #527186;
+  padding: clamp(18px, 2.5vw, 36px);
+  gap: 12px;
+  border: 1px solid #26485a;
+  border-radius: var(--radius);
+  background:
+    linear-gradient(90deg, var(--banner) 8%, #0a192bf5 34%, #0a192b99 56%, transparent 85%),
+    linear-gradient(0deg, #061526eb, #00796633),
+    var(--banner) url('./stadiums/default-stadium.webp') right center / cover no-repeat;
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+
+body .hero-main .hero-pitch {
+  display: none;
+}
+
+body .hero-main .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 800;
+}
+
+body .hero-main .eyebrow::before,
+body .section-heading .eyebrow::before {
+  content: '';
+  display: inline-block;
+  width: 22px;
+  height: 3px;
+  border-radius: 2px;
+  background: currentColor;
+  vertical-align: middle;
+}
+
+body .section-heading .eyebrow::before {
+  margin-right: 8px;
+}
+
+body .hero h1 {
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+body .hero-main :is(.hero-intro, .today-empty) {
+  max-width: min(65%, 60ch);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+body .hero-main .button:not(.primary) {
+  background: var(--surface-2);
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+
+body .button.primary:not(:disabled) {
+  background: linear-gradient(115deg, var(--mint), var(--accent));
+  color: var(--on-accent);
+  box-shadow:
+    inset 0 1px #ffffff55,
+    0 4px 14px #00987220;
+}
+
+body :is(.section-heading, .modal-head, .page-content) :is(h1, h2) {
+  letter-spacing: -0.028em;
+  line-height: 1.18;
+  text-wrap: balance;
+}
+
+body .section-heading .section-subtitle {
+  margin-top: 6px;
+  line-height: 1.5;
+}
+
+body
+  :is(.tabs, .mobile-nav, .section-navigation, .builder-tabs, .detail-tabs)
+  :is(button.active, button[aria-selected='true']) {
+  background-color: var(--accent-soft);
+  color: var(--accent-text);
+  box-shadow: inset 0 -2px var(--accent);
+}
+
+body :is(.match-card, .builder-card, .model-overview > div, .bankroll-kpis > div) {
+  background-image: linear-gradient(145deg, var(--accent-soft), transparent 34%);
+}
+
+body
+  :is(#predictions, #standings, #bankroll, .profile-page)
+  > :is(.section-heading, .model-page-heading) {
+  background: linear-gradient(110deg, var(--glass) 50%, var(--accent-soft));
+  border: 1px solid var(--line);
+  padding: var(--panel-padding);
+  border-radius: var(--radius);
+}
+
+body dialog {
+  border: 1px solid var(--line-strong);
+  background-color: var(--surface);
+  color: var(--text);
+  box-shadow: 0 24px 80px #02091655;
+  overscroll-behavior: contain;
+}
+
+body dialog::backdrop {
+  background: #020916ad;
+}
+
+body :is(.page-content, .page-dialog) {
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+body .card.page-content {
+  max-width: 76ch;
+  margin-inline: auto;
+  padding: clamp(18px, 4vw, 48px);
+  border-top: 4px solid var(--accent);
+  box-shadow: var(--shadow);
+}
+
+body .page-content h2 {
+  margin: 1.5em 0 0.6em;
+  border-top: 1px solid var(--line);
+  padding-top: 1em;
+  font-size: clamp(19px, 2vw, 25px);
+}
+
+body :is(.page-dialog, .page-content) p {
+  margin-block: 0.8em;
+}
+
+@media (max-width: 700px) {
+  body .hero-main.card:not(.opt) {
+    padding: 16px;
+    gap: 7px;
+    background:
+      linear-gradient(90deg, var(--banner), #071b2dbb 65%, #071b2d55),
+      linear-gradient(0deg, var(--banner), transparent),
+      var(--banner) url('./stadiums/default-stadium-480.webp') center / cover;
+  }
+
+  body .hero-main :is(.hero-intro, .today-empty) {
+    max-width: none;
+    font-size: 13px;
+  }
+
+  body .hero-main .eyebrow {
+    font-size: 9px;
+  }
+
+  body .hero .hero-copy {
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body :is(.button, .tab-button, .detail-tabs button, .mobile-nav button, .match-selection) {
+    transition:
+      background-color 150ms,
+      border-color 150ms,
+      box-shadow 150ms,
+      transform 150ms;
+  }
+
+  body .button:enabled:active {
+    transform: scale(0.98);
+  }
+
+  body :is(dialog[open], .section-block[data-view]:not(.tab-hidden), .detail-body) {
+    animation: reveal-panel 180ms ease-out;
+  }
+}
+
+@keyframes reveal-panel {
+  from {
+    opacity: 0.35;
+  }
+}
+
+@media (hover: hover) {
+  body .button:enabled:hover {
+    box-shadow: inset 0 0 0 2px var(--accent-text);
+  }
+}
+
+body :is(.model-page-heading, .section-heading, .modal-head) h2,
+body .card.page-content :is(h1, h2) {
+  text-transform: none;
+  letter-spacing: -0.025em;
+}
+
+body .card.page-content h1 {
+  margin-block: 0.65em;
+  font-size: clamp(26px, 4vw, 42px);
+}
+
+body .hero-main .hero-intro {
+  text-wrap: balance;
+}
+
+body :is(.account-menu, .join-view, .model-filter-panel, .detail-tabs) {
+  border-color: var(--line);
+  background-color: var(--surface);
+}
+
+body :is(dialog, .join-view) :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
 }
