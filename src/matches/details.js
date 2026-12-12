@@ -65,7 +65,12 @@ export function initDetails(context) {
   dialog.addEventListener(
     'error',
     (event) => {
-      if (event.target.matches?.('.sports-image')) event.target.remove();
+      const image = event.target;
+      if (!image.matches?.('.sports-image')) return;
+      const next = image.dataset.portraitFallback;
+      if (!next) return image.remove();
+      delete image.dataset.portraitFallback;
+      image.src = next;
     },
     true
   );
@@ -780,11 +785,28 @@ async function cupRun(league) {
 function emptyMatchTab(retryable) {
   return `<p class="sheet-note">Données indisponibles pour le moment. ${retryable ? '<button type="button" data-retry-sports="sheet">Réessayer</button>' : ''}</p>`;
 }
-function sportsImage(photo) {
+function sportsUrl(photo) {
   const url = photo?.href ?? photo;
   return typeof url === 'string' && /^https:\/\/(?:a[12]?|secure)\.espncdn\.com\//i.test(url)
-    ? `<img class="sports-image" alt="" src="${esc(url)}">`
+    ? url
     : '';
+}
+function sportsImage(photo, fallback = '') {
+  const url = sportsUrl(photo);
+  if (!url) return '';
+  const retry = fallback && fallback !== url ? ` data-portrait-fallback="${esc(fallback)}"` : '';
+  return `<img class="sports-image" loading="lazy" decoding="async" alt=""${retry} src="${esc(url)}">`;
+}
+
+export function playerPortrait(player) {
+  const athlete = player.athlete ?? {};
+  const explicit = [athlete.headshot, athlete.photo, player.photo].map(sportsUrl).find(Boolean);
+  // L’identifiant de la ligne de composition peut différer de celui du joueur.
+  const id = String(athlete.id ?? player.athleteId ?? '');
+  const byId = /^[1-9]\d{0,14}$/.test(id)
+    ? `https://a.espncdn.com/i/headshots/soccer/players/full/${id}.png`
+    : '';
+  return sportsImage(explicit || byId, byId);
 }
 const MATCH_TABS = {
   async lineup(showPartial) {
@@ -1105,7 +1127,7 @@ function matchPitch(players, side) {
       .split(/\s+/)
       .map((w) => w[0])
       .filter(Boolean);
-    const photo = sportsImage(a.headshot || a.photo || p.photo);
+    const photo = playerPortrait(p);
     const number = p.jersey ?? a.jersey;
     const info = [
       name,
