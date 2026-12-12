@@ -1,5 +1,6 @@
-// Instantané des portraits locaux. Les URL ESPN ne garantissent pas une image disponible.
+// Les correspondances ne garantissent pas qu'une URL distante restera disponible.
 import { readFile } from 'node:fs/promises';
+import { apiPhotos } from '../src/matches/api-player-photos.js';
 import { portraits } from '../src/matches/player-catalog.js';
 
 const clubs = JSON.parse(
@@ -13,22 +14,37 @@ const leagues = {
   'Serie A': 'ita.1',
   Bundesliga: 'ger.1'
 };
-const rows = ['Championnat,Club,ID ESPN,Effectif,Portraits locaux'];
+const rows = ['Championnat,Club,ID ESPN,Effectif,Portraits locaux,API-Football,Total référencé'];
 for (const [league, slug] of Object.entries(leagues)) {
   const members = standings[league].groups.flatMap((group) => group.rows);
   let total = 0,
     covered = 0,
-    count = 0;
+    count = 0,
+    remote = 0;
   for (const { id, name } of members) {
     const club = clubs[id];
     if (!club || club.league !== slug) throw Error('Effectif à actualiser pour ' + name);
     const players = Object.keys(club.players);
     const available = players.filter((key) => Object.hasOwn(portraits, key));
-    if (available.length) covered++;
+    const extra = players.filter((key) => !portraits[key] && apiPhotos[key]).length;
+    remote += extra;
+    if (available.length || extra) covered++;
     total += players.length;
     count += available.length;
-    rows.push([league, JSON.stringify(name), id, players.length, available.length].join(','));
+    rows.push(
+      [
+        league,
+        JSON.stringify(name),
+        id,
+        players.length,
+        available.length,
+        extra,
+        available.length + extra
+      ].join(',')
+    );
   }
-  console.error(`${league} : ${covered}/${members.length} clubs, ${count}/${total} joueurs`);
+  console.error(
+    `${league} : ${covered}/${members.length} clubs, ${count + remote}/${total} joueurs dont ${remote} via API-Football`
+  );
 }
 console.log(rows.join('\n'));

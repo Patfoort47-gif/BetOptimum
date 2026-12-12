@@ -1,0 +1,69 @@
+name: Vérifier les portraits des cinq championnats
+on:
+  workflow_dispatch:
+    inputs:
+      clubs:
+        description: Identifiants ESPN séparés par des virgules (vide pour tous)
+        type: string
+        required: false
+  schedule:
+    - cron: '17 1 13 12 *'
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Diagnostic sans publication
+        env:
+          CLUB_IDS: ${{ inputs.clubs }}
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+        run: node scripts/collect-api-portraits.mjs
+  remainder:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - name: Limiter le rattrapage au renouvellement du quota du 13 décembre 2026
+        id: window
+        run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v5
+        if: steps.window.outputs.day == '2026-12-13'
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        if: steps.window.outputs.day == '2026-12-13'
+        with:
+          node-version: 22
+      - name: Compléter uniquement les effectifs restants
+        if: steps.window.outputs.day == '2026-12-13'
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+        run: node scripts/collect-api-portraits.mjs --append
+      - name: Contrôler le fichier et les tests
+        if: steps.window.outputs.day == '2026-12-13'
+        run: npm test
+      - name: Enregistrer les correspondances pour la prochaine publication du calendrier
+        if: steps.window.outputs.day == '2026-12-13'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add src/matches/api-player-photos.js
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "BET-409 Compléter les portraits après renouvellement du quota"
+          gh auth setup-git
+          git pull --rebase origin main
+          git push origin HEAD:main
