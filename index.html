@@ -39,7 +39,7 @@
   <link rel="preload" href="fonts/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css?v=bet430">
   <link id="components-style" rel="stylesheet" href="styles/components.css?v=bet459">
-  <link rel="stylesheet" href="style.css?v=bet459-design1">
+  <link rel="stylesheet" href="style.css?v=bet459-leaders">
   <link rel="stylesheet" href="styles/audience-consent.css">
 <link rel="manifest" href="./manifest.webmanifest?v=bet407"><link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=bet387">  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7089768419314636" crossorigin="anonymous"></script>
 </head>
@@ -307,7 +307,11 @@
       </div>
     </section>
 
-    <section id="standings" class="section-block tab-hidden" data-view="standings" aria-label="Classement des championnats"><div class="section-heading"><div><p class="eyebrow">CHAMPIONNATS</p><h2>Classement des équipes</h2><p class="section-subtitle">Classements sportifs officiels par compétition. Source : ESPN.</p></div></div><div id="standings-leagues" class="filters" role="group" aria-label="Choisir un championnat"></div><p id="standings-analysis"></p><div id="standings-body" role="status"></div></section>
+    <section id="standings" class="section-block tab-hidden" data-view="standings" aria-label="Classement des championnats"><div class="section-heading"><div><p class="eyebrow">CHAMPIONNATS</p><h2>Classements par compétition</h2><p class="section-subtitle">Équipes, meilleurs buteurs et passeurs selon ESPN.</p></div></div><div id="standings-leagues" class="filters" role="group" aria-label="Choisir un championnat"></div><div class="standings-modes" role="group" aria-label="Type de classement">
+        <button type="button" data-standings-mode="teams" aria-pressed="true">Équipes</button>
+        <button type="button" data-standings-mode="scorers" aria-pressed="false">Buteurs</button>
+        <button type="button" data-standings-mode="assists" aria-pressed="false">Passeurs</button>
+      </div><p id="standings-analysis"></p><div id="standings-body" role="status"></div></section>
     <section id="profil" class="section-block tab-hidden" data-view="profile" aria-label="Profil"><div id="profile-page" class="profile-page"></div></section>
     <div hidden inert data-retired-rankings><div id="community"></div><div id="community-tabs"></div><div id="feed-dot"></div><div id="club-section-description"></div><select id="club-league-select"></select><div id="club-competition"></div><div id="my-league"></div><div id="club-general"></div><div id="podium"></div><div id="general-scope"></div><select id="general-sort"></select><select id="general-division"></select><select id="general-club"></select><input id="general-search"><div id="general-criteria"></div><div id="general-status"></div><div id="general-list"></div><button id="general-prev"></button><div id="general-page"></div><button id="general-next"></button><div id="my-leagues"></div><div id="league-catalog"></div><div id="follows-panel"></div><div id="private-leagues"></div><div id="club-progress-summary"></div><div id="challenge-list"></div><div id="badges-panel"></div><div id="fame-panel"></div></div>
       </main>
@@ -502,6 +506,6 @@
   <p id="pipeline-health" role="status" class="section-subtitle" hidden></p>
   <div id="toast" role="status" aria-live="polite"></div>
   <script type="module" src="./src/core/audience-measurement.js?v=product"></script>
-  <script type="module" src="app.js?v=bet459-461"></script>
+  <script type="module" src="app.js?v=bet459-461-leaders"></script>
 </body>
 </html>
