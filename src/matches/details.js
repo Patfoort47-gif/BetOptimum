@@ -63,7 +63,7 @@ export function initDetails(context) {
   ctx = context;
   dialog = document.querySelector('#detail-dialog');
   dialog.addEventListener('click', onSheetClick);
-  dialog.addEventListener(
+  addEventListener(
     'error',
     (event) => {
       const image = event.target;
@@ -308,6 +308,10 @@ async function renderBody() {
   const builder = current.type === 'team' ? TEAM_TABS[current.tab] : MATCH_TABS[current.tab];
   let html;
   try {
+    if (['squad', 'scorers', 'feed'].includes(current.tab)) {
+      await loadPortraits();
+      if (token !== renderToken || view !== current || !dialog.open) return;
+    }
     html = await builder((partial) => {
       if (token === renderToken && view === current && dialog.open) body.innerHTML = partial;
     });
@@ -601,9 +605,22 @@ function rankNote(item, ranks, league, unit) {
   const r = ranks.get(item.athlete?.id);
   return `<small class="leader-note">${r ? `${r.rank}${r.rank === 1 ? 'er' : 'e'} ${unit} de ${esc(league)}${r.tied ? ' (ex aequo)' : ''}` : `Hors top 50 de ${esc(league)}`}</small>`;
 }
+let catalog = {};
+async function loadPortraits() {
+  const data = await import('./player-catalog.js').catch(() => null);
+  if (data) catalog = data.portraits;
+  return catalog;
+}
+
+export function playerFace(player, portraits = catalog) {
+  const words = (player.athlete?.displayName ?? '').trim().split(/\s+/);
+  const initials = (words[0][0] ?? '') + (words.length > 1 ? words.at(-1)[0] : '');
+  return `<span class="player-face" aria-hidden="true">${esc(initials)}${playerPortrait(player, portraits)}</span>`;
+}
+
 function leaderList(items, key, unit, ranks = null, league = null) {
   if (!items.length) return unavailable(`Aucun ${unit} pour le moment.`);
-  return `<ol class="leader-list">${items.map((item, index) => `<li><span class="leader-rank" ${item.competitionRank === 1 ? 'data-first' : ''}>${item.competitionRank ?? index + 1}</span><span class="leader-name"><strong>${esc(item.athlete?.displayName)}</strong>${rankNote(item, ranks, league, unit)}${item.athlete?.team ? `<button class="leader-team" ${teamAttrs(item.athlete.team.id, item.athlete.team.displayName, item.athlete.team.logos?.[0]?.href, league ?? standingsView.league)}>${ctx.logoTag('crest mini', item.athlete.team.logos?.[0]?.href, item.athlete.team.displayName)}${esc(item.athlete.team.displayName)}</button>` : ''}</span><span class="leader-value"><b>${leaderValue(item, key)}</b>${matchesPlayed(item) ? `<small>${matchesPlayed(item)} matchs</small>` : ''}</span></li>`).join('')}</ol>`;
+  return `<ol class="leader-list">${items.map((item, index) => `<li><span class="leader-rank" ${item.competitionRank === 1 ? 'data-first' : ''}>${item.competitionRank ?? index + 1}</span>${playerFace(item)}<span class="leader-name"><strong>${esc(item.athlete?.displayName)}</strong>${rankNote(item, ranks, league, unit)}${item.athlete?.team ? `<button class="leader-team" ${teamAttrs(item.athlete.team.id, item.athlete.team.displayName, item.athlete.team.logos?.[0]?.href, league ?? standingsView.league)}>${ctx.logoTag('crest mini', item.athlete.team.logos?.[0]?.href, item.athlete.team.displayName)}${esc(item.athlete.team.displayName)}</button>` : ''}</span><span class="leader-value"><b>${leaderValue(item, key)}</b>${matchesPlayed(item) ? `<small>${matchesPlayed(item)} matchs</small>` : ''}</span></li>`).join('')}</ol>${portraitCredits(items, catalog)}`;
 }
 const leagueLeaders = (league) =>
   espn(`site/v2/sports/soccer/${slugOf(league)}/statistics`, 1800000);
@@ -618,7 +635,7 @@ const TEAM_TABS = {
       ]),
       athletes = data.athletes ?? [];
     const eleven = typical
-      ? `<section class="typical"><div class="typical-head"><div><h3>Équipe type</h3><p class="sheet-note">Les titulaires les plus utilisés sur les ${typical.matches} derniers matchs officiels, dans le schéma le plus fréquent.</p></div><span class="formation">${esc(typical.formation)}</span></div>${pitch(typical.players, 'home')}</section>`
+      ? `<section class="typical"><div class="typical-head"><div><h3>Équipe type</h3><p class="sheet-note">Les titulaires les plus utilisés sur les ${typical.matches} derniers matchs officiels, dans le schéma le plus fréquent.</p></div><span class="formation">${esc(typical.formation)}</span></div>${pitch(typical.players, 'home')}${portraitCredits(typical.players, catalog)}</section>`
       : '';
     if (!athletes.length) return eleven + unavailable('Effectif non publié pour cette équipe.');
     return (
@@ -629,9 +646,13 @@ const TEAM_TABS = {
           .filter((a) => a.position?.abbreviation === code)
           .sort((a, b) => Number(a.jersey ?? 99) - Number(b.jersey ?? 99));
         return players.length
-          ? `<h4 class="table-title">${label} <small>${players.length}</small></h4><ul class="squad-list">${players.map((a) => `<li><span class="jersey">${esc(a.jersey ?? '')}</span><strong>${esc(a.displayName)}</strong><span class="squad-meta">${a.age ? `${a.age} ans` : ''}${a.flag?.href ? `<img src="${esc(a.flag.href)}" alt="" loading="lazy">${esc(a.flag.alt ?? '')}` : ''}</span></li>`).join('')}</ul>`
+          ? `<h4 class="table-title">${label} <small>${players.length}</small></h4><ul class="squad-list">${players.map((a) => `<li><span class="jersey">${esc(a.jersey ?? '')}</span>${playerFace({ athlete: a })}<strong>${esc(a.displayName)}</strong><span class="squad-meta">${a.age ? `${a.age} ans` : ''}${a.flag?.href ? `<img src="${esc(a.flag.href)}" alt="" loading="lazy">${esc(a.flag.alt ?? '')}` : ''}</span></li>`).join('')}</ul>`
           : '';
-      }).join('')
+      }).join('') +
+      portraitCredits(
+        athletes.map((athlete) => ({ athlete })),
+        catalog
+      )
     );
   },
   async tables() {
@@ -1032,12 +1053,17 @@ const MATCH_TABS = {
       events = (data.keyEvents ?? []).map(feedItem).filter(Boolean).reverse(),
       comments = (data.commentary ?? []).slice().reverse();
     if (!events.length) return unavailable("Le fil du match commencera au coup d'envoi.");
-    return `<ol class="match-feed">${events.join('')}</ol>${comments.length ? `<details class="commentary"><summary>Commentaire complet (en anglais)</summary><ol>${comments.map((c) => `<li><b>${esc(c.time?.displayValue ?? '')}</b>${esc(c.text)}</li>`).join('')}</ol></details>` : ''}`;
+    return `<ol class="match-feed">${events.join('')}</ol>${portraitCredits(
+      (data.keyEvents ?? []).flatMap((e) => e.participants ?? []),
+      catalog
+    )}${comments.length ? `<details class="commentary"><summary>Commentaire complet (en anglais)</summary><ol>${comments.map((c) => `<li><b>${esc(c.time?.displayValue ?? '')}</b>${esc(c.text)}</li>`).join('')}</ol></details>` : ''}`;
   }
 };
 function feedItem(event) {
   const type = event.type?.type ?? '',
-    names = (event.participants ?? []).map((p) => esc(p.athlete?.displayName)).filter(Boolean),
+    names = (event.participants ?? [])
+      .filter((p) => p.athlete?.displayName)
+      .map((p) => playerFace(p) + ' ' + esc(p.athlete.displayName)),
     clock = esc(event.clock?.displayValue ?? ''),
     side =
       event.team?.id && String(event.team.id) === String(sideId('away'))
@@ -1120,7 +1146,7 @@ function lineupView(lineups, portraits, requested) {
       const subs = team.roster.roster.filter((p) => !p.starter);
       const bench =
         team.official && subs.length
-          ? `<details class="subs"><summary>${esc(team.name)} · Remplaçants (${subs.length})</summary><ul>${subs.map((p) => `<li><span class="jersey">${esc(p.jersey ?? '')}</span>${esc(p.athlete?.displayName)}</li>`).join('')}</ul></details>`
+          ? `<details class="subs"><summary>${esc(team.name)} · Remplaçants (${subs.length})</summary><ul>${subs.map((p) => `<li><span class="jersey">${esc(p.jersey ?? '')}</span>${playerFace(p, portraits)}${esc(p.athlete?.displayName)}</li>`).join('')}</ul></details>`
           : '';
       const note = team.official
         ? ''
@@ -1128,11 +1154,13 @@ function lineupView(lineups, portraits, requested) {
       return `<div ${attr(team)}>${note}${bench}</div>`;
     })
     .join('');
-  const starters = lineups.flatMap((team) => team.roster?.roster.filter((p) => p.starter) ?? []);
+  const credited = lineups.flatMap(
+    (team) => team.roster?.roster.filter((p) => p.starter || team.official) ?? []
+  );
   const pitch = halves
     ? `<div class="pitch match-pitch ${selected === 'both' ? 'dual' : ''}">${pitchLines}${halves}</div>`
     : '';
-  return `${choices}<div class="lineup-board">${pitch}${extras}${portraitCredits(starters, portraits)}</div>`;
+  return `${choices}<div class="lineup-board">${pitch}${extras}${portraitCredits(credited, portraits)}</div>`;
 }
 // Placement sur le terrain : une ligne par rôle (gardien en bas, attaque en haut), de gauche à droite selon le poste.
 function role(abbr = '') {
@@ -1165,10 +1193,12 @@ function playerRows(players) {
 }
 const pitchLines = `<svg class="pitch-lines" viewBox="0 0 300 400" preserveAspectRatio="none" aria-hidden="true"><rect x="8" y="8" width="284" height="384" rx="4"/><path d="M8 200H292"/><circle cx="150" cy="200" r="38"/><path d="M80 392V330H220V392M115 392V365H185V392M80 8V70H220V8M115 8V35H185V8"/></svg>`;
 function portraitCredits(players, portraits) {
+  const seen = new Set();
   const links = players
     .map((p) => {
       const id = p.athlete?.id ?? p.athleteId;
-      if (!Object.hasOwn(portraits, id)) return '';
+      if (!Object.hasOwn(portraits, id) || seen.has(String(id))) return '';
+      seen.add(String(id));
       const { name, source, artist, license, licenseUrl } = portraits[id];
       const link = (url, text) =>
         `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>`;
@@ -1258,7 +1288,7 @@ function pitch(players, side) {
       return list
         .map(
           (p, i) =>
-            `<span class="player" style="left:${((i + 1) / (list.length + 1)) * 100}%;top:${y}%"><b>${esc(p.jersey ?? '')}${p.starts ? `<em title="${p.starts} titularisation${p.starts > 1 ? 's' : ''}">${p.starts}</em>` : ''}</b><small>${esc(p.athlete?.shortName ?? p.athlete?.displayName ?? '')}</small></span>`
+            `<span class="player" style="left:${((i + 1) / (list.length + 1)) * 100}%;top:${y}%"><b>${esc(p.jersey ?? '')}${playerPortrait(p, catalog)}${p.starts ? `<em title="${p.starts} titularisation${p.starts > 1 ? 's' : ''}">${p.starts}</em>` : ''}</b><small>${p.jersey ? esc(p.jersey) + ' ' : ''}${esc(p.athlete?.shortName ?? p.athlete?.displayName ?? '')}</small></span>`
         )
         .join('');
     })
@@ -1409,7 +1439,8 @@ export async function showStandings() {
       );
     else {
       const { league, mode } = standingsView;
-      html = leagueLeaderboard(await leagueLeaders(league), mode, league);
+      const [data] = await Promise.all([leagueLeaders(league), loadPortraits()]);
+      html = leagueLeaderboard(data, mode, league);
     }
   } catch (error) {
     console.error(error);

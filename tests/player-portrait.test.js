@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formationRows, playerPortrait } from '../src/matches/details.js';
+import { formationRows, playerFace, playerPortrait } from '../src/matches/details.js';
 
 const portrait = 'https://a.espncdn.com/i/headshots/soccer/players/full/250166.png';
 
@@ -110,4 +110,14 @@ test('Compo : en 3-5-2, les pistons restent devant les trois centraux', () => {
     rows[2].map((p) => p.position.abbreviation),
     ['LWB', 'CM', 'CM', 'CM', 'RWB']
   );
+});
+
+test('Listes : même portrait que sur le terrain et initiales si la photo manque', () => {
+  const player = { athlete: { id: 250166, displayName: 'Kylian Mbappé' } };
+  const face = playerFace(player, portraits);
+  assert.ok(face.includes(playerPortrait(player, portraits)));
+  assert.match(face, />KM<img/);
+  const missing = playerFace({ athlete: { displayName: '<test> Nom' } });
+  assert.match(missing, /&lt;N/);
+  assert.doesNotMatch(missing, /<img|<test>/);
 });
