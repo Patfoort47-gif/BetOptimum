@@ -448,7 +448,7 @@ function loadDetailStyles() {
   return (detailStyles ??= new Promise((resolve, reject) => {
     const link = document.createElement('link');
     link.rel = 'stylesheet';
-    link.href = 'styles/details.css?v=bet409';
+    link.href = 'styles/details.css?v=bet409-faces';
     link.addEventListener('load', resolve, { once: true });
     link.addEventListener(
       'error',
@@ -465,7 +465,7 @@ function loadDetailStyles() {
 function ensureDetails() {
   if (!detailsPromise)
     detailsPromise = Promise.all([
-      import('./src/matches/details.js?v=archive-partage-leaders'),
+      import('./src/matches/details.js?v=archive-partage-leaders-faces'),
       loadDetailStyles()
     ])
       .then(
