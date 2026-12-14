@@ -323,9 +323,12 @@ export function seoPages(fixtures, forecasts, history, now = Date.now()) {
     'Retrouvez les analyses de rencontres, les données observées et les probabilités conservées avant le coup d’envoi.',
     section(
       'Rencontres à venir',
-      matchRows(upcoming.filter((m) => featured.get(m.id)?.probabilities))
+      matchRows(
+        upcoming.filter((m) => featured.get(m.id)?.probabilities),
+        Infinity
+      )
     ) +
-      section('Prévisions archivées', matchRows(archived)) +
+      section('Prévisions archivées', matchRows(archived, Infinity)) +
       sectionIf(
         'Exemple à vérifier après le match',
         exampleSections.methodologie
@@ -451,6 +454,7 @@ export function seoPages(fixtures, forecasts, history, now = Date.now()) {
         (other.length ? section('Autres analyses de la compétition', matchRows(other)) : ''),
       {
         parent: ['/analyses/', 'Analyses'],
+        capturedAt: m.capturedAt,
         index: Boolean(
           m.probabilities &&
             !m.voided &&

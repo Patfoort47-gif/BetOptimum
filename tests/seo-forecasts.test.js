@@ -125,3 +125,17 @@ test('le répertoire des analyses distingue une prévision publiée du calendrie
   assert.match(analysis.body, /Buts estimés par le modèle/);
   assert.doesNotMatch(analysis.body, /Confrontations directes/);
 });
+
+test('le répertoire relie aussi les analyses après la douzième rencontre', () => {
+  const fixtures = {
+    ...feed(match),
+    matches: Array.from({ length: 14 }, (_, i) => ({ ...match, id: `espn-${100 + i}` }))
+  };
+  const snapshots = captureForecasts([], fixtures, before);
+  assert.equal(snapshots.length, 14);
+  for (const now of [before, '2026-12-08']) {
+    const pages = seoPages(fixtures, snapshots, [], Date.parse(now));
+    const directory = pages.find((page) => page.path === '/analyses/');
+    for (const { path } of snapshots) assert.ok(directory.body.includes(`href="${path}"`));
+  }
+});
