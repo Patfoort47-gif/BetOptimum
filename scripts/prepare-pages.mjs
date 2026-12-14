@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { seoPages } from './seo/pages.mjs';
-import { writePages } from './seo/render.mjs';
+import { link, list, writePages } from './seo/render.mjs';
 import { readForecasts } from './seo/snapshots.mjs';
 import { prerenderModelOverview, prerenderSeo } from './prerender-seo.mjs';
 import { renderPublicPredictionResults } from './prerender-prediction-results.mjs';
@@ -196,11 +196,20 @@ export async function preparePages(out = new URL('../_site/', import.meta.url)) 
 </html>
 `
   );
-  await writePages(out, seoPages(fixtures, await readForecasts(), predictionHistory));
-  const index = prerenderSeo(indexSource, fixtures).replace(
-    '<!-- home-history-preview -->',
-    prerenderModelOverview(predictionHistory)
-  );
+  const pages = seoPages(fixtures, await readForecasts(), predictionHistory);
+  await writePages(out, pages);
+  const analyses = pages
+    .filter((page) => page.index && page.parent?.[0] === '/analyses/')
+    .sort((a, b) => Date.parse(b.capturedAt) - Date.parse(a.capturedAt))
+    .slice(0, 4)
+    .map((page) => link(page.path, page.title));
+  const index = prerenderSeo(indexSource, fixtures)
+    .replace('<!-- home-analysis-links -->', () =>
+      analyses.length
+        ? `<nav aria-label="Analyses publiées">${list(analyses)}${link('/analyses/', 'Toutes les analyses')}</nav>`
+        : ''
+    )
+    .replace('<!-- home-history-preview -->', prerenderModelOverview(predictionHistory));
   await writeFile(
     new URL('index.html', out),
     index.replace(
