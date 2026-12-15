@@ -38,13 +38,25 @@ def normalize(name):
     return ''.join(c for c in value if c.isalnum())
 
 
+# Alias de clubs explicites, sans rapprochement approximatif entre noms de joueurs.
+ALIASES = {
+    'brightonhovealbion': {'brighton', 'brightonandhovealbion'},
+    'ajauxerre': {'auxerre'},
+    'deportivo': {'deportivolacoruna', 'deportivodelacoruna'},
+    'athleticclub': {'athleticbilbao'},
+    'lehavreac': {'lehavre'},
+    'parissaintgermain': {'psg'},
+    'internazionale': {'intermilan'},
+}
+
+
 def select(payload, name, club):
     if not isinstance(payload, dict) or 'player' not in payload:
         raise ValueError('format de réponse inattendu')
     matches = [p for p in payload['player'] or []
-               if p.get('strSport') == 'Soccer'
+               if p.get('strSport') in ('Soccer', 'Football')
                and normalize(p.get('strPlayer')) == normalize(name)
-               and normalize(p.get('strTeam')) == normalize(club)]
+               and normalize(p.get('strTeam')) in {normalize(club), *ALIASES.get(normalize(club), ())}]
     if len(matches) != 1:
         return None
     return matches[0]
@@ -92,7 +104,13 @@ def check(name, club):
     payload = json.loads(download(SEARCH + urlencode({'p': name}), 2_000_000))
     player = select(payload, name, club)
     if not player:
-        return 'aucune correspondance unique', None
+        rows = payload['player'] or []
+        if not rows:
+            return 'aucune fiche', None
+        same = [p for p in rows if normalize(p.get('strPlayer')) == normalize(name)]
+        return (f'{len(rows)} fiches, {len(same)} noms exacts, '
+                f'{sum(bool(p.get("strCutout")) for p in same)} détourages, '
+                'sport ou club non confirmé ou homonyme'), None
     url = player.get('strCutout') or ''
     if not CUTOUT.fullmatch(url):
         return 'joueur trouvé sans détourage admissible', None

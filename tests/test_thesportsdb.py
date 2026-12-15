@@ -11,6 +11,7 @@ class Portraits(unittest.TestCase):
         def select(*rows):
             return db.select({"player": list(rows)}, "Eric Test", "Paris Saint Germain")
         self.assertEqual(select(row), row)
+        self.assertEqual(select(dict(row, strTeam='PSG'))['strTeam'], 'PSG')
         self.assertIsNone(select(row, row))
         self.assertIsNone(select(dict(row, strTeam="Other")))
         self.assertIsNone(select(dict(row, strSport="Rugby")))

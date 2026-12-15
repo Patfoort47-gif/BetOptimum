@@ -23,7 +23,7 @@ jobs:
       - run: |
           python3 -m pip install --only-binary=:all: Pillow==12.2.0
       - run: python3 -m unittest discover -s tests -p test_thesportsdb.py
-      - name: Tester dix joueurs sans publier les images
+      - name: Tester dix joueurs et distinguer les fiches absentes des homonymes
         env:
           OFFSET: ${{ inputs.offset || 0 }}
         run: python3 scripts/thesportsdb.py "$OFFSET"
