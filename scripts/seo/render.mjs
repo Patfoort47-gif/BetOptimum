@@ -108,6 +108,17 @@ ${body}
     .filter(([href]) => href !== path)
     .map(([href, label]) => link(href, label))
     .join(' · ')}</nav>
+<nav aria-label="Informations et prévention">${[
+    ['/etudes/', 'Études'],
+    ['/politique-editoriale/', 'Politique éditoriale'],
+    ['/a-propos/', 'Sources'],
+    ['/contact/', 'Assistance'],
+    ['/mentions-legales/', 'Mentions légales'],
+    ['/prevention/', 'Prévention']
+  ]
+    .filter(([href]) => href !== path)
+    .map(([href, title]) => link(href, title))
+    .join(' · ')}</nav>
 <p>Paris virtuels · 18+ · Aucune garantie de gain. ${link('/confidentialite/', 'Confidentialité')}</p>
 <button type="button" class="button secondary" data-audience-preferences hidden>Préférences de mesure d’audience</button>
 </footer>

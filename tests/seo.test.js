@@ -59,6 +59,12 @@ test('publication avec sitemap sans ancres, robots et image sociale', async () =
     assert.equal(new Set(urls).size, urls.length);
     for (const path of [
       ...paths,
+      'etudes/',
+      'contact/',
+      'politique-editoriale/',
+      'a-propos/',
+      'mentions-legales/',
+      'prevention/',
       'performances/',
       'methodologie/',
       'conseils/',
@@ -75,6 +81,8 @@ test('publication avec sitemap sans ancres, robots et image sociale', async () =
       assert.ok(page.includes('<link rel="canonical" href="' + url + '">'));
       assert.doesNotMatch(page, /<meta name="robots" content="noindex/);
       assert.equal((page.match(/<h1\b/g) || []).length, 1);
+      if (!paths.includes(path.slice(1))) assert.doesNotMatch(page, /adsbygoogle\.js/);
+      if (path === '/etudes/') assert.match(page, /predictions-history\.json/);
       if (path === '/equipes/' || path === '/conseils/') {
         assert.match(page, /<section><h2>[^<]+<\/h2><ul>/, url);
       }

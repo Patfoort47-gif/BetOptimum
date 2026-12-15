@@ -197,6 +197,52 @@ export async function preparePages(out = new URL('../_site/', import.meta.url)) 
 `
   );
   const pages = seoPages(fixtures, await readForecasts(), predictionHistory);
+  // Les fenêtres de l’application et les pages publiques partagent les mêmes textes.
+  for (const [id, path, title, description] of [
+    [
+      'about',
+      'a-propos',
+      'À propos de PronoSafe',
+      'Découvrez le projet, les données sportives utilisées et les limites de la simulation.'
+    ],
+    [
+      'contact',
+      'contact',
+      'Assistance et corrections',
+      'Comment documenter une erreur de score ou de calcul et gérer les informations de son compte.'
+    ],
+    [
+      'legal',
+      'mentions-legales',
+      'Mentions légales',
+      'Édition, hébergement, financement publicitaire et droits sur les contenus de PronoSafe.'
+    ],
+    [
+      'responsible',
+      'prevention',
+      'Prévenir les risques liés aux paris',
+      'Repérez les signes de perte de contrôle et trouvez les services d’aide accessibles en France.'
+    ]
+  ]) {
+    const body = indexSource
+      .split('<dialog id="' + id + '-dialog"')[1]
+      ?.split('</dialog>')[0]
+      .split('<div class="page-content">')[1]
+      ?.replace(/<\/div>\s*$/, '')
+      .replace(/<(\/?)h3\b/g, '<$1h2');
+    if (!body) throw new Error('Fenêtre absente ' + id);
+    pages.push({ path: '/' + path + '/', title, description, body });
+  }
+  pages.push({
+    path: '/politique-editoriale/',
+    title: 'Politique éditoriale de PronoSafe',
+    description:
+      'Comment lire, vérifier et signaler les analyses statistiques publiées sur PronoSafe.',
+    body: `
+    <section><h2>Qui produit les chiffres ?</h2><p>L’éditeur de PronoSafe définit les règles du modèle. Les fiches de match et les études sont générées automatiquement à partir des données disponibles. Les scores proviennent du suivi sportif et les probabilités sont des estimations calculées par PronoSafe. Les études peuvent inclure plusieurs versions du modèle.</p><p><a href="/a-propos/">Sources par type de donnée</a> · <a href="/methodologie/">Méthode de calcul</a></p></section>
+    <section><h2>Avant et après le match</h2><p>Une prévision datée permet de retrouver ce que le modèle estimait avant le coup d’envoi. Quand un score est corrigé, le bilan peut changer. Pour vérifier un cas, comparez la date de capture, le marché, le score et le statut dans le <a href="/data/predictions-history.json">registre public</a>. Les <a href="/etudes/">études</a> incluent les échecs et précisent les exclusions.</p><p><a href="/contact/">Documenter une erreur</a></p></section>
+    <section><h2>Publicité et indépendance</h2><p>Les annonces éventuelles ne participent ni au calcul des probabilités ni au choix des sélections. Une cote réelle sert de référence pour une simulation fictive. PronoSafe ne prend aucune mise et ne verse aucun gain.</p><p><a href="/confidentialite/#stockage">Cookies et stockage</a> · <a href="/prevention/">Prévention des risques</a></p></section>`
+  });
   await writePages(out, pages);
   const analyses = pages
     .filter((page) => page.index && page.parent?.[0] === '/analyses/')

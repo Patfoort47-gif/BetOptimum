@@ -88,6 +88,7 @@
           <button type="button" class="button secondary" data-tutorial-launch>Guide de simulation</button>
           <a class="button secondary" id="resume-simulations" href="#bankroll" data-home-tab="bankroll" hidden>Retrouver mes simulations</a>
         </div>
+        <p><a href="./etudes/">Le modèle tient-il ses promesses ?</a> Comparez les probabilités annoncées aux résultats et découvrez les erreurs les plus marquantes.</p>
         <ul class="home-reassurance" aria-label="Les engagements de PronoSafe">
           <li>100 % virtuel.</li>
           <li>Sans argent réel.</li>
@@ -350,12 +351,18 @@
       </nav>
       <nav class="footer-col" aria-label="À propos">
         <h3>À propos</h3>
+        <a href="./a-propos/">Présentation et sources</a>
+        <a href="./politique-editoriale/">Politique éditoriale</a>
+        <a href="./contact/">Assistance et corrections</a>
         <button data-open-dialog="about-dialog">Qui sommes-nous</button>
         <button data-open-dialog="about-dialog" data-section="methode">Méthode et sources</button>
         <button data-open-dialog="contact-dialog">Assistance</button>
       </nav>
       <nav class="footer-col" aria-label="Informations légales">
         <h3>Légal</h3>
+        <a href="./mentions-legales/">Informations sur l’éditeur</a>
+        <a href="./confidentialite/#stockage">Données et cookies</a>
+        <a href="./prevention/">Prévention des risques</a>
         <button data-open-dialog="legal-dialog">Mentions légales</button>
         <button data-open-dialog="privacy-dialog">Confidentialité</button>
         <button data-open-dialog="terms-dialog">Conditions d'utilisation</button>
@@ -372,13 +379,13 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <span>© <span id="footer-year">2026</span> PronoSafe · Projet personnel non commercial</span>
+      <span>© <span id="footer-year">2026</span> PronoSafe · Simulation pédagogique de football</span>
       <span>Calendrier, scores et logos : ESPN · Forme : football-data.org · Cotes : PropLine et The Odds API pour la Ligue 2 selon disponibilité. Les cotes « MOYENNE » viennent des bookmakers, les autres sont estimées par le modèle.</span>
     </div>
   </footer>
 
   <dialog id="about-dialog" class="page-dialog" aria-labelledby="about-dialog-title"><div class="modal-head"><div><p class="eyebrow">À PROPOS</p><h2 id="about-dialog-title">Qui sommes-nous</h2></div><button class="icon-button" data-close-dialog aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="page-content">
-    <p>PronoSafe est un projet personnel et non commercial. Il aide à analyser les matchs de football avec des statistiques plutôt qu'à l'intuition, et à s'entraîner avec une bankroll virtuelle. Aucun argent réel n'est engagé sur le site.</p>
+    <p>PronoSafe est un projet personnel d’analyse statistique. Il aide à analyser les matchs de football avec des statistiques plutôt qu'à l'intuition, et à s'entraîner avec une bankroll virtuelle. Aucun argent réel n'est engagé sur le site.</p>
     <h3 id="methode">Méthode</h3>
     <p>Pour chaque match, un modèle de Poisson estime le nombre de buts de chaque équipe à partir de leur forme récente. Il en déduit les probabilités du 1N2, du « plus de 2,5 buts » et de « les deux équipes marquent ». Une cote est signalée comme value bet quand la probabilité estimée dépasse celle que la cote suggère. Le pronostic conseillé est figé avant le coup d'envoi, pour que le bilan affiché après le match soit honnête.</p>
     <h3>Sources</h3>
@@ -387,6 +394,9 @@
     <p class="page-warning">Les analyses mesurent la cohérence des données, jamais une certitude. Aucun résultat n'est garanti.</p>
   </div></dialog>
   <dialog id="contact-dialog" class="page-dialog" aria-labelledby="contact-dialog-title"><div class="modal-head"><div><p class="eyebrow">AIDE</p><h2 id="contact-dialog-title">Assistance</h2></div><button class="icon-button" data-close-dialog aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="page-content">
+    <h3>Signaler une erreur dans une analyse</h3>
+    <p>Relevez le lien de la page, les équipes, la date de la rencontre et la donnée concernée. Pour un score contesté, joignez la source officielle et précisez si elle inclut les prolongations. Ne communiquez jamais de mot de passe ni de code de connexion.</p>
+    <h3>Aide à l’utilisation</h3>
     <p>Pour comprendre les cotes, les pronostics et la simulation, consultez la rubrique « Aide et lexique ».</p>
     <p>La mesure d’audience est opérée par Google Analytics avec votre accord. Vous pouvez gérer cet accord via les préférences de mesure d’audience.</p>
     <p>Pour exporter vos données, modifier votre adresse e-mail ou supprimer votre compte, ouvrez Mon profil, puis Compte et confidentialité.</p>
@@ -397,7 +407,7 @@
     <h3>Hébergement</h3>
     <p>GitHub Pages, service de GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis.</p>
     <p>Comptes et synchronisation : Supabase, Inc. (supabase.com).</p>
-    <p>Publicité : les annonces sont fournies par Google AdSense.</p>
+    <p>Le site peut afficher des annonces Google AdSense. Les recettes publicitaires éventuelles ne dépendent pas du résultat des simulations.</p>
     <h3>Nature du service</h3>
     <p>PronoSafe n'est pas un opérateur de jeux d'argent. Le site ne prend aucune mise, ne verse aucun gain et n'est affilié à aucun bookmaker. Les paris y sont fictifs et la bankroll est virtuelle.</p>
     <h3>Propriété intellectuelle</h3>

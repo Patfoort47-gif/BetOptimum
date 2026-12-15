@@ -1,3 +1,4 @@
+import { matchReading, studies } from './studies.mjs';
 import { escapeHtml as e } from '../../src/core/html.js';
 import { parisDate, poisson } from '../../src/model/model.js';
 import { marketSpec } from '../../src/model/markets.js';
@@ -348,6 +349,8 @@ export function seoPages(fixtures, forecasts, history, now = Date.now()) {
       ])
   );
 
+  const publicRows = publicPredictionHistory(history).filter((row) => row.date <= today);
+  const selections = new Map(publicPredictionHistory(history).map((row) => [row.id, row]));
   for (const m of featured.values()) {
     const path = m.path;
     if (!/^\/analyses\/[a-z0-9-]+-espn-\d+\/$/.test(path)) continue;
@@ -439,6 +442,7 @@ export function seoPages(fixtures, forecasts, history, now = Date.now()) {
         section('Résultat', paragraph(resultText)) +
         (hasScore(m) && m.verifiedAt ? `<p>Score vérifié le ${time(m.verifiedAt)}.</p>` : '') +
         section('Probabilités du modèle de Poisson', probs) +
+        matchReading(m, selections.get(m.id)) +
         stats +
         sectionIf(
           'Confrontations directes dans l’historique disponible',
@@ -740,7 +744,12 @@ export function seoPages(fixtures, forecasts, history, now = Date.now()) {
     key,
     marketSpec(key)?.label ?? key
   ]);
-  const publicRows = publicPredictionHistory(history).filter((row) => row.date <= today);
+  add(
+    '/etudes/',
+    'Fiabilité des prévisions de football de PronoSafe',
+    'Comparez les probabilités publiées aux résultats réels, par compétition et par niveau de confiance. Retrouvez aussi les erreurs du modèle.',
+    studies(publicRows, forecasts)
+  );
   const datedSelections = publicRows.filter(
     (row) => Date.parse(row.capturedAt) < Date.parse(row.kickoff)
   );
@@ -775,9 +784,10 @@ export function seoPages(fixtures, forecasts, history, now = Date.now()) {
     '/performances/',
     'Performances des pronostics football',
     'Consultez le bilan historique des pronostics, le taux de réussite et le ROI de la simulation.',
-    paragraph(
-      `${publicRows.length} pronostics dans le registre public depuis le 1er novembre 2026, toutes origines de cotes confondues. Les tableaux retiennent par défaut les cotes bookmaker d’origine vérifiée. Le résultat sportif provient du registre ; les mises et le rendement sont simulés.`
-    ) +
+    '<p><a href="/etudes/">Étudier les écarts entre prévisions et résultats</a></p>' +
+      paragraph(
+        `${publicRows.length} pronostics dans le registre public depuis le 1er novembre 2026, toutes origines de cotes confondues. Les tableaux retiennent par défaut les cotes bookmaker d’origine vérifiée. Le résultat sportif provient du registre ; les mises et le rendement sont simulés.`
+      ) +
       section(
         'Bilan et périodes',
         table(
