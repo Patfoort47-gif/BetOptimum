@@ -1,0 +1,27 @@
+name: Contrôler les 773 portraits TheSportsDB
+on:
+  push:
+    branches: [audit-thesportsdb-773]
+    paths: ['.github/workflows/audit-thesportsdb.yml']
+permissions:
+  contents: read
+concurrency: diagnostic-thesportsdb
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m pip install --only-binary=:all: Pillow==12.2.0 opencv-python-headless==4.12.0.88
+      - run: python3 -m unittest discover -s tests -p test_thesportsdb.py
+      - run: python3 scripts/audit-thesportsdb.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bilan-thesportsdb
+          path: audit.jsonl
+          retention-days: 3
+          if-no-files-found: error
