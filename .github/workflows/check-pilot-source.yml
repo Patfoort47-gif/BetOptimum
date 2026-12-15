@@ -20,19 +20,13 @@ jobs:
           import json, re, html
           from thesportsdb import SEARCH, download, select, decode, CUTOUT
           from urllib.request import urlopen
-          for path in ('terms', 'terms_conditions', 'api.php'):
+          for path in ('docs_terms_of_use.php',):
               try:
                   with urlopen('https://www.thesportsdb.com/' + path, timeout=15) as page:
                       raw = page.read(500000).decode('utf8','replace')
                   raw = re.sub(r'<(script|style).*?</\1>', '', raw, flags=re.I|re.S)
                   print('SOURCE', path, re.findall(r'href="([^"]*terms[^"]*)"',raw,re.I)[:3])
                   plain = ' '.join(html.unescape(re.sub('<[^>]+>', ' ', raw)).split())
-                  for line in re.findall(r'.{0,95}(?:commercial|copyright|hotlink|attribut|redistribut|free key|gambling|betting|license).{0,170}',plain,re.I)[:20]:
-                      print('CONDITION',line)
+                  for i in range(0,len(plain),500): print('CONDITION',plain[i:i+500])
               except Exception as e:
                   print('SOURCE',path,str(e))
-          player=select(json.loads(download(SEARCH+'p=Kaoru+Mitoma',2000000)), 'Kaoru Mitoma','Brighton & Hove Albion')
-          if player and CUTOUT.fullmatch(player.get('strCutout') or ''):
-              decode(download(player['strCutout'],8000000))
-              print('PILOTE',player['strCutout'],player['idPlayer'])
-          PY
