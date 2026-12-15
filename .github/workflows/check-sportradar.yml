@@ -1,0 +1,70 @@
+name: Vérifier les portraits Sportradar
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/check-sportradar.yml"]
+  workflow_dispatch:
+    inputs:
+      image_path:
+        description: Chemin de portrait sur api.sportradar.com sans clé ni paramètres (vide pour contrôler uniquement la présence du secret)
+        type: string
+        required: false
+permissions: {}
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Vérifier la configuration du dépôt
+        env:
+          CONFIGURED: ${{ secrets.SPORTRADAR_API_KEY != '' }}
+        run: |
+          if [ "$CONFIGURED" != true ]; then
+            echo "::error::Secret SPORTRADAR_API_KEY absent ou inaccessible."
+            exit 1
+          fi
+          echo "Secret disponible. Sa présence ne valide pas les droits Images."
+      - name: Installer le décodeur d’images
+        if: inputs.image_path != ''
+        run: |
+          python3 -m pip install --only-binary=:all: Pillow==12.3.0
+      - name: Contrôler un portrait en mémoire sans publication
+        if: inputs.image_path != ''
+        env:
+          IMAGE_PATH: ${{ inputs.image_path }}
+          SPORTRADAR_API_KEY: ${{ secrets.SPORTRADAR_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import http.client, io, os, re, sys
+          from PIL import Image
+
+          path = os.environ["IMAGE_PATH"]
+          if not re.fullmatch(r"/[A-Za-z0-9._/-]+", path) or ".." in path or "//" in path:
+              sys.exit("Chemin invalide. Fournir uniquement le chemin sans domaine ni paramètres.")
+          conn = http.client.HTTPSConnection("api.sportradar.com", timeout=15)
+          limit = 8 * 1024 * 1024
+          try:
+              conn.request("GET", path, headers={"x-api-key": os.environ["SPORTRADAR_API_KEY"],
+                                                "Accept": "image/png,image/webp"})
+              response = conn.getresponse()
+              if response.status != 200:
+                  sys.exit(f"Sportradar HTTP {response.status}")
+              data = response.read(limit + 1)
+          except Exception:
+              sys.exit("Échec du transport HTTPS.")
+          finally:
+              conn.close()
+          if len(data) > limit:
+              sys.exit("Fichier trop volumineux.")
+          try:
+              with Image.open(io.BytesIO(data), formats=["PNG", "WEBP"]) as image:
+                  if image.width * image.height > 16000000 or image.is_animated:
+                      sys.exit("Dimensions ou animation incompatibles.")
+                  alpha = image.convert("RGBA").getchannel("A")
+                  ratio = sum(alpha.histogram()[:16]) / (image.width * image.height)
+                  print(f"{image.format} {image.width} × {image.height}, transparence {ratio:.1%}")
+                  if ratio < .08 or not alpha.point(lambda a: 255 if a > 32 else 0).getbbox():
+                      sys.exit("Détourage absent ou image vide.")
+          except Exception:
+              sys.exit("Réponse incompatible avec un portrait PNG ou WebP.")
+          PY
