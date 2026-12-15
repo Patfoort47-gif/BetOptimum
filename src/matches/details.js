@@ -1,3 +1,4 @@
+import { cutouts } from './thesportsdb-photos.js';
 import { apiPhotos } from './api-player-photos.js';
 import { archiveScopeHash } from '../history/archived-analysis.js';
 import { capturedAtMarkup, prematchGoalDisplay } from './analysis-display.js';
@@ -840,7 +841,11 @@ export function playerPortrait(player, portraits = {}) {
     Number.isSafeInteger(remote) && remote > 0
       ? `https://media.api-sports.io/football/players/${remote}.png`
       : '';
-  return sportsImage(explicit, byId, local || apiPhoto);
+  const file = byId && cutouts[id];
+  const cutout = /^[a-zA-Z0-9_-]+\.(png|webp)$/.test(file || '')
+    ? `https://r2.thesportsdb.com/images/media/player/cutout/${file}`
+    : '';
+  return sportsImage(explicit, byId, local || apiPhoto || cutout);
 }
 const MATCH_TABS = {
   async lineup(showPartial) {

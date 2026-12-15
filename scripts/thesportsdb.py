@@ -86,6 +86,7 @@ def missing():
         text = (ROOT / 'src/matches' / filename).read_text()
         return json.loads(text.split(' = ', 1)[1].rstrip(';\n'))
     known = set(catalog('player-catalog.js')) | set(catalog('api-player-photos.js'))
+    known.update(catalog('thesportsdb-photos.js'))
     clubs = json.loads((ROOT / 'config/portrait-roster.json').read_text())
     groups = {league: [] for league in LEAGUES}
     for team in clubs.values():
