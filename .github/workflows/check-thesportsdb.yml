@@ -1,0 +1,29 @@
+name: Vérifier les portraits TheSportsDB V1 gratuite
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/check-thesportsdb.yml']
+  workflow_dispatch:
+    inputs:
+      offset:
+        description: Premier joueur du lot de dix (index à partir de zéro)
+        type: number
+        default: 0
+permissions:
+  contents: read
+concurrency: diagnostic-thesportsdb
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m pip install --only-binary=:all: Pillow==12.2.0
+      - run: python3 -m unittest discover -s tests -p test_thesportsdb.py
+      - name: Tester dix joueurs sans publier les images
+        env:
+          OFFSET: ${{ inputs.offset || 0 }}
+        run: python3 scripts/thesportsdb.py "$OFFSET"
