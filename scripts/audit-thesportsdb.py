@@ -44,10 +44,14 @@ def evaluate(name, club, detector):
 
 
 def run(rows, detector, file):
-    results = []
-    for i, (key, name, club) in enumerate(rows):
-        if i:
-            time.sleep(3)
+    results = [json.loads(line) for line in file.read_text().splitlines()] if file.exists() else []
+    if [(r['espn'], r['name'], r['club']) for r in results] != rows[:len(results)]:
+        sys.exit('La reprise ne correspond pas aux effectifs')
+    print('Reprise', len(results), flush=True)
+    last = 0
+    for i, (key, name, club) in enumerate(rows[len(results):], start=len(results)):
+        time.sleep(max(0, 3 - (time.monotonic() - last)))
+        last = time.monotonic()
         for attempt in range(3):
             try:
                 entry = evaluate(name, club, detector)
@@ -78,6 +82,8 @@ def run(rows, detector, file):
             if row.get(field) and counts[row[field]] > 1:
                 row['result'] = 'doublon'
     file.write_text(''.join(json.dumps(r, ensure_ascii=False) + '\n' for r in results))
+    for r in results:
+        print('BILAN_JSON', json.dumps(r, ensure_ascii=True))
     print('TOTAL', len(results), collections.Counter(r['result'] for r in results))
 
 
