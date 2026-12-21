@@ -1,0 +1,310 @@
+/* Pilote Matchs. Le sélecteur d’activation est indépendant des composants.
+   Réutilise les dimensions, polices et durées de style.css. */
+:root:has(.tab-button[data-tab='matches'].active) {
+  --bg: #091724;
+  --surface: #122639;
+  --surface-2: #193147;
+  --surface-3: #243f57;
+  --text: #f4f8fc;
+  --muted: #becddd;
+  --line: #334e65;
+  --line-strong: #8ca4bc;
+  --accent: #73e1bd;
+  --accent-text: var(--accent);
+  --on-accent: #092337;
+  --action-hover: #9aebd0;
+  --accent-soft: #163f40;
+  --gain: #b0e8a2;
+  --danger: #ffb1b8;
+  --warn: #ffd18a;
+  --info: #a7c7ff;
+  --banner: #0b1e30;
+  --banner-text: #f7fbff;
+  --banner-muted: #c4d5e3;
+  --mint: #73e1bd;
+  --on-mint: #092337;
+  --focus: var(--info);
+  --focus-ring: 3px solid var(--focus);
+  --feedback-error: var(--danger);
+  --ring: var(--line-strong);
+  --glass: var(--surface);
+  --glass-nav: var(--surface);
+  --shadow: none;
+  --shadow-dialog: 0 8px 24px rgb(3 18 32 / 16%);
+  --glow: none;
+  --halo: transparent;
+  --chart-primary: var(--accent-text);
+  --chart-comparison: var(--info);
+  --viz-grid: var(--line);
+  --viz-track: var(--surface-3);
+  --disabled-opacity: 0.65;
+  --control-transition:
+    background-color var(--motion-fast), color var(--motion-fast), border-color var(--motion-fast);
+  --navigation-indicator: inset 0 -3px currentColor;
+
+  &.light {
+    --bg: #f4f6f6;
+    --surface: #fff;
+    --surface-2: #edf2f5;
+    --surface-3: #dce5eb;
+    --text: #102438;
+    --muted: #496079;
+    --line: #d8e1e7;
+    --line-strong: #75899c;
+    --accent: #00684f;
+    --on-accent: #fff;
+    --action-hover: #00503f;
+    --accent-soft: #dff3ea;
+    --gain: #366923;
+    --danger: #aa3547;
+    --warn: #884600;
+    --info: #365eaa;
+  }
+
+  body {
+    background: var(--bg);
+  }
+  body :is(button, .button, input, select, textarea, summary) {
+    transition: var(--control-transition);
+  }
+  body :is(button, .button, .filter, .date-chip, .scroll-btn, select) {
+    min-block-size: var(--control-height);
+    border-radius: var(--radius-control);
+    box-shadow: none;
+  }
+  body :is(button, input, textarea, select):disabled {
+    opacity: var(--disabled-opacity);
+  }
+  body :is(a, button, summary, input, select, textarea):focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: -3px;
+  }
+  body :is(.button.primary, .date-chip.active, .filter.active):focus-visible {
+    outline-color: var(--on-accent);
+  }
+  body :is(.button.primary:not(:disabled), .date-chip.active, .filter.active) {
+    color: var(--on-accent);
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  @media (hover: hover) {
+    body .button.primary:not(:disabled):hover {
+      background: var(--action-hover);
+    }
+    body :is(.date-chip, .filter, .section-navigation button):not(.active, :disabled):hover {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+    }
+  }
+
+  body .topbar {
+    background: var(--banner);
+    color: var(--banner-text);
+    --focus: var(--mint);
+    --focus-ring: 3px solid var(--focus);
+    --accent-text: var(--mint);
+    --muted: var(--banner-muted);
+    --text: var(--banner-text);
+    --surface: var(--banner);
+    --surface-2: var(--banner);
+    --line: var(--banner);
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  .topbar :is(.brand-name, .icon-button, .topbar-bankroll, .account-button, #account-avatar) {
+    color: var(--banner-text);
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+  .topbar .brand-mark rect {
+    fill: var(--mint);
+  }
+  .topbar .brand-mark :is(.brand-shield, .brand-line) {
+    stroke: var(--banner);
+  }
+  .topbar .brand-name span {
+    color: var(--mint);
+  }
+  .topbar .ticket-access {
+    background: var(--mint);
+    color: var(--on-mint);
+    border: 0;
+  }
+  .topbar .ticket-access:focus-visible {
+    outline-color: var(--on-mint);
+  }
+  .topbar .algorithm-status {
+    background: transparent;
+    color: var(--mint);
+  }
+  .topbar .tabs .tab-button.active {
+    color: var(--mint);
+    box-shadow: var(--navigation-indicator);
+  }
+  #matches input::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+  #matches .date-navigator {
+    position: relative;
+  }
+  body #match-navigation,
+  body .builder-tabs {
+    background: transparent;
+    border: 0;
+    border-bottom: var(--border);
+    border-radius: 0;
+    padding: 0;
+    gap: var(--space-2);
+  }
+  body :is(.topbar .tab-button, .section-navigation button, .builder-tabs button) {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    color: var(--muted);
+    font-size: var(--secondary-size);
+  }
+  body
+    :is(.topbar .tab-button, .section-navigation button, .builder-tabs button):is(
+      .active,
+      [aria-selected='true']
+    ) {
+    background: transparent;
+    color: var(--accent-text);
+    box-shadow: var(--navigation-indicator);
+  }
+
+  body :is(.card, .match-card, .prediction-row, .notification-section, .ticket, .badge) {
+    background: var(--surface);
+    border: var(--border);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow);
+  }
+  body :is(dialog, #toast, .audience-consent) {
+    box-shadow: var(--shadow-dialog);
+  }
+  body :is(.match-loading, .empty, .model-load, .today-empty) {
+    color: var(--muted);
+    padding-block: var(--space-3);
+  }
+  body :is(.account-message.error, .sync-status.error, [role='alert'].error) {
+    color: var(--feedback-error);
+  }
+  body :is(.table-box, .analytics-table-wrap, .bookmaker-table) th {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+  body .model-curve .viz-line {
+    stroke: var(--chart-primary);
+  }
+  body .match-outcome .p-away {
+    background: var(--chart-comparison);
+  }
+  body .match-outcome .p-home {
+    background: var(--chart-primary);
+  }
+
+  /* Accueil et calendrier */
+  body #dashboard > .home-hero .hero-main.card {
+    background: transparent;
+    color: var(--text);
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    --text: inherit;
+    --muted: inherit;
+    --surface: inherit;
+    --surface-2: inherit;
+    --line-strong: inherit;
+    --accent-text: inherit;
+  }
+  .home-hero .hero-main :is(h1, .home-method summary) {
+    color: var(--text);
+  }
+  .home-hero .hero-main :is(.hero-intro, .hero-copy, .home-method) {
+    color: var(--muted);
+    font-size: var(--secondary-size);
+    line-height: 1.5;
+    max-width: var(--reading-width);
+  }
+  .home-hero .hero-main .button.secondary {
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+  }
+  #matches .calendar-search input,
+  #matches .match-tools select {
+    background-color: var(--surface);
+    border-radius: var(--radius-control);
+    font-size: var(--body-size);
+  }
+  #matches .match-card .selection-summary {
+    background: transparent;
+    border: 0;
+    padding: var(--space-3) 0;
+    box-shadow: none;
+  }
+  #matches .match-card .selection-probability {
+    background: none;
+  }
+  #matches .match-card .selection-source {
+    font-size: var(--secondary-size);
+  }
+  #matches .scroll-btn {
+    box-shadow: none;
+    background: var(--surface);
+    color: var(--text);
+  }
+  #matches .date-chip:not(.active) {
+    background: var(--surface);
+    color: var(--text);
+  }
+  #matches .filter-menu {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    border-color: transparent;
+  }
+
+  /* Seuils du pilote. Les media queries natives ne prennent pas var(). */
+  @media (max-width: 767px) {
+    body .mobile-nav {
+      background: var(--surface);
+      --navigation-indicator: inset 0 3px currentColor;
+    }
+    body .mobile-nav button.active {
+      background: transparent;
+      border-radius: 0;
+      color: var(--accent-text);
+      box-shadow: var(--navigation-indicator);
+    }
+    body .mobile-nav button {
+      font-size: clamp(0.75rem, 3.55vw, 0.875rem);
+    }
+    #matches .date-chip {
+      min-width: calc((100% - 2 * var(--space-2)) / 3);
+    }
+    #matches .date-navigator {
+      gap: var(--space-2);
+    }
+  }
+  @media (min-width: 768px) {
+    .home-hero .hero-main .hero-intro {
+      font-size: var(--body-size);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    --motion-fast: 0ms;
+    --motion-panel: 0ms;
+    &,
+    *,
+    *::before,
+    *::after {
+      scroll-behavior: auto !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0ms !important;
+    }
+  }
+}

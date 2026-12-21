@@ -1,5 +1,7 @@
 # Design system PronoSafe
 
+[Pilote Matchs, thème et captures comparatives](MATCHS.md)
+
 La page pilote est accessible par `/#bilan-pronos`. La référence graphique est la refonte BET-450, avec le bleu nuit, le vert menthe et les polices locales.
 
 | Chromium        | Avant                          | Après                          |

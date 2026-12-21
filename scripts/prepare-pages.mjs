@@ -275,6 +275,7 @@ export async function preparePages(out = new URL('../_site/', import.meta.url)) 
       'style.css',
       'styles/components.css',
       'styles/audience-consent.css',
+      'styles/design-system.css',
       'manifest.webmanifest?v=bet465',
       'icons/favicon.svg?v=bet465',
       'icons/icon-192x192.png?v=bet465',
