@@ -15,13 +15,13 @@
   --line-strong: #343e52;
   --text: #f8fafc;
   --muted: #acbbcf;
-  --accent: #31dfac;
-  --accent-text: #51e6bb;
-  --on-accent: #042f2e;
-  --accent-soft: rgba(16, 185, 129, 0.12);
+  --accent: #84baff;
+  --accent-text: #96caff;
+  --on-accent: #091726;
+  --accent-soft: rgba(47, 123, 232, 0.12);
   --info: #38bdf8;
-  --pitch: rgba(16, 185, 129, 0.24);
-  --glow: 0 0 20px rgba(16, 185, 129, 0.25);
+  --pitch: rgba(47, 123, 232, 0.24);
+  --glow: 0 0 20px rgba(47, 123, 232, 0.25);
   --ticket-bg: var(--surface);
   --ticket-surface: var(--surface-2);
   --ticket-line: var(--line);
@@ -29,7 +29,7 @@
   --ticket-muted: var(--muted);
   --glass: #101b2c;
   --glass-nav: rgba(17, 21, 30, 0.9);
-  --halo: rgba(16, 185, 129, 0.15);
+  --halo: rgba(47, 123, 232, 0.15);
   --ring: color-mix(in srgb, var(--accent-text) 52%, var(--line));
   --shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
   --space-1: 4px;
@@ -65,7 +65,7 @@
   --banner: #0a192b;
   --banner-text: #f7fbff;
   --banner-muted: #c4d5e3;
-  --mint: #58efbf;
+  --mint: #97caff;
 }
 
 :root.light {
@@ -78,12 +78,12 @@
   --line-strong: #a2b2c5;
   --text: #101c2d;
   --muted: #506178;
-  --accent: #20cd99;
-  --accent-text: #006b49;
-  --on-accent: #042f2e;
-  --accent-soft: #ddf6ec;
-  --info: #006784;
-  --pitch: rgba(0, 107, 73, 0.21);
+  --accent: #1755c9;
+  --accent-text: #124ba9;
+  --on-accent: #fff;
+  --accent-soft: #e3efff;
+  --info: #174fa9;
+  --pitch: rgba(23, 85, 201, 0.21);
   --ticket-bg: var(--surface);
   --ticket-surface: var(--surface-2);
   --ticket-line: var(--line);
@@ -91,7 +91,7 @@
   --ticket-muted: var(--muted);
   --glass: #fff;
   --glass-nav: rgba(248, 251, 255, 0.94);
-  --halo: rgba(0, 166, 114, 0.12);
+  --halo: rgba(23, 85, 201, 0.12);
   --shadow: 0 12px 32px rgba(20, 39, 68, 0.06);
   --viz-grid: rgba(15, 23, 42, 0.12);
   --viz-track: rgba(15, 23, 42, 0.14);
@@ -1273,7 +1273,7 @@ body .gauge-face .gauge-track {
 }
 
 body .gauge-face .gauge-fill {
-  filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.45));
+  filter: drop-shadow(0 0 10px rgba(47, 123, 232, 0.45));
   transition: stroke-dashoffset 0.8s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -1620,7 +1620,7 @@ body .viz-gauge .gauge-track {
 
 body :is(.hero-score, .model-ring, .market-grid-wrap .market) .viz-gauge .gauge-fill {
   stroke: url('#confidence-gradient');
-  filter: drop-shadow(0 0 8px rgba(16, 185, 129, 0.4));
+  filter: drop-shadow(0 0 8px rgba(47, 123, 232, 0.4));
 }
 
 body .gauge-face .gauge-reading :is(.score, strong) {
@@ -2204,7 +2204,7 @@ body .hero-main.card:not(.opt) {
   border-radius: var(--radius);
   background:
     linear-gradient(90deg, var(--banner) 8%, #0a192bf5 34%, #0a192b99 56%, transparent 85%),
-    linear-gradient(0deg, #061526eb, #00796633),
+    linear-gradient(0deg, #061526eb, #1257af33),
     var(--banner) url('./stadiums/default-stadium.webp') right center / cover no-repeat;
   color: var(--text);
   box-shadow: var(--shadow);
@@ -2258,7 +2258,7 @@ body .button.primary:not(:disabled) {
   color: var(--on-accent);
   box-shadow:
     inset 0 1px #ffffff55,
-    0 4px 14px #00987220;
+    0 4px 14px #1755c920;
 }
 
 body :is(.section-heading, .modal-head, .page-content) :is(h1, h2) {
@@ -2786,18 +2786,12 @@ body #detail-tabs button {
     padding-inline: 6px;
     font-size: 0.8125rem;
   }
-  body .topbar .brand-mark {
-    display: none;
-  }
   .match-tools label,
   .match-tools select {
     flex: 1;
   }
 }
 @media (max-width: 365px) {
-  body .topbar .brand-mark {
-    display: block;
-  }
   body .topbar .brand-name {
     display: none;
   }
@@ -2838,8 +2832,8 @@ body .home-hero .hero-main h1 {
   --line-strong: #93a6c2;
   --text: #e3eaf6;
   --muted: #b6c5da;
-  --accent: #a8baff;
-  --accent-text: #92cff4;
+  --accent: #80baff;
+  --accent-text: #97caff;
   --on-accent: #091726;
   --accent-soft: #22374f;
   --info: var(--accent-text);
@@ -2855,7 +2849,7 @@ body .home-hero .hero-main h1 {
   --glow: none;
   --shadow: none;
   --halo: transparent;
-  --focus-ring: 3px solid #cbb9ff;
+  --focus-ring: 3px solid #86bcff;
 }
 :root:not(.light) body {
   background: var(--bg);
@@ -2869,7 +2863,7 @@ body .home-hero .hero-main h1 {
   box-shadow: none;
 }
 :root:not(.light) body .button.primary:not(:disabled):hover {
-  background: #d1dbff;
+  background: #b6d7ff;
 }
 :root:not(.light) body :is(a, button, summary, input, select, textarea):focus-visible {
   outline: var(--focus-ring);
@@ -2916,4 +2910,34 @@ body .home-hero .hero-main h1 {
 :root:not(.light) body :is(.status.won, .history-leg.won .leg-state > span) {
   background: var(--gain);
   color: var(--on-accent);
+}
+
+/* BET-465 : le même blason sur le site et les icônes installées. */
+body .brand-mark :is(.brand-shield, .brand-line) {
+  stroke: #fff;
+}
+:root.light body .button.primary:not(:disabled) {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: none;
+}
+:root.light body .button.primary:not(:disabled):hover {
+  background: #103f99;
+}
+:root.light body .hero-main.card:not(.opt) {
+  --accent-text: #97caff;
+}
+:root.light body :is(.result-key.won, .status.won, .history-leg.won .leg-state > span) {
+  background: #006840;
+  color: #fff;
+}
+:root.light
+  body
+  :is(
+    .past-prediction.won > b,
+    .prediction-row.won b,
+    .viz-kpi-positive .viz-kpi-value strong,
+    .viz-kpi .viz-kpi-value strong.positive
+  ) {
+  color: #006840;
 }

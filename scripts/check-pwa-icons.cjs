@@ -3,11 +3,11 @@ const assert = require('node:assert/strict'),
   { browser, page } = require('./ui-mobile-fixtures.cjs');
 (async () => {
   const manifest = JSON.parse(fs.readFileSync('_site/manifest.webmanifest', 'utf8'));
-  for (const icon of manifest.icons) assert.ok(fs.existsSync('_site/' + icon.src));
+  for (const icon of manifest.icons) assert.ok(fs.existsSync('_site/' + icon.src.split('?')[0]));
   const cached = JSON.parse(fs.readFileSync('_site/offline-assets.json', 'utf8'));
   for (const name of [
-    'icons/favicon.svg',
-    'icons/apple-touch-icon.png',
+    'icons/favicon.svg?v=bet465',
+    'icons/apple-touch-icon.png?v=bet465',
     ...manifest.icons.map((i) => i.src)
   ])
     assert.ok(cached.includes(name), name);
@@ -41,7 +41,7 @@ const assert = require('node:assert/strict'),
         c.width = c.height = size;
         const ctx = c.getContext('2d');
         if (file === 'apple-touch-icon.png' || file === 'icon-maskable.png') {
-          ctx.fillStyle = '#10B981';
+          ctx.fillStyle = '#1755C9';
           ctx.fillRect(0, 0, size, size);
         }
         const inset = file === 'icon-maskable.png' ? size * 0.1 : 0;
@@ -56,7 +56,12 @@ const assert = require('node:assert/strict'),
             for (let x = 0; x < size; x++) {
               const n = (y * size + x) * 4;
               if (pixels[n + 3] !== 255) throw Error('Transparence maskable');
-              if (pixels[n + 1] < 100 && Math.hypot(x - size / 2, y - size / 2) > size * 0.4)
+              if (
+                (Math.abs(pixels[n] - 23) > 1 ||
+                  Math.abs(pixels[n + 1] - 85) > 1 ||
+                  Math.abs(pixels[n + 2] - 201) > 1) &&
+                Math.hypot(x - size / 2, y - size / 2) > size * 0.4
+              )
                 throw Error('Logo hors zone sûre');
             }
         }

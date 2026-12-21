@@ -157,7 +157,7 @@ export function briefingEmail(b, siteUrl) {
       action,
       profile,
       metric,
-      href('icons/icon-192x192.png?v=bet387')
+      href('icons/icon-192x192.png?v=bet465')
     )
   };
 }
@@ -173,6 +173,6 @@ export function alertEmail({ title, message, url, siteUrl, testing = false }) {
     { label: testing ? 'Gérer mes alertes' : 'Voir l’analyse', url: target.href },
     testing ? null : new URL('#mes-alertes', site).href,
     null,
-    new URL('icons/icon-192x192.png?v=bet387', site).href
+    new URL('icons/icon-192x192.png?v=bet465', site).href
   );
 }
