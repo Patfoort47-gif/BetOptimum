@@ -4,6 +4,7 @@ import { syncStudy } from './src/core/sync-study.js?v=parcours-simulation';
 import { vizCurve } from './src/core/design-viz.js';
 import { oddsHealthLabel } from './src/core/odds-health.js';
 import { safeLogo, logoMarkup as logoTag } from './src/core/logos.js';
+import { serieAIcon } from './src/matches/serie-a-kits.js';
 import { teamLogoMarkup } from './src/matches/team-logos.js';
 import {
   INVITATION_KEY,
@@ -1459,7 +1460,10 @@ const shirtColors = new Map([
   ['Marseille', 'sky'],
   ['Paris Saint-Germain', 'navy']
 ]);
-function scheduleTeam(name, side) {
+function scheduleTeam(match, side) {
+  const name = match[side];
+  const kit = serieAIcon(match[side + 'Id']);
+  if (kit) return `<span class="schedule-team">${kit}${html(name)}</span>`;
   const tone = shirtColors.get(name) ?? (side === 'home' ? 'navy' : 'slate');
   return `<span class="schedule-team"><svg class="kit-${tone}" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 2q4 5 8 0l6 4-2 5-3-1v12H7V10l-3 1-2-5z"/><path d="M8 3q4 5 8 0M3 9l4-1m10 0 4 1" stroke="white" fill="none"/></svg>${html(name)}</span>`;
 }
@@ -1485,7 +1489,7 @@ function scheduleRow(m, live, first) {
         : '';
   return `${group}<button type="button" class="schedule-row" aria-expanded="false">
     <span class="schedule-time">${state.dateFilter === 'week' ? `<small>${html(shortDay(m.date))}</small>` : ''}${m.voided ? '' : html(score)}<small>${html(status)}</small></span>
-    <span class="schedule-teams">${scheduleTeam(m.home, 'home')}${scheduleTeam(m.away, 'away')}</span>
+    <span class="schedule-teams">${scheduleTeam(m, 'home')}${scheduleTeam(m, 'away')}</span>
     <svg class="schedule-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
   </button>`;
 }
