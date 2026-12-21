@@ -464,10 +464,7 @@ function loadDetailStyles() {
 }
 function ensureDetails() {
   if (!detailsPromise)
-    detailsPromise = Promise.all([
-      import('./src/matches/details.js?v=archive-partage-leaders-faces'),
-      loadDetailStyles()
-    ])
+    detailsPromise = Promise.all([import('./src/matches/details.js?v=bet463'), loadDetailStyles()])
       .then(
         ([module]) =>
           (details = module.initDetails({
@@ -522,6 +519,7 @@ function openAlertMatch(final = false) {
     if (pendingAlertMatch !== id) return;
     pendingAlertMatch = null;
     findInitialCalendarDate = false;
+    clearMatchSearch();
     state.dateFilter = match.date;
     state.selectedLeagues = [];
     state.filter = 'Tous';
@@ -1043,7 +1041,26 @@ function refreshBookmakerSection(section) {
       if (bookmakerFixtureVersion === version) renderSection();
     });
 }
-const hasMatchFilters = () => state.filter === 'Favoris' || state.selectedLeagues.length > 0;
+const matchSearch = $('#match-search');
+const searchKey = (text) =>
+  text
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+let searchTerms = [];
+function clearMatchSearch() {
+  searchTerms = [];
+  if (matchSearch) matchSearch.value = '';
+}
+function matchesSearch(match) {
+  if (!searchTerms.length) return true;
+  const name = searchKey([match.home, match.away, match.league].join(' '));
+  return searchTerms.every((term) => name.includes(term));
+}
+const hasMatchFilters = () =>
+  searchTerms.length > 0 || state.filter === 'Favoris' || state.selectedLeagues.length > 0;
 function renderFilters() {
   $('#reset-match-filters').hidden = !hasMatchFilters();
   const summary = $('#match-filter-summary');
@@ -1129,6 +1146,7 @@ const selectedCompetition = (match, selected = state.selectedLeagues) =>
 function matchesCurrentFilters(match, selected = state.selectedLeagues) {
   return (
     inPeriod(match) &&
+    matchesSearch(match) &&
     selectedCompetition(match, selected) &&
     (state.filter !== 'Favoris' || followsMatch(match))
   );
@@ -1143,6 +1161,7 @@ function nextVisibleMatch(today, favorites = state.filter === 'Favoris') {
         !match.voided &&
         kickoffAt(match) > Date.now() &&
         selectedCompetition(match) &&
+        matchesSearch(match) &&
         (!favorites || followsMatch(match))
     )
     .sort((a, b) => kickoffAt(a) - kickoffAt(b))[0];
@@ -1349,6 +1368,35 @@ function renderMatches() {
     focusKey = focusedMarket?.dataset?.market,
     focusFavorite = focusedMarket?.dataset?.favoriteTeam;
   const matches = visibleMatches();
+  const otherDate = $('#search-other-date');
+  const feedback = $('#search-feedback');
+  if (feedback && otherDate) {
+    const active = searchTerms.length > 0;
+    feedback.textContent = !active
+      ? ''
+      : !fixtureDataLoaded && !fixturePreview
+        ? 'Calendrier en attente'
+        : matches.length
+          ? `${matches.length} rencontre${matches.length > 1 ? 's' : ''} sur la période`
+          : 'Aucun match pour cette recherche sur la période.';
+    const dates =
+      active && !matches.length
+        ? calendarMatches()
+            .filter(
+              (m) =>
+                !inPeriod(m) &&
+                matchesSearch(m) &&
+                selectedCompetition(m) &&
+                (state.filter !== 'Favoris' || followsMatch(m))
+            )
+            .map((m) => m.date)
+            .sort()
+        : [];
+    const date = dates.find((d) => d >= isoDate(0)) || dates.at(-1);
+    otherDate.hidden = !date;
+    otherDate.dataset.date = date || '';
+    otherDate.textContent = date ? `Voir les matchs du ${longDay(date)}` : '';
+  }
   if ($('#generator-panel')?.hidden === false) refreshGenerator();
   renderFixtureNotice();
   renderDailyAdvice();
@@ -1537,7 +1585,7 @@ function renderMatches() {
           <div class="analysis-actions"><a class="button secondary" href="${html(archiveScopeHash('competition', m.league))}">Analyses de la compétition</a>${archiveLink}</div>
           <p>Analyses par équipe · <a href="${html(archiveScopeHash('equipe', m.home))}">${html(m.home)}</a> · <a href="${html(archiveScopeHash('equipe', m.away))}">${html(m.away)}</a></p>
         </div>`;
-        return `<article id="match-${html(m.id)}" data-id="${html(m.id)}" class="match-card${m.featured ? ' featured' : ''}${m.completed ? ' completed' : ''}${live ? ' live' : ''}${state.goal?.id === m.id && state.goal.until > Date.now() ? ' goal' : ''}"><div class="match-hero">${stadiumMarkup(m)}<div class="match-head"><span class="match-league">${logoTag('league-logo small', leagueLogoUrl(m.league), m.league, null, index === 0)}<b>${html(m.league)}</b><span class="match-date">· ${longDay(m.date)}</span></span><span class="match-head-badges">${tag}</span><button type="button" class="match-header-stats" data-match-stats="${html(m.id)}" aria-haspopup="dialog" aria-controls="detail-dialog" aria-label="Voir les stats de ${html(m.home)} contre ${html(m.away)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16M8 16v-4m5 4V8m5 8V5"/></svg><span class="stats-long">Voir les stats</span><span class="stats-short">Stats</span></button></div><div class="match-teams"><div class="team-group"><button class="team home" ${teamData(m, 'home')}>${teamLogoMarkup(m, 'home', index === 0)}<strong>${html(m.home)}</strong></button>${teamFormMarkup(m.homeStats, m.home)}</div>${`<div class="match-center">${center}</div>`}<div class="team-group"><button class="team away" ${teamData(m, 'away')}>${teamLogoMarkup(m, 'away', index === 0)}<strong>${html(m.away)}</strong></button>${teamFormMarkup(m.awayStats, m.away)}</div></div></div>${prematch || probs ? `<div class="match-overview">${prematch ? quickSelection(m, best, a.available) : ''}${probs}</div>` : ''}${resultSelections(m, a)}<details class="match-secondary match-other-markets" data-stats="${html(m.id)}-more-picks"${expandedMatchStats.has(m.id + '-more-picks') ? ' open' : ''}><summary>Voir plus de pronostics <span aria-hidden="true">▼</span></summary>${betting}</details><p class="selection-feedback" data-selection-feedback="${html(m.id)}" hidden></p><details id="match-stats-${html(m.id)}" class="match-secondary match-explanation" data-stats="${html(m.id)}-resources"${expandedMatchStats.has(m.id + '-resources') ? ' open' : ''}><summary>Comprendre l’analyse</summary>${analysis}</details></article>`;
+        return `<article id="match-${html(m.id)}" data-id="${html(m.id)}" class="match-card${m.featured ? ' featured' : ''}${m.completed ? ' completed' : ''}${live ? ' live' : ''}${state.goal?.id === m.id && state.goal.until > Date.now() ? ' goal' : ''}"><div class="match-hero">${stadiumMarkup(m)}<div class="match-head"><span class="match-league">${logoTag('league-logo small', leagueLogoUrl(m.league), m.league, null, index === 0)}<b>${html(m.league)}</b><span class="match-date">· ${longDay(m.date)}</span></span><span class="match-head-badges">${tag}</span><button type="button" class="match-header-stats" data-match-stats="${html(m.id)}" aria-haspopup="dialog" aria-controls="detail-dialog" aria-label="Voir les statistiques de ${html(m.home)} contre ${html(m.away)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16M8 16v-4m5 4V8m5 8V5"/></svg><span class="stats-long">Voir les statistiques</span><span class="stats-short">Stats</span></button></div><div class="match-teams"><div class="team-group"><button class="team home" ${teamData(m, 'home')}>${teamLogoMarkup(m, 'home', index === 0)}<strong>${html(m.home)}</strong></button>${teamFormMarkup(m.homeStats, m.home)}</div>${`<div class="match-center">${center}</div>`}<div class="team-group"><button class="team away" ${teamData(m, 'away')}>${teamLogoMarkup(m, 'away', index === 0)}<strong>${html(m.away)}</strong></button>${teamFormMarkup(m.awayStats, m.away)}</div></div></div>${prematch || probs ? `<div class="match-overview">${prematch ? quickSelection(m, best, a.available) : ''}${probs}</div>` : ''}${resultSelections(m, a)}<details class="match-secondary match-other-markets" data-stats="${html(m.id)}-more-picks"${expandedMatchStats.has(m.id + '-more-picks') ? ' open' : ''}><summary>Voir plus de pronostics <span aria-hidden="true">▼</span></summary>${betting}</details><p class="selection-feedback" data-selection-feedback="${html(m.id)}" hidden></p><details id="match-stats-${html(m.id)}" class="match-secondary match-explanation" data-stats="${html(m.id)}-resources"${expandedMatchStats.has(m.id + '-resources') ? ' open' : ''}><summary>Pourquoi ce pronostic ?</summary>${analysis}</details></article>`;
       })
       .join('') || (showTodayEmpty ? '' : matchListEmpty())
   );
@@ -1821,7 +1869,10 @@ function renderPredictionStats() {
     all: 'Toutes origines de cotes'
   };
   $('#prediction-overview').innerHTML =
-    `<dl class="model-overview"><div><dt>Terminés et comptabilisés</dt><dd>${items.length}</dd></div><div><dt>Gagnés</dt><dd>${won.length}</dd></div><div><dt>Perdus</dt><dd>${items.length - won.length}</dd></div><div><dt>Taux de réussite</dt><dd>${items.length ? `${decimal((100 * won.length) / items.length, 1)} %` : 'Indisponible'}</dd></div><div><dt>ROI simulé</dt><dd>${roi == null ? 'Indisponible' : `${decimal(roi, 1)} %`}</dd></div></dl><p class="archive-note">Période sélectionnée : ${html(range)} · ${html(sourceLabel[state.predictionFilters.source] ?? sourceLabel.bookmaker)}<br>${html(coverage)}</p>`;
+    (items.length
+      ? `<p class="report-reading"><strong>Pronostics réussis : ${won.length} sur ${items.length}.</strong> Pour ${money(stake)} de mises fictives, la simulation du site indique ${profit === 0 ? 'un résultat nul' : (profit > 0 ? 'un gain de ' : 'une perte de ') + money(Math.abs(profit))}. ${state.predictionFilters.result !== 'all' ? 'Ce bilan est filtré par résultat.' : ''}</p>`
+      : '') +
+    `<dl class="model-overview"><div><dt>Terminés et comptabilisés</dt><dd>${items.length}</dd></div><div><dt>Gagnés</dt><dd>${won.length}</dd></div><div><dt>Perdus</dt><dd>${items.length - won.length}</dd></div><div><dt>Taux de réussite</dt><dd>${items.length ? `${decimal((100 * won.length) / items.length, 1)} %` : 'Indisponible'}</dd></div><div><dt>Rendement simulé</dt><dd>${roi == null ? 'Indisponible' : `${decimal(roi, 1)} %`}</dd></div></dl><p class="archive-note">Période sélectionnée : ${html(range)} · ${html(sourceLabel[state.predictionFilters.source] ?? sourceLabel.bookmaker)}<br>${html(coverage)}</p>`;
   $('#prediction-source-warning').hidden = !['all', 'unknown', 'model'].includes(
     state.predictionFilters.source
   );
@@ -2234,7 +2285,7 @@ function renderTicket() {
     const detailsOpen = estimateBox.querySelector?.('details')?.open;
     estimateBox.hidden = !estimate;
     estimateBox.innerHTML = estimate
-      ? `<p>Toutes les sélections gagnantes (si les matchs sont indépendants) : <strong>${decimal(estimate.allWin * 100, 1)} %</strong> · Résultat net moyen estimé : <strong>${money(estimate.expectedNet)}</strong></p><details${detailsOpen ? ' open' : ''}><summary>Hypothèses et remboursements</summary><p>Le calcul multiplie les probabilités en supposant les résultats indépendants. Un seul choix par match limite les recoupements ; des matchs différents peuvent rester liés. Le pourcentage indique la chance estimée que chaque choix gagne. Le retour affiché plus haut correspond à ce scénario.</p><p>Le résultat net moyen est l’espérance sur de nombreuses simulations identiques. Le calcul inclut les remboursements prévus par le modèle, par exemple un nul pour une sélection remboursée si nul. Il laisse de côté les annulations de matchs. Dans Mes simulations, le résultat net est calculé après règlement : retour fictif moins mise fictive.</p></details>`
+      ? `<p>Toutes les sélections gagnantes (si les matchs sont indépendants) : <strong>${decimal(estimate.allWin * 100, 1)} %</strong> · Résultat net moyen estimé : <strong>${money(estimate.expectedNet)}</strong></p><details${detailsOpen ? ' open' : ''}><summary>Hypothèses et remboursements</summary><p>Le calcul multiplie les probabilités en supposant les résultats indépendants. Un seul choix par match limite les recoupements ; des matchs différents peuvent rester liés. Le pourcentage indique la chance estimée que chaque choix gagne. Le retour affiché plus haut correspond à ce scénario.</p><p>Le résultat net moyen est l’espérance sur de nombreuses simulations identiques. Le calcul inclut les remboursements prévus par le modèle, par exemple un nul pour une sélection remboursée si nul. Il laisse de côté les annulations de matchs. Dans Mes paris, le résultat net est calculé après règlement : retour fictif moins mise fictive.</p></details>`
       : '';
   }
   $('#stake-advice-note').textContent = separate
@@ -2406,7 +2457,7 @@ function renderHistory() {
           )
         )
         .join('');
-    guest.innerHTML = `<h3>${accountAuthenticated ? 'Simulation sur cet appareil' : 'Mode invité'}</h3><p>Bankroll virtuelle : <strong>${money(guestWallet.bankroll)}</strong></p><p>Paris de simulation privés, distincts des paris certifiés du compte.</p>${!guestStorageReady ? '<p role="status">Sauvegarde locale indisponible : vos paris ne seront pas conservés après fermeture.</p>' : ''}${!accountAuthenticated ? '<p>Vos paris sont sauvegardés sur cet appareil.</p>' : `<button class="button secondary" data-save-guest ${!accountApi ? 'disabled' : ''}>Copier cette simulation dans mon compte</button>`}${empty}${accountAuthenticated ? '' : offer || '<button class="button secondary" data-open-join>Créer un compte</button>'}<div class="personal-tickets">${history}</div>`;
+    guest.innerHTML = `<h3>${accountAuthenticated ? 'Simulation sur cet appareil' : 'Mode invité'}</h3><p>Solde virtuel : <strong>${money(guestWallet.bankroll)}</strong></p><p>Paris de simulation privés, distincts des paris certifiés du compte.</p>${!guestStorageReady ? '<p role="status">Sauvegarde locale indisponible : vos paris ne seront pas conservés après fermeture.</p>' : ''}${!accountAuthenticated ? '<p>Vos paris sont sauvegardés sur cet appareil.</p>' : `<button class="button secondary" data-save-guest ${!accountApi ? 'disabled' : ''}>Copier cette simulation dans mon compte</button>`}${empty}${accountAuthenticated ? '' : offer || '<button class="button secondary" data-open-join>Créer un compte</button>'}<div class="personal-tickets">${history}</div>`;
   }
   const copy = $('#bankroll-guest-copy');
   if (copy) {
@@ -2517,7 +2568,7 @@ async function openProfile(target) {
   if (activeTab !== 'profile') return;
   if (!profilePage) {
     const [module, model] = await Promise.all([
-      import('./src/account/profile.js?v=profil-photo'),
+      import('./src/account/profile.js?v=bet463'),
       import('./src/model/model.js')
     ]);
     if (profilePage) return profilePage.show(profilePending);
@@ -3062,14 +3113,14 @@ function setActiveTab(
   document
     .querySelectorAll('[data-view]')
     .forEach((view) => view.classList.toggle('tab-hidden', view.dataset.view !== tab));
-  const navTarget = analyses ? 'analyses' : tab === 'standings' ? 'matches' : tab;
+  const navTarget = tab === 'standings' ? 'matches' : tab;
   document.querySelectorAll('.tabs [data-tab]').forEach((button) => {
     const active = button.dataset.tab === navTarget;
     button.classList.toggle('active', active);
     button.setAttribute('aria-current', active ? 'page' : 'false');
   });
   document.querySelectorAll('[data-mobile-target]').forEach((button) => {
-    const active = button.dataset.mobileTarget === (analyses ? 'matches' : navTarget);
+    const active = button.dataset.mobileTarget === navTarget;
     button.classList.toggle('active', active);
     button.setAttribute('aria-current', active ? 'page' : 'false');
   });
@@ -3188,7 +3239,26 @@ globalThis.addEventListener?.('keydown', (event) => {
     first?.focus();
   }
 });
+matchSearch?.addEventListener('input', () => {
+  searchTerms = searchKey(matchSearch.value).split(' ').filter(Boolean);
+  visibleWeekLimit = WEEK_MATCH_BATCH;
+  renderFilters();
+  renderMatches();
+});
+$('#search-other-date')?.addEventListener('click', (event) => {
+  const date = event.currentTarget.dataset.date;
+  if (!date) return;
+  findInitialCalendarDate = false;
+  state.dateFilter = chosenCalendarDate = date;
+  rememberCalendarContext();
+  renderDateNavigator();
+  renderFilters();
+  renderMatches();
+  revealActive($('#date-navigator'));
+  matchSearch.focus({ preventScroll: true });
+});
 $('#reset-match-filters')?.addEventListener('click', () => {
+  clearMatchSearch();
   state.selectedLeagues = [];
   state.filter = 'Tous';
   rememberCalendarContext();
@@ -4884,7 +4954,7 @@ $('#place-bet').addEventListener('click', async () => {
     } catch {}
     render();
     personalDashboard?.load({ refresh: true });
-    toast('Pari virtuel confirmé. Retrouvez son statut dans Mes simulations.');
+    toast('Pari virtuel confirmé. Retrouvez son statut dans Mes paris.');
     return;
   }
   if (result.uncertain) {
@@ -5456,7 +5526,7 @@ function ensureAccount() {
 }
 
 if (typeof window !== 'undefined')
-  import('./src/core/onboarding.js?v=bet454').then(({ initOnboarding }) =>
+  import('./src/core/onboarding.js?v=bet463').then(({ initOnboarding }) =>
     initOnboarding($('#discovery'), {
       initialSeen: state.onboardingSeen,
       onSeen: () => {

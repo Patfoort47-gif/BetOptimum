@@ -265,14 +265,14 @@ function tabsFor() {
   const m = view.match,
     base = [
       ['insights', 'Forme'],
-      ['lineup', 'Compo'],
+      ['lineup', 'Compositions'],
       ['info', 'Infos']
     ],
     started = Date.now() >= ctx.kickoffAt(m);
   if (ctx.isLive(m) || (started && !m.completed))
-    return [['stats', 'Stats'], ['feed', 'Fil'], ...base];
-  if (m.completed) return [['stats', 'Stats'], ['feed', 'Fil'], ...base];
-  return [...base, ['stats', 'Stats']];
+    return [['stats', 'Statistiques'], ['feed', 'Temps forts'], ...base];
+  if (m.completed) return [['stats', 'Statistiques'], ['feed', 'Temps forts'], ...base];
+  return [...base, ['stats', 'Statistiques']];
 }
 function renderTabs() {
   document.querySelector('#detail-tabs').innerHTML = tabsFor()
@@ -493,7 +493,7 @@ function matchGoalStats(match, feed, insights, kickoff) {
 }
 function faceToFace(games) {
   if (!games.length) return '';
-  return `<h4>Face-à-face (H2H)</h4><ol class="insight-games">${games.map((g) => `<li><time>${frDate(g.date, { day: 'numeric', month: 'short', year: 'numeric' })}</time><span>${esc(g.home)} - ${esc(g.away)}</span><strong>${esc(g.score)}</strong></li>`).join('')}</ol><p class="sheet-note">Derniers résultats disponibles dans les calendriers ESPN.</p>`;
+  return `<h4>Confrontations précédentes</h4><ol class="insight-games">${games.map((g) => `<li><time>${frDate(g.date, { day: 'numeric', month: 'short', year: 'numeric' })}</time><span>${esc(g.home)} - ${esc(g.away)}</span><strong>${esc(g.score)}</strong></li>`).join('')}</ol><p class="sheet-note">Derniers résultats disponibles dans les calendriers ESPN.</p>`;
 }
 const teamSlug = () => slugOf(view.league) ?? slugOf(teamLeagues(view.name)[0]) ?? 'all';
 

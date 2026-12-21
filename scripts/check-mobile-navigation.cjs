@@ -19,11 +19,15 @@ const { browser, page, fixtures, mock } = require('./ui-mobile-fixtures.cjs');
       });
       await p.locator('#match-espn-1').waitFor();
       const nav = p.locator('.mobile-nav');
+      await p.fill('#match-search', 'deuxieme');
+      assert.equal(await p.locator('.match-card').count(), 1);
+      await p.click('#reset-match-filters');
+      await p.locator('#match-espn-1').waitFor();
       assert.equal(await nav.isVisible(), width < 768);
       if (width < 768) {
         const buttons = await nav.getByRole('button').all();
-        assert.equal(buttons.length, 3);
-        for (const [index, label] of ['ACCUEIL', 'TICKETS', 'MODÈLE'].entries()) {
+        assert.equal(buttons.length, 4);
+        for (const [index, label] of ['Matchs', 'Bilan du site', 'Mes paris', 'Ticket'].entries()) {
           assert.equal(await buttons[index].innerText(), label);
           assert.equal(await nav.getByRole('button', { name: label, exact: true }).count(), 1);
         }
@@ -34,8 +38,8 @@ const { browser, page, fixtures, mock } = require('./ui-mobile-fixtures.cjs');
           });
           assert.equal(await nav.evaluate((el) => getComputedStyle(el).paddingBottom), '38px');
         }
-        const tickets = nav.getByRole('button', { name: 'TICKETS' });
-        const model = nav.getByRole('button', { name: 'MODÈLE' });
+        const tickets = nav.getByRole('button', { name: 'Mes paris' });
+        const model = nav.getByRole('button', { name: 'Bilan du site' });
         const ticket = p
           .locator('#bankroll')
           .getByRole('button', { name: 'Mon ticket', exact: true });
@@ -54,13 +58,16 @@ const { browser, page, fixtures, mock } = require('./ui-mobile-fixtures.cjs');
         await tickets.click();
         assert.equal(new URL(p.url()).hash, '#bankroll');
         assert.equal(await tickets.getAttribute('aria-current'), 'page');
-        await p.getByRole('button', { name: 'Générer un ticket' }).click();
+        await p.locator('#bankroll').getByRole('button', { name: 'Générer un ticket' }).click();
         await p.locator('#generate-combo').waitFor();
         await p.locator('#close-builder').click();
         await ticket.click();
         assert.ok(await p.locator('#ticket-panel').isVisible());
         await p.locator('#close-builder').click();
         await model.click();
+        await nav.locator('[data-open-ticket]').click();
+        await p.locator('#ticket-panel').waitFor();
+        await p.locator('#close-builder').click();
         assert.equal(new URL(p.url()).hash, '#bilan-pronos');
         assert.equal(await model.getAttribute('aria-current'), 'page');
         assert.ok(
@@ -73,10 +80,10 @@ const { browser, page, fixtures, mock } = require('./ui-mobile-fixtures.cjs');
         assert.equal(await tickets.getAttribute('aria-current'), 'page');
         await p.goBack();
         assert.ok(await p.locator('#matches').isVisible());
-        await p.getByRole('button', { name: 'Analyses des matchs' }).click();
+        await p.getByRole('button', { name: 'Pronostics', exact: true }).click();
         await p.waitForURL('**/#analyses');
         assert.equal(
-          await nav.getByRole('button', { name: 'ACCUEIL' }).getAttribute('aria-current'),
+          await nav.getByRole('button', { name: 'Matchs' }).getAttribute('aria-current'),
           'page'
         );
         assert.equal(
@@ -90,7 +97,7 @@ const { browser, page, fixtures, mock } = require('./ui-mobile-fixtures.cjs');
           .click();
         assert.ok(await p.locator('#standings').isVisible());
         assert.equal(
-          await nav.getByRole('button', { name: 'ACCUEIL' }).getAttribute('aria-current'),
+          await nav.getByRole('button', { name: 'Matchs' }).getAttribute('aria-current'),
           'page'
         );
         await p.goBack();
@@ -149,10 +156,9 @@ const { browser, page, fixtures, mock } = require('./ui-mobile-fixtures.cjs');
         assert.ok(await p.locator('.topbar > .tabs').isVisible());
         assert.deepEqual(await p.locator('.topbar > .tabs button:visible').allInnerTexts(), [
           'Matchs',
-          'Analyses',
-          'Résultats',
-          'Mes simulations',
-          'Aide'
+          'Bilan du site',
+          'Mes paris',
+          'Ticket'
         ]);
         await p.locator('.topbar [data-tab=bankroll]').click();
         assert.ok(await p.locator('#bankroll').isVisible());
@@ -165,11 +171,11 @@ const { browser, page, fixtures, mock } = require('./ui-mobile-fixtures.cjs');
       assert.deepEqual(p.__errors, []);
       if (width === 390) {
         for (const [hash, view, label] of [
-          ['#bankroll', '#bankroll', 'TICKETS'],
-          ['#bilan-pronos', '#predictions', 'MODÈLE'],
-          ['#classements', '#standings', 'ACCUEIL'],
-          ['#analyses', '#analyses', 'ACCUEIL'],
-          ['#match-espn-1', '#detail-dialog[open]', 'ACCUEIL']
+          ['#bankroll', '#bankroll', 'Mes paris'],
+          ['#bilan-pronos', '#predictions', 'Bilan du site'],
+          ['#classements', '#standings', 'Matchs'],
+          ['#analyses', '#analyses', 'Matchs'],
+          ['#match-espn-1', '#detail-dialog[open]', 'Matchs']
         ]) {
           await p.goto(new URL('/?recette=' + view.slice(1) + hash, p.url()).href);
           await p.locator(view).waitFor();
