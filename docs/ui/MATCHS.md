@@ -1,6 +1,6 @@
-# PronoSafe — pilote Matchs
+# PronoSafe — calendrier compact
 
-La feuille `styles/design-system.css` est chargée après les styles historiques et figure dans le manifeste hors ligne. Le sélecteur racine suit la classe active du bouton Matchs. Les autres vues conservent leur thème pendant la validation. Pour étendre le pilote, ajouter le sélecteur de la nouvelle destination dans le même `:has()`. Vérifier les dialogues ouverts depuis chaque destination. Sans prise en charge de l’imbrication CSS ou de `:has()`, les styles antérieurs restent disponibles.
+La feuille `styles/design-system.css` est chargée après les styles historiques et figure dans le manifeste hors ligne. La palette commune est appliquée aux vues de l’application. La présentation en liste suit la classe active du bouton Matchs. Pronostics conserve ses cartes dépliées et son ordre propre. Vérifier les dialogues ouverts depuis chaque destination. Sans prise en charge de l’imbrication CSS ou de `:has()`, les styles antérieurs restent disponibles.
 
 ## Choisir une variable
 
@@ -25,7 +25,13 @@ Grouper les adaptations du pilote en fin de feuille autour du seuil de 768 px. C
 
 Sur téléphone et ordinateur, vérifier les deux thèmes, le jour actif, la recherche sans résultat, les filtres, la fiche de match, le ticket, la navigation au clavier et le retour depuis Bilan. Vérifier également la bannière de consentement avant tout choix et le rendu avec réduction des animations. Comparer les autres destinations avant toute extension.
 
-## Captures Chromium
+## Calendrier
+
+La loupe révèle les champs existants de recherche, de compétition et de statut. Les raccourcis réutilisent ces mêmes filtres. L’étoile agit sur la compétition. Les favoris d’équipe restent disponibles dans le détail. Les maillots sont des pictogrammes indicatifs avec deux teintes de repli, pas des tenues officielles.
+
+Vérifier le passage Matchs → Pronostics → Matchs, une journée chargée, les scores terminés et la vue sept jours. Ouvrir une ligne, consulter les statistiques et revenir au même match. Tester les onglets au clavier et les cinq dates visibles sur mobile.
+
+## Captures Chromium du premier pilote
 
 Les deux versions utilisent les mêmes données locales et un refus de la mesure d’audience. La feuille pilote est désactivée pour la référence.
 
@@ -35,3 +41,10 @@ Les deux versions utilisent les mêmes données locales et un refus de la mesure
 | 390 px sombre | [Avant](matchs/avantdark390.webp) | [Après](matchs/apresdark390.webp) |
 | 1 440 px clair | [Avant](matchs/avantlight1440.webp) | [Après](matchs/apreslight1440.webp) |
 | 1 440 px sombre | [Avant](matchs/avantdark1440.webp) | [Après](matchs/apresdark1440.webp) |
+
+## Calendrier compact en conditions de test
+
+Les rencontres proviennent du calendrier local. Les captures utilisent la réduction des animations et le refus de la mesure d’audience. Le samedi illustre une journée plus chargée après ajout de la Premier League aux favoris.
+
+- [Matchs du jour](matchs/jour.webp) · [Détail déplié](matchs/ouvert.webp) · [Recherche](matchs/loupe.webp)
+- [Samedi en clair](matchs/samedi.webp) · [Samedi en sombre](matchs/nuit.webp) · [Ordinateur](matchs/large.webp)

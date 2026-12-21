@@ -41,7 +41,7 @@
   <link id="components-style" rel="stylesheet" href="styles/components.css?v=bet466">
   <link rel="stylesheet" href="style.css?v=bet466">
   <link rel="stylesheet" href="styles/audience-consent.css">
-  <link rel="stylesheet" href="styles/design-system.css">
+  <link rel="stylesheet" href="styles/design-system.css?v=schedule1">
 <link rel="manifest" href="./manifest.webmanifest?v=bet465"><link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=bet465">  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7089768419314636" crossorigin="anonymous"></script>
 </head>
 <body><a class="skip-link" href="#dashboard">Aller au contenu</a>
@@ -78,27 +78,10 @@
   </header>
 
   <main id="dashboard" tabindex="-1">
-    <section class="hero home-hero" data-view="matches" aria-labelledby="home-title">
-      <div class="hero-main card">
-        <svg class="hero-pitch" viewBox="0 0 400 300" aria-hidden="true"><rect x="10" y="10" width="380" height="280" rx="6"/><path d="M200 10V290"/><circle cx="200" cy="150" r="52"/><circle cx="200" cy="150" r="3"/><path d="M390 80H330V220H390M390 115H362V185H390"/><path d="M10 80H70V220H10M10 115H38V185H10"/></svg>
-        <h1 id="home-title">Pronostics de football et simulation gratuite</h1>
-        <p class="hero-intro">Choisissez un match, comparez les pronostics et testez vos choix avec 1 000 € fictifs, sans inscription.</p>
-        <div class="home-actions">
-          <a class="button primary" href="#matches" id="explore-today">Voir les matchs</a>
-          <a class="button secondary" href="#bilan-pronos" data-home-tab="predictions">Bilan des pronostics</a>
-          <button type="button" class="button secondary" data-tutorial-launch>Guide de simulation</button>
-          <a class="button secondary" id="resume-simulations" href="#bankroll" data-home-tab="bankroll" hidden>Simulations</a>
-        </div>
-        <details class="home-method"><summary>Comment fonctionne PronoSafe ?</summary><p><a href="./etudes/">Le modèle tient-il ses promesses ?</a> Comparez les probabilités annoncées aux résultats et découvrez les erreurs les plus marquantes.</p>
-        <ul class="home-reassurance" aria-label="Les engagements de PronoSafe">
-          <li>100 % virtuel.</li>
-          <li>Sans argent réel.</li>
-          <li>Sans inscription pour découvrir.</li>
-          <li>Historique public.</li>
-        </ul></details>
-        <p class="hero-copy">Réservé aux personnes de 18 ans et plus. Simulation sans argent réel, sans gain réel et sans garantie de résultat.</p>
-      </div>
-    </section>
+    <div class="schedule-title" data-view="matches">
+      <h2>Les matchs</h2>
+      <button id="schedule-search" type="button" aria-expanded="false" aria-controls="calendar-search filters" aria-label="Rechercher un match et filtrer les compétitions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
+    </div>
     <nav class="section-navigation" id="match-navigation" aria-label="Dans Matchs">
       <button class="active" data-open-tab="matches" aria-current="page">Calendrier</button>
       <button data-open-tab="standings">Classement</button>
@@ -116,7 +99,7 @@
             <details class="data-details"><summary>Sources et mises à jour</summary><p class="data-source" role="status" aria-live="polite" id="data-source"><span class="source-dot loading"></span> Chargement du calendrier officiel…</p><p id="odds-data-detail" class="data-source"></p></details>
           </div>
         </div>
-        <div class="calendar-search" role="search" aria-label="Calendrier">
+        <div id="calendar-search" class="calendar-search" role="search" aria-label="Calendrier">
           <label for="match-search">Trouver un match</label>
           <input type="search" id="match-search" placeholder="Équipe, match ou compétition" maxlength="80" autocomplete="off" aria-controls="match-list" aria-describedby="search-feedback">
           <span id="search-feedback" role="status"></span>
@@ -141,6 +124,12 @@
         <div class="match-filter-context"><p id="match-filter-summary" role="status"></p><button class="text-button" id="reset-match-filters" hidden>Réinitialiser les filtres</button></div>
         <div id="next-favorite-match" hidden></div>
         <nav id="match-strip" class="match-strip" aria-label="Fil des matchs"></nav>
+        <div class="schedule-filters" role="group" aria-label="Matchs à afficher">
+          <button type="button" data-schedule="all">Tous</button>
+          <button type="button" data-schedule="favorites">☆ Favoris</button>
+          <button type="button" data-schedule="next">À venir</button>
+          <button type="button" data-schedule="done">Terminés</button>
+        </div>
         <div class="match-tools">
           <label>Afficher <select id="match-status"><option value="all">Tous les matchs</option><option value="live">En direct</option><option value="next">À venir</option><option value="done">Terminés</option></select></label>
         </div>
@@ -196,6 +185,27 @@
       </aside>
     </div>
 
+    <section class="hero home-hero" data-view="matches" aria-labelledby="home-title">
+      <div class="hero-main card">
+        <svg class="hero-pitch" viewBox="0 0 400 300" aria-hidden="true"><rect x="10" y="10" width="380" height="280" rx="6"/><path d="M200 10V290"/><circle cx="200" cy="150" r="52"/><circle cx="200" cy="150" r="3"/><path d="M390 80H330V220H390M390 115H362V185H390"/><path d="M10 80H70V220H10M10 115H38V185H10"/></svg>
+        <h1 id="home-title">Pronostics de football et simulation gratuite</h1>
+        <p class="hero-intro">Choisissez un match, comparez les pronostics et testez vos choix avec 1 000 € fictifs, sans inscription.</p>
+        <div class="home-actions">
+          <a class="button primary" href="#matches" id="explore-today">Voir les matchs</a>
+          <a class="button secondary" href="#bilan-pronos" data-home-tab="predictions">Bilan des pronostics</a>
+          <button type="button" class="button secondary" data-tutorial-launch>Guide de simulation</button>
+          <a class="button secondary" id="resume-simulations" href="#bankroll" data-home-tab="bankroll" hidden>Simulations</a>
+        </div>
+        <details class="home-method"><summary>Comment fonctionne PronoSafe ?</summary><p><a href="./etudes/">Le modèle tient-il ses promesses ?</a> Comparez les probabilités annoncées aux résultats et découvrez les erreurs les plus marquantes.</p>
+        <ul class="home-reassurance" aria-label="Les engagements de PronoSafe">
+          <li>100 % virtuel.</li>
+          <li>Sans argent réel.</li>
+          <li>Sans inscription pour découvrir.</li>
+          <li>Historique public.</li>
+        </ul></details>
+        <p class="hero-copy">Réservé aux personnes de 18 ans et plus. Simulation sans argent réel, sans gain réel et sans garantie de résultat.</p>
+      </div>
+    </section>
     <div class="home-content" data-view="matches">
       <section class="card home-panel" aria-labelledby="home-analysis">
         <h2 id="home-analysis">Analyses et probabilités</h2>
@@ -524,6 +534,6 @@
   <p id="pipeline-health" role="status" class="section-subtitle" hidden></p>
   <div id="toast" role="status" aria-live="polite"></div>
   <script type="module" src="./src/core/audience-measurement.js?v=product"></script>
-  <script type="module" src="app.js?v=bet463b"></script>
+  <script type="module" src="app.js?v=schedule1"></script>
 </body>
 </html>

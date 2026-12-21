@@ -312,6 +312,7 @@ const money = (n) =>
   new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(n);
 const allMatches = () => state.liveMatches;
 let activeTab = 'matches',
+  showingAnalyses = false,
   detailsPromise = null;
 let attention = null;
 let inbox = null;
@@ -1091,12 +1092,27 @@ const hasMatchFilters = () =>
   state.filter === 'Favoris' ||
   state.selectedLeagues.length > 0;
 function renderFilters() {
+  document.querySelectorAll('[data-schedule]').forEach((button) => {
+    const value = button.dataset.schedule;
+    button.setAttribute(
+      'aria-pressed',
+      String(
+        value === 'favorites'
+          ? state.filter === 'Favoris'
+          : value === 'all'
+            ? !hasMatchFilters()
+            : value === matchStatus?.value
+      )
+    );
+  });
   $('#reset-match-filters').hidden = !hasMatchFilters();
   const summary = $('#match-filter-summary');
   if (summary)
     summary.textContent = [
       state.dateFilter === 'week' ? '7 prochains jours' : longDay(state.dateFilter),
       state.filter === 'Favoris' ? 'Favoris uniquement' : 'Toutes les équipes',
+      ...(searchTerms.length ? [matchSearch.value] : []),
+      ...(matchStatus?.value === 'live' ? ['En direct'] : []),
       state.selectedLeagues.length ? state.selectedLeagues.join(', ') : 'Toutes les compétitions'
     ].join(' · ');
   const leagues = rankedLeagues().filter((x) => x.count || state.selectedLeagues.includes(x.name));
@@ -1162,7 +1178,7 @@ function renderDateNavigator() {
                 : offset === 1
                   ? 'Demain'
                   : shortDay(date).split(' ')[0];
-        return `<button class="date-chip ${state.dateFilter === date ? 'active' : ''}" data-date="${date}" aria-pressed="${state.dateFilter === date}"><strong>${label}</strong><span>${shortDay(date).split(' ').slice(1).join(' ')}</span></button>`;
+        return `<button class="date-chip ${state.dateFilter === date ? 'active' : ''}" data-date="${date}" aria-pressed="${state.dateFilter === date}"><strong aria-label="${label}">${shortDay(date).split(' ')[0]}</strong><span>${shortDay(date).split(' ').slice(1).join(' ')}</span></button>`;
       })
       .join('')}`;
 }
@@ -1372,7 +1388,11 @@ function reconcileMatchCards(markup) {
     let current = previous;
     if (!previous || cardMarkup.get(id) !== html) {
       current = node;
-      if (previous) previous.replaceWith(current);
+      if (previous) {
+        if (previous.querySelector('.schedule-row[aria-expanded=true]'))
+          current.querySelector('.schedule-row')?.setAttribute('aria-expanded', 'true');
+        previous.replaceWith(current);
+      }
       cardMarkup.set(id, html);
     }
     const cursor = box.children[index++] ?? null;
@@ -1403,6 +1423,81 @@ function updateSelectedMarkets() {
   });
 }
 let lastHomeProbabilityMarkup = '';
+// Présentation uniquement. Les filtres et les données restent ceux du calendrier.
+const leagueCountries = new Map([
+  ['Premier League', 'Angleterre'],
+  ['La Liga', 'Espagne'],
+  ['Serie A', 'Italie'],
+  ['Ligue 1', 'France'],
+  ['Ligue 2', 'France'],
+  ['Bundesliga', 'Allemagne'],
+  ['Eredivisie', 'Pays-Bas'],
+  ['Championship', 'Angleterre']
+]);
+const shirtColors = new Map([
+  ['Hull City', 'amber'],
+  ['Newcastle United', 'navy'],
+  ['Ipswich Town', 'blue'],
+  ['Everton', 'blue'],
+  ['Tottenham Hotspur', 'white'],
+  ['Fulham', 'white'],
+  ['Leeds United', 'white'],
+  ['Sunderland', 'red'],
+  ['Brentford', 'red'],
+  ['AFC Bournemouth', 'red'],
+  ['Brighton & Hove Albion', 'blue'],
+  ['Chelsea', 'blue'],
+  ['Aston Villa', 'claret'],
+  ['Arsenal', 'red'],
+  ['Brighton', 'blue'],
+  ['Athletic Club', 'red'],
+  ['Real Betis', 'green'],
+  ['Liverpool', 'red'],
+  ['Manchester City', 'sky'],
+  ['Manchester United', 'red'],
+  ['Napoli', 'sky'],
+  ['Marseille', 'sky'],
+  ['Paris Saint-Germain', 'navy']
+]);
+function scheduleTeam(name, side) {
+  const tone = shirtColors.get(name) ?? (side === 'home' ? 'navy' : 'slate');
+  return `<span class="schedule-team"><svg class="kit-${tone}" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 2q4 5 8 0l6 4-2 5-3-1v12H7V10l-3 1-2-5z"/><path d="M8 3q4 5 8 0M3 9l4-1m10 0 4 1" stroke="white" fill="none"/></svg>${html(name)}</span>`;
+}
+function scheduleRow(m, live, first) {
+  const country = leagueCountries.get(m.league);
+  const favorite = state.favoriteLeagues.includes(m.league);
+  const group = first
+    ? `<div class="schedule-league"><strong>${html(m.league)}</strong><small>${html(country || '')}</small><button type="button" data-schedule-league="${html(m.league)}" aria-label="Favoris · ${html(m.league)}" aria-pressed="${favorite}">${favorite ? '★' : '☆'}</button></div>`
+    : '';
+  const score = live
+    ? `${live.home} – ${live.away}`
+    : m.completed
+      ? `${m.homeScore} – ${m.awayScore}`
+      : m.time;
+  const status = m.voided
+    ? 'Annulé'
+    : live
+      ? state.liveErrors[m.id]
+        ? 'Direct indisponible'
+        : `Direct · ${live.clock}`
+      : m.completed
+        ? 'Terminé'
+        : '';
+  return `${group}<button type="button" class="schedule-row" aria-expanded="false">
+    <span class="schedule-time">${state.dateFilter === 'week' ? `<small>${html(shortDay(m.date))}</small>` : ''}${m.voided ? '' : html(score)}<small>${html(status)}</small></span>
+    <span class="schedule-teams">${scheduleTeam(m.home, 'home')}${scheduleTeam(m.away, 'away')}</span>
+    <svg class="schedule-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+  </button>`;
+}
+function calendarGroups(matches) {
+  const groups = new Map();
+  for (const match of matches) {
+    const key = match.date + '|' + match.league;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(match);
+  }
+  return [...groups.values()].flatMap((group) => group.sort((a, b) => kickoffAt(a) - kickoffAt(b)));
+}
 function renderMatches() {
   if (activeTab !== 'matches') return;
   const focusedMarket =
@@ -1531,8 +1626,9 @@ function renderMatches() {
     oddsFeed = sourceFreshness(state.oddsUpdatedAt, 'odds'),
     glossary = analysisGlossary();
   let previewMarkup = '';
+  const schedule = showingAnalyses ? shown : calendarGroups(shown);
   reconcileMatchCards(
-    shown
+    schedule
       .map((m, index) => {
         const a = analyseMatch(m),
           best =
@@ -1629,7 +1725,7 @@ function renderMatches() {
           <div class="analysis-actions"><a class="button secondary" href="${html(archiveScopeHash('competition', m.league))}">Analyses de la compétition</a>${archiveLink}</div>
           <p>Analyses par équipe · <a href="${html(archiveScopeHash('equipe', m.home))}">${html(m.home)}</a> · <a href="${html(archiveScopeHash('equipe', m.away))}">${html(m.away)}</a></p>
         </div>`;
-        return `<article id="match-${html(m.id)}" data-id="${html(m.id)}" class="match-card${m.featured ? ' featured' : ''}${m.completed ? ' completed' : ''}${live ? ' live' : ''}${state.goal?.id === m.id && state.goal.until > Date.now() ? ' goal' : ''}"><div class="match-hero">${stadiumMarkup(m)}<div class="match-head"><span class="match-league">${logoTag('league-logo small', leagueLogoUrl(m.league), m.league, null, index === 0)}<b>${html(m.league)}</b><span class="match-date">· ${longDay(m.date)}</span></span><span class="match-head-badges">${tag}</span><button type="button" class="match-header-stats" data-match-stats="${html(m.id)}" aria-haspopup="dialog" aria-controls="detail-dialog" aria-label="Voir les statistiques de ${html(m.home)} contre ${html(m.away)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16M8 16v-4m5 4V8m5 8V5"/></svg><span class="stats-long">Voir les statistiques</span><span class="stats-short">Stats</span></button></div><div class="match-teams"><div class="team-group"><button class="team home" ${teamData(m, 'home')}>${teamLogoMarkup(m, 'home', index === 0)}<strong>${html(m.home)}</strong></button>${teamFormMarkup(m.homeStats, m.home)}</div>${`<div class="match-center">${center}</div>`}<div class="team-group"><button class="team away" ${teamData(m, 'away')}>${teamLogoMarkup(m, 'away', index === 0)}<strong>${html(m.away)}</strong></button>${teamFormMarkup(m.awayStats, m.away)}</div></div></div>${prematch || probs ? `<div class="match-overview">${prematch ? quickSelection(m, best, a.available) : ''}${probs}</div>` : ''}${resultSelections(m, a)}<details class="match-secondary match-other-markets" data-stats="${html(m.id)}-more-picks"${expandedMatchStats.has(m.id + '-more-picks') ? ' open' : ''}><summary>Voir plus de pronostics <span aria-hidden="true">▼</span></summary>${betting}</details><p class="selection-feedback" data-selection-feedback="${html(m.id)}" hidden></p><details id="match-stats-${html(m.id)}" class="match-secondary match-explanation" data-stats="${html(m.id)}-resources"${expandedMatchStats.has(m.id + '-resources') ? ' open' : ''}><summary>Pourquoi ce pronostic ?</summary>${analysis}</details></article>`;
+        return `<article id="match-${html(m.id)}" data-id="${html(m.id)}" class="match-card${m.featured ? ' featured' : ''}${m.completed ? ' completed' : ''}${live ? ' live' : ''}${state.goal?.id === m.id && state.goal.until > Date.now() ? ' goal' : ''}">${scheduleRow(m, live, schedule[index - 1]?.league !== m.league || schedule[index - 1]?.date !== m.date)}<div class="match-hero">${stadiumMarkup(m)}<div class="match-head"><span class="match-league">${logoTag('league-logo small', leagueLogoUrl(m.league), m.league, null, index === 0)}<b>${html(m.league)}</b><span class="match-date">· ${longDay(m.date)}</span></span><span class="match-head-badges">${tag}</span><button type="button" class="match-header-stats" data-match-stats="${html(m.id)}" aria-haspopup="dialog" aria-controls="detail-dialog" aria-label="Voir les statistiques de ${html(m.home)} contre ${html(m.away)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16M8 16v-4m5 4V8m5 8V5"/></svg><span class="stats-long">Voir les statistiques</span><span class="stats-short">Stats</span></button></div><div class="match-teams"><div class="team-group"><button class="team home" ${teamData(m, 'home')}>${teamLogoMarkup(m, 'home', index === 0)}<strong>${html(m.home)}</strong></button>${teamFormMarkup(m.homeStats, m.home)}</div>${`<div class="match-center">${center}</div>`}<div class="team-group"><button class="team away" ${teamData(m, 'away')}>${teamLogoMarkup(m, 'away', index === 0)}<strong>${html(m.away)}</strong></button>${teamFormMarkup(m.awayStats, m.away)}</div></div></div>${prematch || probs ? `<div class="match-overview">${prematch ? quickSelection(m, best, a.available) : ''}${probs}</div>` : ''}${resultSelections(m, a)}<details class="match-secondary match-other-markets" data-stats="${html(m.id)}-more-picks"${expandedMatchStats.has(m.id + '-more-picks') ? ' open' : ''}><summary>Voir plus de pronostics <span aria-hidden="true">▼</span></summary>${betting}</details><p class="selection-feedback" data-selection-feedback="${html(m.id)}" hidden></p><details id="match-stats-${html(m.id)}" class="match-secondary match-explanation" data-stats="${html(m.id)}-resources"${expandedMatchStats.has(m.id + '-resources') ? ' open' : ''}><summary>Pourquoi ce pronostic ?</summary>${analysis}</details></article>`;
       })
       .join('') || (showTodayEmpty ? '' : matchListEmpty())
   );
@@ -3136,6 +3232,8 @@ function setActiveTab(
   archiveHash = ''
 ) {
   const analyses = tab === 'analyses';
+  const layoutChanged = showingAnalyses !== analyses;
+  showingAnalyses = analyses;
   if (analyses || tab === 'community') tab = 'matches';
   if (tab === 'shop') {
     tab = 'profile';
@@ -3185,6 +3283,7 @@ function setActiveTab(
   if (tab === 'predictions') syncTrial?.report();
   if (tab === 'predictions' || tab === 'profile') loadPredictionArchive();
   if (changedTab && tab !== 'predictions') renderActiveTab();
+  else if (layoutChanged && tab === 'matches') renderMatches();
   if (tab === 'profile') openProfile(profileTarget ?? { self: true });
   else profilePage?.stop();
   const target =
@@ -3284,6 +3383,21 @@ globalThis.addEventListener?.('keydown', (event) => {
     first?.focus();
   }
 });
+$('#schedule-search')?.addEventListener('click', (event) => {
+  const button = event.currentTarget;
+  const open = button.getAttribute('aria-expanded') !== 'true';
+  button.setAttribute('aria-expanded', String(open));
+  if (open) matchSearch?.focus({ preventScroll: true });
+});
+document.querySelectorAll('[data-schedule]').forEach((button) =>
+  button.addEventListener('click', () => {
+    const value = button.dataset.schedule;
+    if (value === 'favorites') return selectLeague('Favoris');
+    if (value === 'all') return $('#reset-match-filters').click();
+    matchStatus.value = value;
+    matchStatus.dispatchEvent(new Event('change'));
+  })
+);
 matchStatus?.addEventListener('change', () => {
   visibleWeekLimit = WEEK_MATCH_BATCH;
   renderFilters();
@@ -4367,13 +4481,18 @@ $('#next-favorite-match')?.addEventListener('click', (event) => {
   document.querySelector(`[data-date="${match.date}"]`)?.click();
   const card = document.getElementById(`match-${match.id}`);
   card?.scrollIntoView({ block: 'start', behavior: motionBehavior() });
+  card?.querySelector('.schedule-row')?.setAttribute('aria-expanded', 'true');
   card?.querySelector('[data-match-stats]')?.focus({ preventScroll: true });
 });
 $('#match-list-more')?.addEventListener('click', () => {
-  const previous = visibleWeekLimit;
+  const previous = new Set(
+    [...document.querySelectorAll('#match-list .match-card')].map((card) => card.id)
+  );
   visibleWeekLimit += WEEK_MATCH_BATCH;
   renderMatches();
-  const first = $('#match-list')?.children[previous];
+  const first = [...document.querySelectorAll('#match-list .match-card')].find(
+    (card) => !previous.has(card.id)
+  );
   first?.setAttribute('tabindex', '-1');
   first?.focus();
 });
@@ -4394,22 +4513,21 @@ if (typeof window !== 'undefined') {
   initHeaderOffset();
   initMetricHelp();
 }
+function toggleFavoriteLeague(name) {
+  state.favoriteLeagues = state.favoriteLeagues.includes(name)
+    ? state.favoriteLeagues.filter((item) => item !== name)
+    : [...state.favoriteLeagues, name];
+  if (state.favoriteLeagues.includes(name)) {
+    mobileDiagnostics?.mark('ajout-favori');
+    emitMeasurementEvent('add_to_favorites');
+  }
+  persist();
+  renderFilters();
+  renderMatches();
+}
 $('#filters').addEventListener('click', (e) => {
   const favorite = e.target.closest('[data-favorite-league]');
-  if (favorite) {
-    const name = favorite.dataset.favoriteLeague;
-    state.favoriteLeagues = state.favoriteLeagues.includes(name)
-      ? state.favoriteLeagues.filter((item) => item !== name)
-      : [...state.favoriteLeagues, name];
-    if (state.favoriteLeagues.includes(name)) {
-      mobileDiagnostics?.mark('ajout-favori');
-      emitMeasurementEvent('add_to_favorites');
-    }
-    persist();
-    renderFilters();
-    renderMatches();
-    return;
-  }
+  if (favorite) return toggleFavoriteLeague(favorite.dataset.favoriteLeague);
   if (e.target.closest('[data-league-menu]')) {
     leagueDraft = [...state.selectedLeagues];
     renderLeagueMenu();
@@ -4453,6 +4571,21 @@ $('#matches')?.addEventListener('click', (event) => {
   if (event.target.closest('[data-retry-matches]')) loadLiveFixtures();
 });
 $('#match-list').addEventListener('click', (e) => {
+  const row = e.target.closest('.schedule-row');
+  if (row) {
+    row.setAttribute('aria-expanded', String(row.getAttribute('aria-expanded') !== 'true'));
+    return;
+  }
+  const league = e.target.closest('[data-schedule-league]');
+  if (league) {
+    const cardId = league.closest('article').id;
+    toggleFavoriteLeague(league.dataset.scheduleLeague);
+    document
+      .getElementById(cardId)
+      ?.querySelector('[data-schedule-league]')
+      ?.focus({ preventScroll: true });
+    return;
+  }
   const modelSummary = e.target.closest('.match-explanation > summary');
   if (modelSummary && !modelSummary.parentElement.open) {
     emitMeasurementEvent('analysis_view');
