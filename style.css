@@ -2827,3 +2827,93 @@ body .home-hero .hero-main h1 {
     padding-inline: 5px;
   }
 }
+
+/* BET-464 : ardoise et glacier. Les gains ont leur propre couleur. */
+:root:not(.light) {
+  --bg: #0d1625;
+  --surface: #152236;
+  --surface-2: #1c2b40;
+  --surface-3: #22374f;
+  --line: #34455d;
+  --line-strong: #93a6c2;
+  --text: #e3eaf6;
+  --muted: #b6c5da;
+  --accent: #a8baff;
+  --accent-text: #92cff4;
+  --on-accent: #091726;
+  --accent-soft: #22374f;
+  --info: var(--accent-text);
+  --mint: var(--accent-text);
+  --danger: #ffa3aa;
+  --feedback-error: var(--danger);
+  --warn: #ffbca3;
+  --warn-soft: #432e30;
+  --gain: #9bdbbf;
+  --pitch: rgba(146, 207, 244, 0.22);
+  --glass: var(--surface);
+  --glass-nav: var(--surface);
+  --glow: none;
+  --shadow: none;
+  --halo: transparent;
+  --focus-ring: 3px solid #cbb9ff;
+}
+:root:not(.light) body {
+  background: var(--bg);
+}
+:root:not(.light) body :is(h1, h2, h3) {
+  color: #f5f8ff;
+}
+:root:not(.light) body .button.primary:not(:disabled) {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: none;
+}
+:root:not(.light) body .button.primary:not(:disabled):hover {
+  background: #d1dbff;
+}
+:root:not(.light) body :is(a, button, summary, input, select, textarea):focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 3px;
+}
+:root:not(.light) body .match-card .match-hero .match-head-badges > .spotlight-tag {
+  background: var(--info);
+  border-color: var(--info);
+  color: var(--on-accent);
+}
+:root:not(.light)
+  body
+  :is(
+    .past-prediction.won > b,
+    .prediction-row.won b,
+    .positive,
+    .viz-kpi-positive .viz-kpi-value strong,
+    .viz-kpi .viz-kpi-value strong.positive
+  ) {
+  color: var(--gain);
+}
+:root:not(.light) body .result-key.won {
+  background: var(--gain);
+}
+:root:not(.light) body .result-key.lost {
+  background: var(--danger);
+}
+:root:not(.light)
+  body
+  :is(.model-curve, .analytics-svg, .viz-plot, #bankroll-chart, .kpi-sparkline)
+  :is(.viz-line, .viz-end),
+:root:not(.light) body .viz-gauge .gauge-fill {
+  filter: none;
+}
+:root:not(.light) body .model-curve .viz-line {
+  stroke: var(--info);
+}
+:root:not(.light) body .model-curve circle.viz-end {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0.3, 1.4);
+  fill: var(--info) !important;
+}
+:root:not(.light) body :is(.status.won, .history-leg.won .leg-state > span) {
+  background: var(--gain);
+  color: var(--on-accent);
+}
