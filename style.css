@@ -2684,7 +2684,7 @@ body .topbar #open-help {
   display: inline-flex;
 }
 body #match-navigation:not([hidden]) {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 body #match-navigation button {
   min-width: 0;
@@ -2693,13 +2693,14 @@ body #match-navigation button {
 }
 @media (max-width: 767px) {
   body .mobile-nav {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 2px;
+    grid-template-columns: 0.82fr 1.17fr 1.22fr 0.79fr;
+    gap: 0;
   }
   body .mobile-nav button {
-    font-size: 12px;
+    font-size: 0.75rem;
     text-transform: none;
     letter-spacing: normal;
+    padding-inline: 0;
   }
   body #matches .calendar-generator {
     order: 9;
@@ -2707,6 +2708,123 @@ body #match-navigation button {
   }
   body #match-navigation button {
     font-size: 13px;
+  }
+}
+
+body .topbar .ticket-access,
+.match-tools select {
+  min-height: 44px;
+  padding: 8px 12px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+}
+body .topbar .ticket-access {
+  flex: none;
+  font-size: 0.875rem;
+  font-weight: 700;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  padding: 6px 9px;
+  white-space: nowrap;
+}
+.ticket-access span:not([hidden]) {
+  background: var(--accent);
+  color: var(--on-accent);
+  padding: 2px 6px;
+  border-radius: 20px;
+}
+.match-tools label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.match-tools {
+  order: 4;
+  margin-block: 8px;
+}
+body #matches > :is(#analyses, #conseils-du-jour) {
+  order: 6;
+}
+body #matches > #match-list {
+  order: 8;
+}
+body #matches > #match-list-more {
+  order: 9;
+}
+#matches .match-card {
+  scroll-margin-top: calc(var(--header-offset) + 10px);
+}
+body #detail-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  height: auto;
+  gap: 4px;
+}
+body #detail-tabs button {
+  flex: 1 0 auto;
+  min-height: 44px;
+  padding-inline: 8px;
+}
+@media (max-width: 1199px) {
+  body .topbar .algorithm-status {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  body .topbar .tabs {
+    gap: 1px;
+  }
+  body .topbar .tab-button {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 767px) {
+  body .topbar .ticket-access {
+    padding-inline: 6px;
+    font-size: 0.8125rem;
+  }
+  body .topbar .brand-mark {
+    display: none;
+  }
+  .match-tools label,
+  .match-tools select {
+    flex: 1;
+  }
+}
+@media (max-width: 365px) {
+  body .topbar .brand-mark {
+    display: block;
+  }
+  body .topbar .brand-name {
+    display: none;
+  }
+}
+
+body #dashboard > .home-hero .hero-main.card {
+  gap: 8px;
+  padding: clamp(14px, 2vw, 24px);
+}
+body .home-hero .hero-main h1 {
+  max-width: none;
+  font-size: clamp(22px, 3vw, 36px);
+}
+.home-method summary {
+  cursor: pointer;
+  min-height: 44px;
+  line-height: 1.5;
+  padding-block: 10px;
+}
+@media (max-width: 767px) {
+  body .home-hero .home-actions a[data-home-tab='predictions'] {
+    display: none;
+  }
+  body .home-hero .home-actions .button {
+    width: auto;
+    flex: 1 1 120px;
+    padding-inline: 5px;
   }
 }
 

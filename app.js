@@ -96,7 +96,7 @@ import {
   publicPredictionHistory
 } from './src/history/prediction-report.js?v=edge-stakes';
 import { freshness, offerFreshness, sourceFreshness } from './src/core/data-freshness.js';
-import { initAnalytics } from './src/history/analytics.js?v=edge-stakes';
+import { initAnalytics } from './src/history/analytics.js?v=bet463b';
 import {
   analyseMatch,
   recommendedMarket,
@@ -464,7 +464,7 @@ function loadDetailStyles() {
 }
 function ensureDetails() {
   if (!detailsPromise)
-    detailsPromise = Promise.all([import('./src/matches/details.js?v=bet463'), loadDetailStyles()])
+    detailsPromise = Promise.all([import('./src/matches/details.js?v=bet463b'), loadDetailStyles()])
       .then(
         ([module]) =>
           (details = module.initDetails({
@@ -1042,6 +1042,27 @@ function refreshBookmakerSection(section) {
     });
 }
 const matchSearch = $('#match-search');
+const matchStatus = $('#match-status');
+function matchesStatus(match) {
+  switch (matchStatus?.value) {
+    case 'live':
+      return isLive(match);
+    case 'done':
+      return match.completed;
+    case 'next':
+      return !match.completed && !match.voided && !isLive(match) && kickoffAt(match) > Date.now();
+    default:
+      return true;
+  }
+}
+const teamAliases = {
+  psg: 'paris saint germain',
+  om: 'marseille',
+  ol: 'lyon',
+  losc: 'lille',
+  asm: 'monaco',
+  asse: 'saint etienne'
+};
 const searchKey = (text) =>
   text
     .normalize('NFD')
@@ -1053,14 +1074,22 @@ let searchTerms = [];
 function clearMatchSearch() {
   searchTerms = [];
   if (matchSearch) matchSearch.value = '';
+  if (matchStatus) matchStatus.value = 'all';
 }
 function matchesSearch(match) {
   if (!searchTerms.length) return true;
   const name = searchKey([match.home, match.away, match.league].join(' '));
-  return searchTerms.every((term) => name.includes(term));
+  return searchTerms.every((term) =>
+    Object.hasOwn(teamAliases, term)
+      ? name.includes(teamAliases[term]) || name.split(' ').includes(term)
+      : name.includes(term)
+  );
 }
 const hasMatchFilters = () =>
-  searchTerms.length > 0 || state.filter === 'Favoris' || state.selectedLeagues.length > 0;
+  (matchStatus?.value || 'all') !== 'all' ||
+  searchTerms.length > 0 ||
+  state.filter === 'Favoris' ||
+  state.selectedLeagues.length > 0;
 function renderFilters() {
   $('#reset-match-filters').hidden = !hasMatchFilters();
   const summary = $('#match-filter-summary');
@@ -1147,6 +1176,7 @@ function matchesCurrentFilters(match, selected = state.selectedLeagues) {
   return (
     inPeriod(match) &&
     matchesSearch(match) &&
+    matchesStatus(match) &&
     selectedCompetition(match, selected) &&
     (state.filter !== 'Favoris' || followsMatch(match))
   );
@@ -1162,6 +1192,7 @@ function nextVisibleMatch(today, favorites = state.filter === 'Favoris') {
         kickoffAt(match) > Date.now() &&
         selectedCompetition(match) &&
         matchesSearch(match) &&
+        matchesStatus(match) &&
         (!favorites || followsMatch(match))
     )
     .sort((a, b) => kickoffAt(a) - kickoffAt(b))[0];
@@ -1263,7 +1294,7 @@ function renderSafePicks(visible = visibleMatches()) {
 function renderDailyAdvice() {
   const box = $('#conseils-du-jour');
   if (!box) return;
-  box.hidden = location.hash !== '#conseils-du-jour';
+  box.hidden = !['#analyses', '#conseils-du-jour'].includes(location.hash);
   if (box.hidden) return;
   if (!fixtureDataLoaded) {
     box.innerHTML =
@@ -1280,8 +1311,20 @@ function renderDailyAdvice() {
       timezone = requested;
     }
   } catch {}
-  const picks = dailyPicks(allMatches(), timezone);
-  box.innerHTML = `<p class="eyebrow">LES CONSEILS DU JOUR</p><h3>Les recommandations disponibles</h3><p class="analysis-note">Conseils et cotes actuels · Paris virtuels · 18+ · Aucune garantie.</p>${picks.map(({ match, pick }) => `<button class="safe-pick" data-match="${html(match.id)}" data-market="${html(pick.key)}"><span><strong>${html(pick.label)}</strong><small>${html(match.home)} - ${html(match.away)}</small></span><span class="suggestion-values"><b>Cote ${decimal(pick.odd, 2)}</b><small>Confiance ${Math.round(pick.probability * 100)} %</small><em>Ajouter au ticket</em></span></button>`).join('') || '<p>Aucun conseil disponible actuellement.</p>'}`;
+  const scoped = location.hash === '#analyses' && hasMatchFilters();
+  const picks = dailyPicks(
+    scoped
+      ? allMatches().filter(
+          (m) =>
+            matchesStatus(m) &&
+            matchesSearch(m) &&
+            selectedCompetition(m) &&
+            (state.filter !== 'Favoris' || followsMatch(m))
+        )
+      : allMatches(),
+    timezone
+  );
+  box.innerHTML = `<p class="eyebrow">LES CONSEILS DU JOUR</p><h3>${scoped ? 'Pronostics du jour selon vos filtres' : 'Pronostics du jour, toutes compétitions'}</h3><p class="analysis-note">Conseils et cotes actuels · Paris virtuels · 18+ · Aucune garantie.</p>${picks.map(({ match, pick }) => `<button class="safe-pick" data-match="${html(match.id)}" data-market="${html(pick.key)}"><span><strong>${html(pick.label)}</strong><small>${html(match.home)} - ${html(match.away)}</small></span><span class="suggestion-values"><b>Cote ${decimal(pick.odd, 2)}</b><small>Probabilité estimée ${Math.round(pick.probability * 100)} %</small><em>Ajouter au ticket</em></span></button>`).join('') || '<p>Aucun conseil disponible actuellement.</p>'}`;
 }
 const expandedMatchStats = new Set();
 // Les signatures ignorent les compteurs et l’ouverture des statistiques, mis à jour sans remplacer les cartes.
@@ -1386,6 +1429,7 @@ function renderMatches() {
               (m) =>
                 !inPeriod(m) &&
                 matchesSearch(m) &&
+                matchesStatus(m) &&
                 selectedCompetition(m) &&
                 (state.filter !== 'Favoris' || followsMatch(m))
             )
@@ -2285,7 +2329,7 @@ function renderTicket() {
     const detailsOpen = estimateBox.querySelector?.('details')?.open;
     estimateBox.hidden = !estimate;
     estimateBox.innerHTML = estimate
-      ? `<p>Toutes les sélections gagnantes (si les matchs sont indépendants) : <strong>${decimal(estimate.allWin * 100, 1)} %</strong> · Résultat net moyen estimé : <strong>${money(estimate.expectedNet)}</strong></p><details${detailsOpen ? ' open' : ''}><summary>Hypothèses et remboursements</summary><p>Le calcul multiplie les probabilités en supposant les résultats indépendants. Un seul choix par match limite les recoupements ; des matchs différents peuvent rester liés. Le pourcentage indique la chance estimée que chaque choix gagne. Le retour affiché plus haut correspond à ce scénario.</p><p>Le résultat net moyen est l’espérance sur de nombreuses simulations identiques. Le calcul inclut les remboursements prévus par le modèle, par exemple un nul pour une sélection remboursée si nul. Il laisse de côté les annulations de matchs. Dans Mes paris, le résultat net est calculé après règlement : retour fictif moins mise fictive.</p></details>`
+      ? `<p>Toutes les sélections gagnantes (si les matchs sont indépendants) : <strong>${decimal(estimate.allWin * 100, 1)} %</strong> · Résultat net moyen estimé : <strong>${money(estimate.expectedNet)}</strong></p><details${detailsOpen ? ' open' : ''}><summary>Hypothèses et remboursements</summary><p>Le calcul multiplie les probabilités en supposant les résultats indépendants. Un seul choix par match limite les recoupements ; des matchs différents peuvent rester liés. Le pourcentage indique la chance estimée que chaque choix gagne. Le retour affiché plus haut correspond à ce scénario.</p><p>Le résultat net moyen est l’espérance sur de nombreuses simulations identiques. Le calcul inclut les remboursements prévus par le modèle, par exemple un nul pour une sélection remboursée si nul. Il laisse de côté les annulations de matchs. Dans Simulations, le résultat net est calculé après règlement : retour fictif moins mise fictive.</p></details>`
       : '';
   }
   $('#stake-advice-note').textContent = separate
@@ -2346,8 +2390,8 @@ function renderTicket() {
         '#builder input,#builder select,#builder [data-bet-mode],#clear-ticket,#generate-combo,#ticket-items button,#stake-controls button'
       )
       .forEach((el) => (el.disabled = true));
-  for (const id of ['#mobile-ticket-count', '#match-ticket-count']) {
-    const count = $(id);
+  {
+    const count = $('#ticket-count');
     if (count) {
       count.hidden = !state.ticket.length;
       count.textContent = state.ticket.length;
@@ -2568,7 +2612,7 @@ async function openProfile(target) {
   if (activeTab !== 'profile') return;
   if (!profilePage) {
     const [module, model] = await Promise.all([
-      import('./src/account/profile.js?v=bet463'),
+      import('./src/account/profile.js?v=bet463b'),
       import('./src/model/model.js')
     ]);
     if (profilePage) return profilePage.show(profilePending);
@@ -3113,7 +3157,7 @@ function setActiveTab(
   document
     .querySelectorAll('[data-view]')
     .forEach((view) => view.classList.toggle('tab-hidden', view.dataset.view !== tab));
-  const navTarget = tab === 'standings' ? 'matches' : tab;
+  const navTarget = analyses ? 'analyses' : tab === 'standings' ? 'matches' : tab;
   document.querySelectorAll('.tabs [data-tab]').forEach((button) => {
     const active = button.dataset.tab === navTarget;
     button.classList.toggle('active', active);
@@ -3185,6 +3229,7 @@ function setActiveTab(
       );
     else location.hash = hash.slice(1);
   }
+  if (tab === 'matches') renderDailyAdvice();
   if (analyses && typeof window !== 'undefined') {
     const heading = $('#analyses');
     heading?.focus({ preventScroll: true });
@@ -3238,6 +3283,11 @@ globalThis.addEventListener?.('keydown', (event) => {
     event.preventDefault();
     first?.focus();
   }
+});
+matchStatus?.addEventListener('change', () => {
+  visibleWeekLimit = WEEK_MATCH_BATCH;
+  renderFilters();
+  renderMatches();
 });
 matchSearch?.addEventListener('input', () => {
   searchTerms = searchKey(matchSearch.value).split(' ').filter(Boolean);
@@ -4954,7 +5004,7 @@ $('#place-bet').addEventListener('click', async () => {
     } catch {}
     render();
     personalDashboard?.load({ refresh: true });
-    toast('Pari virtuel confirmé. Retrouvez son statut dans Mes paris.');
+    toast('Pari virtuel confirmé. Retrouvez son statut dans Simulations.');
     return;
   }
   if (result.uncertain) {
@@ -5526,7 +5576,7 @@ function ensureAccount() {
 }
 
 if (typeof window !== 'undefined')
-  import('./src/core/onboarding.js?v=bet463').then(({ initOnboarding }) =>
+  import('./src/core/onboarding.js?v=bet463b').then(({ initOnboarding }) =>
     initOnboarding($('#discovery'), {
       initialSeen: state.onboardingSeen,
       onSeen: () => {

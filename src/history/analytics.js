@@ -252,7 +252,7 @@ export function initAnalytics(root, { onPeriod = () => {} } = {}) {
     ];
     const chart = (key, title, description, options) =>
       `<article class="analytics-card"><header><h4>${title}</h4><p>${description}</p></header>${report.rows.length ? graph(report.rows, key, title, options) : '<p class="empty">Aucun mouvement sur cette période. Choisissez une autre période ou placez votre premier pari.</p>'}</article>`;
-    root.innerHTML = `<div class="analytics-head"><div><p class="eyebrow">VOTRE TRAJECTOIRE</p><h3>Les performances en un regard</h3></div><div class="analytics-controls"><label>Données<select data-analytics-source><option value="personal" ${personal ? 'selected' : ''}>Mes paris</option><option value="model" ${personal ? '' : 'selected'}>Pronostics du site</option></select></label><label>Période<select data-analytics-period>${[
+    root.innerHTML = `<div class="analytics-head"><div><p class="eyebrow">VOTRE TRAJECTOIRE</p><h3>Les performances en un regard</h3></div><div class="analytics-controls"><label>Données<select data-analytics-source><option value="personal" ${personal ? 'selected' : ''}>Simulations</option><option value="model" ${personal ? '' : 'selected'}>Pronostics du site</option></select></label><label>Période<select data-analytics-period>${[
       ['yesterday', 'Hier'],
       ['7', '7 jours'],
       ['30', '30 jours'],

@@ -19,6 +19,9 @@ const { browser, page, fixtures, mock } = require('./ui-mobile-fixtures.cjs');
       });
       await p.locator('#match-espn-1').waitFor();
       const nav = p.locator('.mobile-nav');
+      await p.selectOption('#match-status', 'done');
+      assert.equal(await p.locator('.match-card').count(), 0);
+      await p.click('#reset-match-filters');
       await p.fill('#match-search', 'deuxieme');
       assert.equal(await p.locator('.match-card').count(), 1);
       await p.click('#reset-match-filters');
@@ -27,7 +30,7 @@ const { browser, page, fixtures, mock } = require('./ui-mobile-fixtures.cjs');
       if (width < 768) {
         const buttons = await nav.getByRole('button').all();
         assert.equal(buttons.length, 4);
-        for (const [index, label] of ['Matchs', 'Bilan du site', 'Mes paris', 'Ticket'].entries()) {
+        for (const [index, label] of ['Matchs', 'Pronostics', 'Simulations', 'Bilan'].entries()) {
           assert.equal(await buttons[index].innerText(), label);
           assert.equal(await nav.getByRole('button', { name: label, exact: true }).count(), 1);
         }
@@ -38,8 +41,8 @@ const { browser, page, fixtures, mock } = require('./ui-mobile-fixtures.cjs');
           });
           assert.equal(await nav.evaluate((el) => getComputedStyle(el).paddingBottom), '38px');
         }
-        const tickets = nav.getByRole('button', { name: 'Mes paris' });
-        const model = nav.getByRole('button', { name: 'Bilan du site' });
+        const tickets = nav.getByRole('button', { name: 'Simulations' });
+        const model = nav.getByRole('button', { name: 'Bilan' });
         const ticket = p
           .locator('#bankroll')
           .getByRole('button', { name: 'Mon ticket', exact: true });
@@ -65,7 +68,7 @@ const { browser, page, fixtures, mock } = require('./ui-mobile-fixtures.cjs');
         assert.ok(await p.locator('#ticket-panel').isVisible());
         await p.locator('#close-builder').click();
         await model.click();
-        await nav.locator('[data-open-ticket]').click();
+        await p.locator('.ticket-access').click();
         await p.locator('#ticket-panel').waitFor();
         await p.locator('#close-builder').click();
         assert.equal(new URL(p.url()).hash, '#bilan-pronos');
@@ -82,8 +85,9 @@ const { browser, page, fixtures, mock } = require('./ui-mobile-fixtures.cjs');
         assert.ok(await p.locator('#matches').isVisible());
         await p.getByRole('button', { name: 'Pronostics', exact: true }).click();
         await p.waitForURL('**/#analyses');
+        assert.ok(await p.locator('#conseils-du-jour').isVisible());
         assert.equal(
-          await nav.getByRole('button', { name: 'Matchs' }).getAttribute('aria-current'),
+          await nav.getByRole('button', { name: 'Pronostics' }).getAttribute('aria-current'),
           'page'
         );
         assert.equal(
@@ -103,7 +107,7 @@ const { browser, page, fixtures, mock } = require('./ui-mobile-fixtures.cjs');
         await p.goBack();
         assert.ok(await p.locator('#matches').isVisible());
         await p.locator('#match-espn-1 .result-pick[data-market=home]').click();
-        assert.equal(await nav.locator('#mobile-ticket-count').innerText(), '1');
+        assert.equal(await p.locator('#ticket-count').innerText(), '1');
         await p.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
         const footerText = await p.locator('.footer-bottom > span').last().boundingBox();
         assert.ok(footerText.y + footerText.height < navBox.y);
@@ -115,7 +119,7 @@ const { browser, page, fixtures, mock } = require('./ui-mobile-fixtures.cjs');
           await ticket.click();
           await p.locator('#ticket-items [data-remove]').click();
           await p.locator('#close-builder').click();
-          assert.equal(await nav.locator('#mobile-ticket-count').isVisible(), false);
+          assert.equal(await p.locator('#ticket-count').isVisible(), false);
           await nav.locator('[data-mobile-target=matches]').click();
           await p.locator('#match-espn-1 .result-pick[data-market=home]').click();
           await tickets.click();
@@ -156,9 +160,9 @@ const { browser, page, fixtures, mock } = require('./ui-mobile-fixtures.cjs');
         assert.ok(await p.locator('.topbar > .tabs').isVisible());
         assert.deepEqual(await p.locator('.topbar > .tabs button:visible').allInnerTexts(), [
           'Matchs',
-          'Bilan du site',
-          'Mes paris',
-          'Ticket'
+          'Pronostics',
+          'Simulations',
+          'Bilan'
         ]);
         await p.locator('.topbar [data-tab=bankroll]').click();
         assert.ok(await p.locator('#bankroll').isVisible());
@@ -171,10 +175,10 @@ const { browser, page, fixtures, mock } = require('./ui-mobile-fixtures.cjs');
       assert.deepEqual(p.__errors, []);
       if (width === 390) {
         for (const [hash, view, label] of [
-          ['#bankroll', '#bankroll', 'Mes paris'],
-          ['#bilan-pronos', '#predictions', 'Bilan du site'],
+          ['#bankroll', '#bankroll', 'Simulations'],
+          ['#bilan-pronos', '#predictions', 'Bilan'],
           ['#classements', '#standings', 'Matchs'],
-          ['#analyses', '#analyses', 'Matchs'],
+          ['#analyses', '#analyses', 'Pronostics'],
           ['#match-espn-1', '#detail-dialog[open]', 'Matchs']
         ]) {
           await p.goto(new URL('/?recette=' + view.slice(1) + hash, p.url()).href);
