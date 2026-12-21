@@ -11799,11 +11799,6 @@ section.club-ranking {
 #open-inbox[hidden] {
   display: none;
 }
-@media (max-width: 359px) {
-  .topbar:has(#open-inbox:not([hidden])) .brand-mark {
-    display: none;
-  }
-}
 /* BET-271 : le signe et le texte restent lisibles sans perception des couleurs. */
 .opportunity {
   display: flex;
