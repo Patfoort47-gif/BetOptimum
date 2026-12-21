@@ -39,7 +39,7 @@
   <link rel="preload" href="fonts/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css?v=bet430">
   <link id="components-style" rel="stylesheet" href="styles/components.css?v=bet459">
-  <link rel="stylesheet" href="style.css?v=bet463">
+  <link rel="stylesheet" href="style.css?v=bet463b">
   <link rel="stylesheet" href="styles/audience-consent.css">
 <link rel="manifest" href="./manifest.webmanifest?v=bet407"><link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=bet387">  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7089768419314636" crossorigin="anonymous"></script>
 </head>
@@ -62,11 +62,12 @@
     </a>
     <nav aria-label="Navigation principale" class="tabs">
       <button type="button" class="tab-button active" data-tab="matches" aria-current="page">Matchs</button>
-      <button type="button" class="tab-button" data-tab="predictions">Bilan du site</button>
-      <button type="button" class="tab-button" data-tab="bankroll">Mes paris</button>
-      <button type="button" class="tab-button" data-open-ticket="ticket" aria-controls="builder">Ticket <span id="match-ticket-count" hidden></span></button>
+      <button type="button" class="tab-button" data-tab="analyses" aria-controls="match-list">Pronostics</button>
+      <button type="button" class="tab-button" data-tab="bankroll">Simulations</button>
+      <button type="button" class="tab-button" data-tab="predictions">Bilan</button>
     </nav>
     <div class="topbar-actions">
+      <button class="ticket-access" type="button" data-open-ticket="ticket" aria-controls="builder" aria-expanded="false">Mon ticket <span id="ticket-count" hidden></span></button>
       <span class="algorithm-status" title="Scores en direct selon disponibilité. Calendrier et cotes actualisés séparément."><span class="algorithm-status-full">Scores en direct</span><span class="algorithm-status-compact">Scores</span></span>
       <div class="topbar-bankroll"><small>SOLDE VIRTUEL</small><span class="bankroll-amount"><span class="bankroll-currency" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="14"/><path d="M22 9a8 8 0 1 0 0 14M7 13h13M7 18h11"/></svg></span><strong id="topbar-bankroll">1 000,00 €</strong></span></div>
       <button class="icon-button inbox-button" id="open-inbox" hidden aria-label="Messages" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5zM10 20h4"/></svg><b></b></button>
@@ -83,9 +84,9 @@
         <p class="hero-intro">Choisissez un match, comparez les pronostics et testez vos choix avec 1 000 € fictifs, sans inscription.</p>
         <div class="home-actions">
           <a class="button primary" href="#matches" id="explore-today">Voir les matchs</a>
-          <a class="button secondary" href="#bilan-pronos" data-home-tab="predictions">Bilan du site</a>
+          <a class="button secondary" href="#bilan-pronos" data-home-tab="predictions">Bilan des pronostics</a>
           <button type="button" class="button secondary" data-tutorial-launch>Guide de simulation</button>
-          <a class="button secondary" id="resume-simulations" href="#bankroll" data-home-tab="bankroll" hidden>Mes paris</a>
+          <a class="button secondary" id="resume-simulations" href="#bankroll" data-home-tab="bankroll" hidden>Simulations</a>
         </div>
         <details class="home-method"><summary>Comment fonctionne PronoSafe ?</summary><p><a href="./etudes/">Le modèle tient-il ses promesses ?</a> Comparez les probabilités annoncées aux résultats et découvrez les erreurs les plus marquantes.</p>
         <ul class="home-reassurance" aria-label="Les engagements de PronoSafe">
@@ -101,7 +102,6 @@
       <button class="active" data-open-tab="matches" aria-current="page">Calendrier</button>
       <button data-open-tab="standings">Classement</button>
 
-      <button type="button" data-open-tab="analyses" aria-controls="match-list">Pronostics</button>
     </nav>
     <div class="workspace">
       <nav id="match-rail" class="match-rail" data-view="matches" aria-label="Fil des matchs"></nav>
@@ -112,12 +112,12 @@
             <h2 id="match-period-title">Les matchs du jour</h2>
             <p class="analysis-note">Analyse football et paris virtuels · 18+ · Aucune garantie de gain.</p>
             <div class="section-meta"><span class="section-subtitle" id="match-count" role="status" aria-live="polite"></span><button class="help-inline" data-help="value" aria-label="Comprendre les cotes et la value">?</button><span class="freshness-badge" id="odds-freshness">Cotes : synchronisation en cours…</span></div>
-            <details class="data-details"><summary>Détails des données</summary><p class="data-source" role="status" aria-live="polite" id="data-source"><span class="source-dot loading"></span> Chargement du calendrier officiel…</p><p id="odds-data-detail" class="data-source"></p></details>
+            <details class="data-details"><summary>Sources et mises à jour</summary><p class="data-source" role="status" aria-live="polite" id="data-source"><span class="source-dot loading"></span> Chargement du calendrier officiel…</p><p id="odds-data-detail" class="data-source"></p></details>
           </div>
         </div>
         <div class="calendar-search" role="search" aria-label="Calendrier">
           <label for="match-search">Trouver un match</label>
-          <input type="search" id="match-search" placeholder="Équipe ou compétition" maxlength="80" autocomplete="off" aria-controls="match-list" aria-describedby="search-feedback">
+          <input type="search" id="match-search" placeholder="Équipe, match ou compétition" maxlength="80" autocomplete="off" aria-controls="match-list" aria-describedby="search-feedback">
           <span id="search-feedback" role="status"></span>
           <button type="button" id="search-other-date" class="text-button" hidden></button>
         </div>
@@ -140,8 +140,11 @@
         <div class="match-filter-context"><p id="match-filter-summary" role="status"></p><button class="text-button" id="reset-match-filters" hidden>Réinitialiser les filtres</button></div>
         <div id="next-favorite-match" hidden></div>
         <nav id="match-strip" class="match-strip" aria-label="Fil des matchs"></nav>
-        <section id="conseils-du-jour" class="card daily-selection" aria-label="Les conseils du jour" tabindex="-1" hidden></section>
+        <div class="match-tools">
+          <label>Afficher <select id="match-status"><option value="all">Tous les matchs</option><option value="live">En direct</option><option value="next">À venir</option><option value="done">Terminés</option></select></label>
+        </div>
         <h2 id="analyses" class="match-analysis-heading" tabindex="-1">Pronostics et analyses</h2>
+        <section id="conseils-du-jour" class="card daily-selection" aria-label="Les conseils du jour" tabindex="-1" hidden></section>
         <div id="match-list" class="match-list" aria-live="polite"></div>
         <button id="match-list-more" class="button secondary" type="button" hidden></button>
       </section>
@@ -176,7 +179,7 @@
           <span id="league-toggle" hidden><input type="checkbox" id="counts-league" checked hidden><span id="league-note"></span></span>
           <div class="league-list" id="league-list" hidden></div>
           <p id="bet-feedback" role="status" aria-live="polite" class="muted"></p><button class="button ticket-cta full" id="place-bet" disabled>Placer le pari virtuel</button>
-          <details class="ticket-options"><summary>Options du ticket</summary>
+          <details class="ticket-options"><summary>Type de simulation et options du ticket</summary>
           <div class="bet-mode" id="bet-mode" role="group" aria-label="Type de pari"><button data-bet-mode="single">Simple</button><button class="active" data-bet-mode="combined">Combiné</button><button data-bet-mode="multiple">Multiple</button></div>
           <label class="system-control" id="system-control" hidden>Formule système<select id="system-formula"><option value="auto">Automatique</option><option value="2of3">2 sur 3</option><option value="2of4">2 sur 4</option><option value="3of4">3 sur 4</option><option value="trixie">Trixie (4 paris)</option><option value="yankee">Yankee (11 paris)</option></select></label>
           <p id="ticket-mode-note" class="muted"></p>
@@ -210,7 +213,7 @@
         <ol class="home-steps">
           <li>Choisissez une rencontre dans le calendrier.</li>
           <li>Comparez les probabilités estimées aux cotes réelles lorsqu’elles sont disponibles.</li>
-          <li>Ajoutez vos choix à un ticket virtuel et retrouvez le résultat dans « Mes paris ».</li>
+          <li>Ajoutez vos choix à un ticket virtuel et retrouvez le résultat dans « Simulations ».</li>
         </ol>
         <button type="button" class="button secondary" data-tutorial-launch>Guide d’utilisation</button>
         <section class="card discovery onboarding" id="discovery" hidden data-view="matches" aria-label="Découvrir PronoSafe"><header><strong>Bienvenue sur PronoSafe</strong><button class="button ghost" data-onboarding-dismiss>Passer</button></header><ol class="discovery-steps"><li><span aria-hidden="true">◎</span><strong>Lire les pronostics</strong></li><li><span aria-hidden="true">▤</span><strong>Composer un ticket virtuel</strong></li><li><span aria-hidden="true">↗</span><strong>Suivre mes résultats</strong></li></ol><button class="button primary" data-tutorial-launch>Lancer le tuto</button><p class="muted">Paris virtuels · 18+ · Aucune garantie de gain</p></section>
@@ -228,7 +231,7 @@
 
       <section class="card home-panel" aria-labelledby="home-simulation">
         <h2 id="home-simulation">Simulation et solde virtuel</h2>
-        <p>En mode invité, vous démarrez avec 1 000 € fictifs et vos tickets restent sur cet appareil. Vous pouvez composer un ticket simple, combiné ou système et suivre vos résultats dans « Mes paris ».</p>
+        <p>En mode invité, vous démarrez avec 1 000 € fictifs et vos tickets restent sur cet appareil. Vous pouvez composer un ticket simple, combiné ou système et suivre vos résultats dans « Simulations ».</p>
         <div class="home-actions">
           <button type="button" class="button primary" data-open-ticket data-open-generator aria-controls="builder">Générer un ticket</button>
           <a class="button secondary" href="#bankroll" data-home-tab="bankroll">Voir mes paris</a>
@@ -265,7 +268,7 @@
     </div>
 
     <section id="bankroll" class="section-block tab-hidden" tabindex="-1" aria-labelledby="bankroll-title" data-view="bankroll">
-      <div class="section-heading"><div><p class="eyebrow">SUIVI</p><h2 id="bankroll-title" tabindex="-1">Mes paris</h2><p class="section-subtitle">Vos tickets, vos résultats et votre solde virtuel.</p></div></div>
+      <div class="section-heading"><div><p class="eyebrow">SUIVI</p><h2 id="bankroll-title" tabindex="-1">Simulations</h2><p class="section-subtitle">Vos tickets, vos résultats et votre solde virtuel.</p></div></div>
       <div class="mobile-section-actions">
         <button type="button" class="button primary" data-open-ticket data-open-generator aria-controls="builder" aria-expanded="false">Générer un ticket</button>
         <button type="button" class="button secondary" data-open-ticket="ticket" aria-controls="builder" aria-expanded="false">Mon ticket</button>
@@ -283,10 +286,10 @@
       <div class="viz-kpi"><dt class="viz-kpi-label"><span>MEILLEURE COMPÉTITION</span><span class="viz-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4v16h16M8 15l4-4 3 2 4-6"/></svg></span></dt><dd class="viz-kpi-value"><strong id="best-league-stat">-</strong></dd></div>
 </dl>      <div class="performance-grid"><div class="chart-card card"><div><strong>Évolution de la bankroll</strong><small>Paris et apports de capital inclus</small></div><div class="chart-wrap"><svg id="bankroll-chart" viewBox="0 0 700 220" preserveAspectRatio="none" role="img" aria-label="Courbe d’évolution de la bankroll"></svg><span class="chart-label max" id="chart-max"></span><span class="chart-label min" id="chart-min"></span><p class="chart-empty" id="chart-empty" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg>La courbe apparaîtra après votre premier mouvement.</p></div></div><div class="league-card card"><strong>Réussite par compétition</strong><div id="league-performance"></div></div></div>
 </details>
-      </div><details class="capital-log card" id="bankroll-capital" hidden><summary>Apports de capital</summary><div id="capital-events"><p class="empty">Aucun apport supplémentaire.</p></div></details>
+      </div><details class="capital-log card" id="bankroll-capital" hidden><summary>Historique des crédits virtuels</summary><div id="capital-events"><p class="empty">Aucun apport supplémentaire.</p></div></details>
     </section>
     <section id="predictions" class="section-block tab-hidden" tabindex="-1" aria-labelledby="predictions-title" data-view="predictions">
-      <div class="model-page-heading"><div><h2 id="predictions-title">Bilan du site</h2><p class="muted">Archive des pronostics du site · Paris virtuels · 18+ · Aucune garantie.</p><p class="muted">Les performances passées ne garantissent pas les résultats futurs.</p><p><a href="./methodologie/">Méthodologie du modèle</a> · <a href="./bilan-des-pronostics/#integrite">Origine et intégrité des résultats</a></p></div><div class="model-load"><p id="prediction-load-status" role="status">Chargement des résultats du modèle…</p><button id="retry-predictions" class="button secondary">Actualiser le bilan</button></div></div>
+      <div class="model-page-heading"><div><h2 id="predictions-title">Bilan des pronostics</h2><p class="muted">Archive des pronostics du site · Paris virtuels · 18+ · Aucune garantie.</p><p class="muted">Les performances passées ne garantissent pas les résultats futurs.</p><p><a href="./methodologie/">Méthodologie du modèle</a> · <a href="./bilan-des-pronostics/#integrite">Origine et intégrité des résultats</a></p></div><div class="model-load"><p id="prediction-load-status" role="status">Chargement des résultats du modèle…</p><button id="retry-predictions" class="button secondary">Actualiser le bilan</button></div></div>
       <section id="archived-analysis" class="card page-content" aria-label="Archive publique des pronostics" tabindex="-1" hidden></section>
       <div id="prediction-content" hidden>
       <div id="prediction-overview"></div>
@@ -301,7 +304,7 @@
           <dt><strong>Période et répartition par marché</strong></dt><dd>Les dates correspondent aux jours des matchs, heure de Paris. Chaque marché indique le nombre de gains sur son total et le profit simulé correspondant.</dd>
         </dl>
         <p>Les mises fictives sont de 15 € si le rendement estimé atteint 10 %, de 5 € en dessous et de 10 € si la probabilité est indisponible. Les pronostics en attente, remboursés ou sans cote exploitable sont exclus des indicateurs.</p>
-        <p>Les paris virtuels, soldes et mouvements de votre compte sont propres à votre historique personnel. Les graphiques détaillés proposent une vue « Mes paris » distincte.</p>
+        <p>Les paris virtuels, soldes et mouvements de votre compte sont propres à votre historique personnel. Les graphiques détaillés proposent une vue « Simulations » distincte.</p>
         <p><a href="./bilan-des-pronostics/">Consulter le détail du calcul</a></p>
         <button type="button" class="text-button" id="model-confidence">Comprendre l’indice global du jour</button>
       </details><details class="section-details"><summary>Aller plus loin : graphiques et analyses détaillées</summary><section id="prediction-analytics" class="analytics-dashboard" aria-label="Graphiques de performance"></section>
@@ -334,8 +337,8 @@
         <button data-footer-nav="matches">Matchs</button><button type="button" data-install-app>Installer l’application</button>
         <button data-footer-nav="builder">Générer un ticket</button>
 
-        <button data-footer-nav="predictions">Bilan du site</button>
-        <button data-footer-nav="bankroll">Mes paris</button>
+        <button data-footer-nav="predictions">Bilan des pronostics</button>
+        <button data-footer-nav="bankroll">Simulations</button>
 
         <button data-open-dialog="help-dialog">Aide et lexique</button>
         <a href="./pronostics-foot/">Pronostics football gratuits</a>
@@ -424,7 +427,7 @@
     <p>Quand un portrait complémentaire est chargé depuis media.api-sports.io (API-Sports) ou r2.thesportsdb.com (TheSportsDB), le fournisseur concerné reçoit votre adresse IP et les informations techniques de votre navigateur. L’adresse de la page consultée n’est pas transmise. Les portraits issus de Wikimedia Commons sont hébergés sur PronoSafe. Leur affichage ne transmet aucune donnée à Wikimedia. Les liens de crédit ouvrent les sites externes à votre demande.</p>
     <p>Si vous créez un compte, Supabase enregistre votre adresse email, votre mot de passe sous forme sécurisée (ou, si vous choisissez « Continuer avec Google », l'identifiant de votre compte Google et son adresse email : Google reçoit alors votre adresse IP et le nom du site) et l'état privé de votre compte : favoris, challenges et préférences (dont le montant facultatif de votre unité de mise), ainsi que vos paris virtuels (sélections, mises, cotes, résultats), votre bankroll fictive et vos apports, votre XP, vos trophées, ainsi que les préférences choisies à l'inscription (club de cœur, compétitions suivies, style de jeu). Les anciennes personnalisations sont conservées en archive administrative pour préserver l’historique. Vos initiales et vos badges sont visibles sur votre profil. La photo que vous choisissez est conservée dans votre navigateur et visible dans votre propre espace. Les anciens avatars et cadres ne sont plus affichés. Les paris sont enregistrés et réglés sur le serveur pour fiabiliser vos résultats. Ces données servent à synchroniser l'application entre vos appareils et sont protégées par des règles qui réservent leur accès à votre compte.</p>
     <p>Votre pseudo, vos initiales et vos statistiques agrégées, calculées par le serveur à partir de vos paris réglés (nombre de paris, victoires, ROI et meilleure cote), sont visibles sur votre profil public. Vos abonnements (les joueurs que vous suivez et vos abonnés) et le fil d'activité des événements publics (combiné gagné, montée, titre, trophée, palier de niveau) sont publics : un profil privé n'apparaît ni dans le fil ni dans les suggestions, et le fil n'affiche jamais votre bankroll ni vos mises. Votre club de cœur (facultatif), votre niveau et vos trophées sont également publics. Votre email, le détail de vos paris et votre bankroll ne sont jamais affichés publiquement.</p>
-    <p>À la création d’un compte, votre simulation invitée peut être sauvegardée dans l’état privé de votre compte pour être retrouvée sur un autre appareil. Avec un compte existant, vous pouvez demander cette sauvegarde depuis Mes paris. Cette copie reste privée et non certifiée ; son solde ne crédite pas votre compte et ses paris ne produisent ni statistiques publiques, ni points, ni XP.</p>
+    <p>À la création d’un compte, votre simulation invitée peut être sauvegardée dans l’état privé de votre compte pour être retrouvée sur un autre appareil. Avec un compte existant, vous pouvez demander cette sauvegarde depuis Simulations. Cette copie reste privée et non certifiée ; son solde ne crédite pas votre compte et ses paris ne produisent ni statistiques publiques, ni points, ni XP.</p>
     <h3 id="stockage">Cookies et stockage</h3>
     <h3 id="mesure-audience">Mesure d’audience</h3>
     <p>Avec votre accord, Google Analytics mesure les visites de PronoSafe et l’utilisation de ses fonctionnalités. Il distingue la navigation classique de l’ouverture depuis le raccourci mobile. Google reçoit les informations techniques nécessaires à la mesure, dont l’adresse de la page, et peut enregistrer des identifiants dans des cookies. Les paramètres et fragments d’URL, données de compte, mises et tickets ne sont pas inclus dans les vues transmises. Les cookies de mesure et votre choix expirent après 180 jours. Vous pouvez retirer votre accord à tout moment depuis « Préférences de mesure d’audience » en bas de page. <a href="https://policies.google.com/technologies/partner-sites?hl=fr">Utilisation des données par Google</a>.</p>
@@ -448,7 +451,7 @@
   <dialog id="rules-dialog" class="page-dialog" aria-labelledby="rules-dialog-title"><p>Le bilan utilise par défaut les cotes réelles dont l’origine est vérifiée. Les anciennes cotes synthétiques du modèle et celles d’origine inconnue sont conservées dans l’archive et consultables avec le filtre Origine des cotes, mais exclues du ROI par défaut. Un ROI avec des cotes synthétiques ne représente pas un rendement réalisable.</p><p>Cotes proposées : au moins 10 bookmakers distincts doivent fournir un prix pour chaque sélection. Le nombre total de bookmakers du match ne suffit pas. Les cotes des paris déjà enregistrés restent figées, même si la couverture baisse ensuite.</p><p>Choix manuels : le score exact exige les buts domicile et extérieur indiqués. Le handicap européen ajoute le handicap indiqué au score de l’équipe à domicile : l’issue 1, N ou 2 porte sur ce score corrigé, sans remboursement au nul corrigé. La marge de victoire exige l’écart exact indiqué ou au moins cet écart si « ou plus » est précisé. Le nul 0 - 0 et le nul avec des buts sont distincts. Ces marchés et les nouveaux totaux à demi-ligne utilisent uniquement le temps réglementaire, arrêts de jeu inclus. Ils sont remboursés si le match est annulé, comme les autres sélections ; si le score réglementaire manque après prolongation, le règlement attend sa vérification. Aucun modèle, value ou conseil de mise n’est fourni sur ces choix. Une seule sélection par match est permise dans un ticket. Les prix sont retirés s’ils sont absents de la dernière collecte et expirent au plus tard 20 heures après leur horodatage fournisseur.</p><p>Première mi-temps : les choix « 1re mi-temps » portent uniquement sur les buts avant le coup de sifflet de la mi-temps, arrêts de jeu de cette période inclus. La deuxième mi-temps, la prolongation et les tirs au but sont exclus. Le règlement intervient après la fin du match et attend un score de mi-temps vérifié côté serveur ; une donnée manquante ne vaut jamais zéro ni remboursement. Les annulations suivent les règles communes. Les cotes exigent dix bookmakers par choix, sans estimation de probabilité, value ni recommandation H1.</p><p>Marchés supplémentaires : double chance gagnante si l’une des deux issues choisies se réalise. Remboursé si nul : victoire de l’équipe choisie gagnante, nul remboursé, défaite perdante. Une sélection remboursée vaut une cote de 1 dans un combiné ou système ; un ticket entièrement remboursé rend la mise. Les totaux de buts portent sur la ligne et l’équipe indiquées, en temps réglementaire, arrêts de jeu inclus, sans prolongation ni tirs au but.</p><div class="modal-head"><div><p class="eyebrow">RÈGLEMENT</p><h2 id="rules-dialog-title">Règles des paris virtuels</h2></div><button class="icon-button" data-close-dialog aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="page-content">
     <p>PronoSafe est un jeu de pronostics <strong>virtuels</strong> : aucune mise réelle, aucun gain réel, aucun lot. Réservé aux personnes de 18 ans et plus. Les paris certifiés sont enregistrés et réglés par le serveur sur les scores officiels : une fois placé après le coup d'envoi, un pari est refusé ; un match annulé rembourse la sélection.</p>
     <h3 id="points" tabindex="-1">Vos pronostics virtuels</h3>
-    <p>En mode invité, vos tickets sont simulés sur cet appareil à partir des résultats officiels disponibles. Les paris certifiés sont enregistrés et réglés par le serveur. Les deux historiques sont visibles dans Mes paris.</p>
+    <p>En mode invité, vos tickets sont simulés sur cet appareil à partir des résultats officiels disponibles. Les paris certifiés sont enregistrés et réglés par le serveur. Les deux historiques sont visibles dans Simulations.</p>
     <h3>Niveau et personnalisation</h3>
     <p>Le niveau représente votre expérience. Votre profil affiche vos initiales et vos badges gagnés.</p>
     <h3>Contrôles et sanctions</h3>
@@ -467,13 +470,13 @@
   <dialog id="inbox-dialog" aria-labelledby="inbox-title"><div class="modal-head"><h2 id="inbox-title">Messages</h2><button class="button ghost" data-inbox-close>Fermer</button></div><button class="button secondary" data-inbox-read>Tout marquer comme lu</button><ul data-inbox-list class="inbox-list"></ul><p class="muted">Historique conservé sur cet appareil. Les nouveautés sont détectées à l’actualisation de votre compte.</p></dialog>
 <dialog id="league-dialog" class="sheet" aria-labelledby="league-dialog-title"><div class="modal-head"><div><p class="eyebrow">FILTRER</p><h2 id="league-dialog-title">Compétitions</h2></div><button class="icon-button" data-close-dialog aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="competition-options" class="league-list"></div><footer class="league-actions"><button type="button" class="button secondary" data-close-dialog>Annuler</button><button type="button" class="button primary" id="apply-competitions"></button></footer></dialog>
   <dialog id="confidence-dialog" aria-labelledby="confidence-dialog-title"><div class="modal-head"><div><p class="eyebrow">TRANSPARENCE</p><h2 id="confidence-dialog-title">Indice global du jour</h2></div><button class="icon-button" data-close-dialog aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="confidence-content"></div></dialog>
-  <dialog id="club-unavailable" aria-labelledby="club-unavailable-title"><div class="modal-head"><h2 id="club-unavailable-title">Le Club est indisponible</h2><button class="icon-button" data-close-dialog aria-label="Fermer">×</button></div><p>La connexion au Club n’est pas configurée. Vous pouvez consulter les analyses et le bilan sans compte. Une connexion ne résoudrait pas cette indisponibilité.</p></dialog><dialog id="help-dialog" aria-labelledby="help-dialog-title"><div class="modal-head"><div><p class="eyebrow">AIDE</p><h2 id="help-dialog-title">Comprendre PronoSafe</h2></div><button class="icon-button" data-close-dialog aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="lexicon"><article><strong>Pour commencer</strong><button type="button" class="button secondary" data-tutorial-launch>Guide de simulation</button><ol><li>Choisissez un match et consultez son analyse, sans compte.</li><li>Comparez estimation et cote : aucune sélection n’est certaine.</li><li>Simulez sans compte avec 1 000 € fictifs et retrouvez vos tickets dans Mes paris. Un compte permet aussi de placer des paris virtuels certifiés par le serveur.</li></ol><p>Cette aide reste disponible avec le bouton Aide. Aucun argent réel n’est engagé. 18+.</p></article><article id="help-poisson" tabindex="-1"><strong>Loi de Poisson</strong><p>Un modèle statistique transforme une estimation de buts en probabilités de scores. Les événements imprévus et les limites des données restent possibles.</p></article><article><strong>Expected Goals (xG)</strong><p>Les xG évaluent la qualité des occasions de but. Ils ne sont pas les buts réellement marqués et ne sont pas actuellement une source intégrée au modèle.</p></article><article id="help-value" tabindex="-1"><strong>Value bet</strong><p>Une cote est intéressante lorsque la probabilité estimée par le modèle est supérieure à la probabilité implicite de la cote. Cela ne garantit jamais un gain.</p></article><article><strong>Exemple de value</strong><p>Estimation : 60 %. Cote : 1,80. La probabilité implicite brute vaut 1 ÷ 1,80, soit environ 55,6 %. La value vaut 0,60 × 1,80 − 1 = 8 % : une espérance théorique par unité misée, pas une chance de gagner. Avec 50 % et la même cote, la value est −10 %.</p><p>La somme des probabilités implicites des issues peut dépasser 100 % à cause de la marge du bookmaker. Une estimation de 60 % peut perdre. Les cotes estimées ne sont pas des offres réelles : aucune value n’est affichée pour ces cotes. Une value calculée sur une offre réelle reste théorique et ne garantit aucun rendement.</p></article><article><strong>Indice global du jour</strong><p>Il combine à 75 % le taux de réussite des pronostics du site pendant les dix jours précédents et à 25 % la confiance moyenne des pronostics du jour. Le détail du calcul est accessible dans Résultats du modèle.</p></article><article id="help-roi" tabindex="-1"><strong>Rendement</strong><p>Le ROI est le profit net divisé par les mises prises en compte. Exemple : 100 € de mises fictives et 108 € retournés donnent 8 % de ROI. Les résultats passés ne garantissent pas les résultats futurs.</p></article><article><strong>Limiter les biais</strong><p>Le modèle applique les mêmes critères à chaque rencontre pour réduire les décisions émotionnelles. Une cote et une probabilité sont deux informations distinctes dans la simulation.</p></article></div></dialog>
+  <dialog id="club-unavailable" aria-labelledby="club-unavailable-title"><div class="modal-head"><h2 id="club-unavailable-title">Le Club est indisponible</h2><button class="icon-button" data-close-dialog aria-label="Fermer">×</button></div><p>La connexion au Club n’est pas configurée. Vous pouvez consulter les analyses et le bilan sans compte. Une connexion ne résoudrait pas cette indisponibilité.</p></dialog><dialog id="help-dialog" aria-labelledby="help-dialog-title"><div class="modal-head"><div><p class="eyebrow">AIDE</p><h2 id="help-dialog-title">Comprendre PronoSafe</h2></div><button class="icon-button" data-close-dialog aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="lexicon"><article><strong>Pour commencer</strong><button type="button" class="button secondary" data-tutorial-launch>Guide de simulation</button><ol><li>Choisissez un match et consultez son analyse, sans compte.</li><li>Comparez estimation et cote : aucune sélection n’est certaine.</li><li>Simulez sans compte avec 1 000 € fictifs et retrouvez vos tickets dans Simulations. Un compte permet aussi de placer des paris virtuels certifiés par le serveur.</li></ol><p>Cette aide reste disponible avec le bouton Aide. Aucun argent réel n’est engagé. 18+.</p></article><article id="help-poisson" tabindex="-1"><strong>Loi de Poisson</strong><p>Un modèle statistique transforme une estimation de buts en probabilités de scores. Les événements imprévus et les limites des données restent possibles.</p></article><article><strong>Expected Goals (xG)</strong><p>Les xG évaluent la qualité des occasions de but. Ils ne sont pas les buts réellement marqués et ne sont pas actuellement une source intégrée au modèle.</p></article><article id="help-value" tabindex="-1"><strong>Value bet</strong><p>Une cote est intéressante lorsque la probabilité estimée par le modèle est supérieure à la probabilité implicite de la cote. Cela ne garantit jamais un gain.</p></article><article><strong>Exemple de value</strong><p>Estimation : 60 %. Cote : 1,80. La probabilité implicite brute vaut 1 ÷ 1,80, soit environ 55,6 %. La value vaut 0,60 × 1,80 − 1 = 8 % : une espérance théorique par unité misée, pas une chance de gagner. Avec 50 % et la même cote, la value est −10 %.</p><p>La somme des probabilités implicites des issues peut dépasser 100 % à cause de la marge du bookmaker. Une estimation de 60 % peut perdre. Les cotes estimées ne sont pas des offres réelles : aucune value n’est affichée pour ces cotes. Une value calculée sur une offre réelle reste théorique et ne garantit aucun rendement.</p></article><article><strong>Indice global du jour</strong><p>Il combine à 75 % le taux de réussite des pronostics du site pendant les dix jours précédents et à 25 % la confiance moyenne des pronostics du jour. Le détail du calcul est accessible dans Résultats du modèle.</p></article><article id="help-roi" tabindex="-1"><strong>Rendement</strong><p>Le ROI est le profit net divisé par les mises prises en compte. Exemple : 100 € de mises fictives et 108 € retournés donnent 8 % de ROI. Les résultats passés ne garantissent pas les résultats futurs.</p></article><article><strong>Limiter les biais</strong><p>Le modèle applique les mêmes critères à chaque rencontre pour réduire les décisions émotionnelles. Une cote et une probabilité sont deux informations distinctes dans la simulation.</p></article></div></dialog>
   <section id="rejoindre" class="join-view" hidden role="dialog" aria-modal="true" aria-labelledby="join-title">
     <aside class="join-brand">
       <h2>Votre espace PronoSafe</h2>
       <p class="join-lead">Retrouvez vos simulations et votre historique quand vous revenez.</p>
       <ul class="join-perks">
-        <li><b>Simulation invitée</b><span>Sauvegardez une copie privée depuis Mes paris pour la retrouver sur un autre appareil.</span></li>
+        <li><b>Simulation invitée</b><span>Sauvegardez une copie privée depuis Simulations pour la retrouver sur un autre appareil.</span></li>
         <li><b>Historique personnel</b><span>Consultez les tickets et les résultats de vos paris virtuels certifiés par le serveur.</span></li>
         <li><b>Profil</b><span>Accédez à votre profil et gérez vos préférences.</span></li>
       </ul>
@@ -487,7 +490,7 @@
   </section>
   <div id="account-menu" class="account-menu" hidden role="menu" aria-label="Mon compte">
     <div class="menu-head" id="menu-head"></div>
-    <nav class="menu-links"><button role="menuitem" data-menu="login">Se connecter</button><button role="menuitem" data-menu="theme">Apparence</button><button role="menuitem" data-install-app>Installer l’application</button><button role="menuitem" data-menu="profile">Mon profil</button><button role="menuitem" data-menu="notifications">Messages</button><button role="menuitem" data-menu="bets">Mes paris</button><button role="menuitem" data-menu="account">Réglages du compte</button><button role="menuitem" data-menu="logout" class="danger">Se déconnecter</button></nav>
+    <nav class="menu-links"><button role="menuitem" data-menu="login">Se connecter</button><button role="menuitem" data-menu="theme">Apparence</button><button role="menuitem" data-install-app>Installer l’application</button><button role="menuitem" data-menu="profile">Mon profil</button><button role="menuitem" data-menu="notifications">Messages</button><button role="menuitem" data-menu="bets">Simulations</button><button role="menuitem" data-menu="account">Réglages du compte</button><button role="menuitem" data-menu="logout" class="danger">Se déconnecter</button></nav>
     <p class="sync-status" id="sync-status" role="status">Synchronisation à jour</p>
     <button class="button secondary" id="retry-sync" type="button" role="menuitem" hidden>Réessayer la synchronisation</button>
   </div>
@@ -505,9 +508,9 @@
   <dialog id="detail-dialog" class="sheet detail-sheet" aria-labelledby="detail-title"><div class="detail-head" id="detail-head"></div><div class="detail-tabs" id="detail-tabs" role="tablist"></div><div class="detail-body" id="detail-body"></div></dialog>
   <nav class="mobile-nav" aria-label="Navigation mobile">
     <button type="button" class="active" aria-current="page" data-mobile-target="matches"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 21v-7h6v7"/></svg>Matchs</button>
-    <button type="button" data-mobile-target="predictions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m7 14 4-4 4 4 6-6"/></svg>Bilan du site</button>
-    <button type="button" data-mobile-target="bankroll"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Mes paris</button>
-    <button type="button" data-open-ticket="ticket" aria-controls="builder" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 0-2 2v3a2 2 0 0 1 0 4v3a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-3a2 2 0 0 1 0-4V7a2 2 0 0 0-2-2Z"/><path d="M13 5v2m0 4v2m0 4v2"/></svg>Ticket <span class="ticket-nav-count" id="mobile-ticket-count" aria-hidden="true" hidden></span></button>
+    <button type="button" data-mobile-target="analyses"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Pronostics</button>
+    <button type="button" data-mobile-target="bankroll"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 0-2 2v3a2 2 0 0 1 0 4v3a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-3a2 2 0 0 1 0-4V7a2 2 0 0 0-2-2Z"/><path d="M13 5v2m0 4v2m0 4v2"/></svg>Simulations</button>
+    <button type="button" data-mobile-target="predictions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m7 14 4-4 4 4 6-6"/></svg>Bilan</button>
   </nav>
   <dialog id="share-analysis-dialog" aria-labelledby="share-analysis-title">
     <div class="modal-head"><h2 id="share-analysis-title">Partager l’analyse</h2><button type="button" class="icon-button" data-close-dialog aria-label="Fermer">×</button></div>
@@ -520,6 +523,6 @@
   <p id="pipeline-health" role="status" class="section-subtitle" hidden></p>
   <div id="toast" role="status" aria-live="polite"></div>
   <script type="module" src="./src/core/audience-measurement.js?v=product"></script>
-  <script type="module" src="app.js?v=bet463"></script>
+  <script type="module" src="app.js?v=bet463b"></script>
 </body>
 </html>
