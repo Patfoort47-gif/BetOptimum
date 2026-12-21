@@ -570,35 +570,6 @@
   #match-list .match-card:has(.schedule-row[aria-expanded='true']) {
     padding-bottom: var(--space-4);
   }
-  .kit-white {
-    color: #f3f5f8;
-    stroke: #506178;
-    stroke-width: 1;
-  }
-  .kit-amber {
-    color: #c07d15;
-  }
-  .kit-navy {
-    color: var(--text);
-  }
-  .kit-slate {
-    color: var(--muted);
-  }
-  .kit-green {
-    color: var(--gain);
-  }
-  .kit-blue {
-    color: #3266ce;
-  }
-  .kit-red {
-    color: #dc3548;
-  }
-  .kit-claret {
-    color: #a6365c;
-  }
-  .kit-sky {
-    color: #419acb;
-  }
   @media (hover: hover) {
     #match-list .schedule-row:hover {
       background: var(--accent-soft);

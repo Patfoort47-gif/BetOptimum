@@ -23,6 +23,7 @@ export async function preparePages(out = new URL('../_site/', import.meta.url)) 
   const pending = [
       new URL('app.js', root),
       new URL('notification-sw.js', root),
+      new URL('src/matches/serie-a-kits.js', root),
       new URL('src/core/audience-measurement.js', root)
     ],
     seen = new Set();

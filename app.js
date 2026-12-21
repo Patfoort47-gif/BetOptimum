@@ -4,7 +4,7 @@ import { syncStudy } from './src/core/sync-study.js?v=parcours-simulation';
 import { vizCurve } from './src/core/design-viz.js';
 import { oddsHealthLabel } from './src/core/odds-health.js';
 import { safeLogo, logoMarkup as logoTag } from './src/core/logos.js';
-import { serieAIcon } from './src/matches/serie-a-kits.js';
+import { teamKitIcon } from './src/matches/team-kits.js';
 import { teamLogoMarkup } from './src/matches/team-logos.js';
 import {
   INVITATION_KEY,
@@ -1435,37 +1435,8 @@ const leagueCountries = new Map([
   ['Eredivisie', 'Pays-Bas'],
   ['Championship', 'Angleterre']
 ]);
-const shirtColors = new Map([
-  ['Hull City', 'amber'],
-  ['Newcastle United', 'navy'],
-  ['Ipswich Town', 'blue'],
-  ['Everton', 'blue'],
-  ['Tottenham Hotspur', 'white'],
-  ['Fulham', 'white'],
-  ['Leeds United', 'white'],
-  ['Sunderland', 'red'],
-  ['Brentford', 'red'],
-  ['AFC Bournemouth', 'red'],
-  ['Brighton & Hove Albion', 'blue'],
-  ['Chelsea', 'blue'],
-  ['Aston Villa', 'claret'],
-  ['Arsenal', 'red'],
-  ['Brighton', 'blue'],
-  ['Athletic Club', 'red'],
-  ['Real Betis', 'green'],
-  ['Liverpool', 'red'],
-  ['Manchester City', 'sky'],
-  ['Manchester United', 'red'],
-  ['Napoli', 'sky'],
-  ['Marseille', 'sky'],
-  ['Paris Saint-Germain', 'navy']
-]);
 function scheduleTeam(match, side) {
-  const name = match[side];
-  const kit = serieAIcon(match[side + 'Id']);
-  if (kit) return `<span class="schedule-team">${kit}${html(name)}</span>`;
-  const tone = shirtColors.get(name) ?? (side === 'home' ? 'navy' : 'slate');
-  return `<span class="schedule-team"><svg class="kit-${tone}" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 2q4 5 8 0l6 4-2 5-3-1v12H7V10l-3 1-2-5z"/><path d="M8 3q4 5 8 0M3 9l4-1m10 0 4 1" stroke="white" fill="none"/></svg>${html(name)}</span>`;
+  return `<span class="schedule-team">${teamKitIcon(match[side + 'Id'])}${html(match[side])}</span>`;
 }
 function scheduleRow(m, live, first) {
   const country = leagueCountries.get(m.league);
