@@ -449,7 +449,7 @@ function loadDetailStyles() {
   return (detailStyles ??= new Promise((resolve, reject) => {
     const link = document.createElement('link');
     link.rel = 'stylesheet';
-    link.href = 'styles/details.css?v=bet409-faces';
+    link.href = 'styles/details.css?v=stats2';
     link.addEventListener('load', resolve, { once: true });
     link.addEventListener(
       'error',
@@ -465,7 +465,7 @@ function loadDetailStyles() {
 }
 function ensureDetails() {
   if (!detailsPromise)
-    detailsPromise = Promise.all([import('./src/matches/details.js?v=bet463b'), loadDetailStyles()])
+    detailsPromise = Promise.all([import('./src/matches/details.js?v=stats2'), loadDetailStyles()])
       .then(
         ([module]) =>
           (details = module.initDetails({
@@ -4635,7 +4635,7 @@ $('#match-list').addEventListener('click', (e) => {
     useDetails((api) => {
       const match = allMatches().find((item) => item.id === statsShortcut.dataset.matchStats);
       if (!match) return;
-      api.openMatch(match, window.matchMedia('(max-width: 767px)').matches ? 'insights' : 'stats');
+      api.openMatch(match, window.matchMedia('(max-width: 767px)').matches ? undefined : 'stats');
     });
     return;
   }

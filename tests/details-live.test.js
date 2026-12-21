@@ -91,6 +91,8 @@ test('la fiche remplace l’heure par le score issu des statistiques, puis suit 
     assert.match(node('#detail-head').innerHTML, /2 : 1/);
     assert.match(node('#detail-head').innerHTML, /En direct/);
     assert.doesNotMatch(node('#detail-head').innerHTML, /<strong>20:00<\/strong>/);
+    assert.equal(node('#detail-body').dataset.tab, 'stats');
+    assert.match(node('#detail-body').innerHTML, /Statistiques en direct/);
     assert.match(node('#detail-body').innerHTML, /Possession/);
     assert.equal(typeof timer, 'function');
     applyLiveSnapshot(state, match, {
@@ -109,6 +111,19 @@ test('la fiche remplace l’heure par le score issu des statistiques, puis suit 
     api.refreshLive();
     assert.match(node('#detail-head').innerHTML, /3 : 1/);
     assert.match(node('#detail-head').innerHTML, /Terminé/);
+    // Le statut terminé prime même lorsque l’heure locale du coup d’envoi est incohérente.
+    node('#detail-body').scrollTop = 320;
+    node('#detail-dialog').open = false;
+    api.openMatch({
+      ...match,
+      completed: true,
+      kickoff: new Date(Date.now() + 3600000).toISOString()
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(node('#detail-body').dataset.tab, 'stats');
+    assert.equal(node('#detail-body').scrollTop, 0);
+    assert.match(node('#detail-body').innerHTML, /Statistiques finales/);
+    assert.match(node('#detail-body').innerHTML, /60 %.*Possession.*40 %/);
   } finally {
     for (const [key, value] of Object.entries(saved)) {
       if (value === undefined) delete globalThis[key];

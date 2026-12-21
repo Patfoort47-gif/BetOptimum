@@ -160,6 +160,9 @@ function sheetNav() {
 function show(next) {
   clearInterval(liveTimer);
   view = next;
+  const body = document.querySelector('#detail-body');
+  body.innerHTML = '';
+  body.scrollTop = 0;
   renderHead();
   renderTabs();
   renderBody();
@@ -210,6 +213,7 @@ function onSheetClick(event) {
     return;
   }
   if (event.target.closest('[data-retry-sports="sheet"]')) {
+    if (view.type === 'match' && view.tab === 'stats') cache.delete(summaryPath());
     renderBody();
     return;
   }
@@ -287,13 +291,14 @@ async function renderBody() {
     token = ++renderToken;
   if (!current) return;
   const body = document.querySelector('#detail-body');
-  if (
+  if (body.dataset.tab !== current.tab) body.scrollTop = 0;
+  const initial =
     !body.innerHTML ||
     body.dataset.tab !== current.tab ||
-    body.querySelector('[data-retry-sports]')
-  )
+    body.querySelector('[data-retry-sports]');
+  if (initial)
     body.innerHTML =
-      (current.type === 'match' && ['insights', 'stats'].includes(current.tab)
+      (current.type === 'match' && current.tab === 'insights'
         ? projectedGoals(current.match, ctx.kickoffAt(current.match))
         : '') + loading;
   body.dataset.tab = current.tab;
@@ -314,13 +319,19 @@ async function renderBody() {
       if (token !== renderToken || view !== current || !dialog.open) return;
     }
     html = await builder((partial) => {
-      if (token === renderToken && view === current && dialog.open) body.innerHTML = partial;
+      if (
+        token === renderToken &&
+        view === current &&
+        dialog.open &&
+        (initial || current.tab !== 'stats')
+      )
+        body.innerHTML = partial;
     });
   } catch (error) {
     if (token !== renderToken || view !== current) return;
     console.error(error);
     html =
-      current.type === 'match' && ['insights', 'stats'].includes(current.tab)
+      current.type === 'match' && current.tab === 'insights'
         ? projectedGoals(current.match, ctx.kickoffAt(current.match)) || emptyMatchTab(true)
         : retry('Données ESPN momentanément indisponibles.', 'sheet');
   }
@@ -1005,17 +1016,13 @@ const MATCH_TABS = {
     ${row('Compétition', m.league, 'M7 3h10v7a5 5 0 0 1-10 0zM7 5H3q0 6 5 6M17 5h4q0 6-5 6M12 15v6M7 21h10')}
     </dl>${forms ? `<div class="two-cols">${forms}</div><p class="sheet-note">Du plus ancien au plus récent, toutes compétitions confondues.</p>` : ''}`;
   },
-  async stats() {
+  async stats(publish) {
     const m = view.match,
       ids = { home: sideId('home'), away: sideId('away') },
       kickoff = ctx.kickoffAt(m),
       dataRequest = summary().catch(() => null),
-      [data, insights, xgFeed] = await Promise.all([
-        dataRequest,
-        loadMatchInsights(dataRequest, ids, kickoff),
-        loadXgFeed()
-      ]),
-      context = matchGoalStats(m, xgFeed, insights, kickoff) + faceToFace(insights.h2h),
+      extras = Promise.all([loadMatchInsights(dataRequest, ids, kickoff), loadXgFeed()]),
+      data = await dataRequest,
       teams = Object.values(ids).map((id) =>
         data?.boxscore?.teams?.find((team) => String(team.team?.id) === String(id))
       ),
@@ -1030,27 +1037,45 @@ const MATCH_TABS = {
         va = value(a),
         vb = value(b);
       if (!Number.isFinite(va) || !Number.isFinite(vb)) return [];
-      const share = va + vb ? (va / (va + vb)) * 100 : 50,
+      const total = va + vb,
+        share = total ? (100 * va) / total : 0,
         show = (stat, number) =>
           unit === '%'
             ? `${Math.round(number <= 1 && name === 'passPct' ? number * 100 : number)} %`
             : esc(stat.displayValue ?? number);
       return [
-        `<div class="live-stat"><div class="live-stat-values"><strong>${show(a, va)}</strong><span>${label}</span><strong>${show(b, vb)}</strong></div><div class="live-stat-bar"><i style="width:${share}%"></i><i style="width:${100 - share}%"></i></div></div>`
+        `<div class="live-stat"><div class="live-stat-values"><strong>${show(a, va)}</strong><span>${label}</span><strong>${show(b, vb)}</strong></div><div class="live-stat-bar" aria-hidden="true"><i style="width:${share}%"></i><i style="width:${total ? 100 - share : 0}%"></i></div></div>`
       ];
     });
+    const live = ctx.isLive(m);
+    const started = m.completed || live || Date.now() >= kickoff;
+    const caption = m.completed
+      ? 'Statistiques finales'
+      : live
+        ? 'Statistiques en direct'
+        : 'Statistiques du match';
+    const main = rows.length
+      ? `<section class="live-stats"><h3>${caption}</h3>
+      <div class="stat-legend"><strong>${esc(m.home)}</strong><strong>${esc(m.away)}</strong></div>
+      ${rows.join('')}
+      <p class="sheet-note">Source ESPN${live ? ' · Actualisation toutes les 30 secondes' : ''}. Seules les données disponibles pour les deux équipes sont affichées.</p></section>`
+      : started
+        ? retry(
+            m.completed
+              ? 'Les statistiques de ce match ne sont pas disponibles.'
+              : 'Les statistiques du match ne sont pas encore disponibles.',
+            'sheet'
+          )
+        : '';
+    // La comparaison ne dépend ni des calendriers des équipes ni des xG.
+    if (rows.length) publish(main);
+    const [insights, xgFeed] = await extras;
+    const observed = matchGoalStats(m, xgFeed, insights, kickoff);
+    const context = faceToFace(insights.h2h);
     const estimates = projectedGoals(m, kickoff);
-    const observations = context || rows.length ? '<h3>Observations</h3>' + context : '';
-    if (!observations && !estimates) return emptyMatchTab(insights.sourceUnavailable);
-    const limits = '<h3>Limites</h3>';
-    if (!rows.length)
-      return (
-        observations +
-        estimates +
-        limits +
-        '<p class="sheet-note">La couverture varie selon les équipes et les compétitions.</p>'
-      );
-    return `${observations}<div class="live-stats"><div class="live-stat-values"><strong>${esc(m.home)}</strong><span>Statistiques ESPN</span><strong>${esc(m.away)}</strong></div>${rows.join('')}</div>${ctx.isLive(m) ? '<p class="sheet-note">Mise à jour toutes les 30 secondes.</p>' : ''}${estimates}${limits}<p class="sheet-note">Seules les statistiques renseignées pour les deux équipes sont affichées.</p>`;
+    if (!main && !observed && !context && !estimates)
+      return emptyMatchTab(insights.sourceUnavailable);
+    return main + observed + estimates + context;
   },
   async feed() {
     const data = await summary(),
@@ -1365,7 +1390,11 @@ export function openMatch(match, tab) {
   open({
     type: 'match',
     match,
-    tab: tab ?? (ctx.isLive(match) || Date.now() >= ctx.kickoffAt(match) ? 'stats' : 'insights')
+    tab:
+      tab ??
+      (match.completed || ctx.isLive(match) || Date.now() >= ctx.kickoffAt(match)
+        ? 'stats'
+        : 'insights')
   });
   ctx.onMatchOpened?.();
 }
