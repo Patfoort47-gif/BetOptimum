@@ -59,3 +59,13 @@ téléphone. Demander ce que permet le site et où elles appuieraient aujourd’
 Noter le premier geste et la compréhension des analyses, des cotes et des
 tickets virtuels. Cette observation requiert des participants et ne découle
 pas de la recette automatisée.
+
+## BET-467 · Finitions du calendrier et des onglets
+
+Dans une session invitée, contrôler en thème nuit à 320, 360, 375, 390, 412, 430, 768, 1024 et 1440 px, puis à 200 % de zoom.
+
+1. Depuis le bas de Matchs, ouvrir Pronostics, puis charger directement `#analyses`. Le titre et le filtre de statut doivent commencer sous la barre fixe. Vérifier les raccourcis sur ordinateur, le focus clavier et le retour à Matchs.
+2. Changer de date au toucher, avec les flèches et au clavier. Vérifier la visibilité du jour choisi après rotation. Consulter Classement, Équipes, Buteurs et Passeurs, puis ouvrir une fiche de match à venir et une fiche terminée. Parcourir chaque onglet et faire défiler le contenu au clavier.
+3. Vérifier la taille des actions des conseils et la mention de fraîcheur sans dépendre de la couleur. Ouvrir Mon ticket, puis Générateur. À taille de texte normale, les libellés tiennent sur une ligne. Fermer et vérifier le retour du focus.
+4. Dans Simulations, contrôler le solde et les actions en mode invité. Dans Bilan, changer de période et réinitialiser les filtres. Vérifier le rendement, le taux de réussite, les pertes et les avertissements. Atteindre le tableau de calibration avec Tab et le parcourir avec les flèches.
+5. Contrôler les dialogues publics au clavier, leur fermeture avec Échap et le retour au déclencheur. Distinguer une source sportive indisponible d’un défaut de présentation.

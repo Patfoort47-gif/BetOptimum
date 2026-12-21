@@ -1287,7 +1287,7 @@ function quickSelection(match, best, hasEstimate) {
   const captured = match.predictionManaged;
   const priceLabel = captured ? 'Cote à la capture' : 'Cote bookmaker';
   const current = captured ? `Cote actuelle : ${decimal(match.odds[best.key], 2)} · ` : '';
-  return `<section class="selection-summary" aria-label="Sélection du match"><strong class="selection-title">${html(best.label)}</strong><dl><div><dt>Probabilité du modèle</dt><dd class="selection-probability">${Math.round(best.probability * 100)} %</dd></div><div class="selection-price"><dt>${priceLabel}</dt><dd>${decimal(best.odd, 2)}</dd></div></dl><small class="selection-source">${current}${html(source)} · ${coverage} bookmakers · ${html(offer.label)}${offer.status === 'stale' ? ' · offre ancienne' : ''}</small><button type="button" class="button primary match-selection selection-action" data-match="${html(match.id)}" data-market="${html(best.key)}" data-market-label="Ajouter au ticket : ${html(best.label)}">Ajouter au ticket</button></section>`;
+  return `<section class="selection-summary" aria-label="Sélection du match"><strong class="selection-title">${html(best.label)}</strong><dl><div><dt>Probabilité du modèle</dt><dd class="selection-probability">${Math.round(best.probability * 100)} %</dd></div><div class="selection-price"><dt>${priceLabel}</dt><dd>${decimal(best.odd, 2)}</dd></div></dl><small class="selection-source">${current}${html(source)} · ${coverage} bookmakers<span class="offer-age ${offer.status}">${html(offer.label)}${offer.status === 'stale' ? ' · offre ancienne' : ''}</span></small><button type="button" class="button primary match-selection selection-action" data-match="${html(match.id)}" data-market="${html(best.key)}" data-market-label="Ajouter au ticket : ${html(best.label)}">Ajouter au ticket</button></section>`;
 }
 function renderSafePicks(visible = visibleMatches()) {
   const picks = visible
@@ -1341,7 +1341,16 @@ function renderDailyAdvice() {
       : allMatches(),
     timezone
   );
-  box.innerHTML = `<p class="eyebrow">LES CONSEILS DU JOUR</p><h3>${scoped ? 'Pronostics du jour selon vos filtres' : 'Pronostics du jour, toutes compétitions'}</h3><p class="analysis-note">Conseils et cotes actuels · Paris virtuels · 18+ · Aucune garantie.</p>${picks.map(({ match, pick }) => `<button class="safe-pick" data-match="${html(match.id)}" data-market="${html(pick.key)}"><span><strong>${html(pick.label)}</strong><small>${html(match.home)} - ${html(match.away)}</small></span><span class="suggestion-values"><b>Cote ${decimal(pick.odd, 2)}</b><small>Probabilité estimée ${Math.round(pick.probability * 100)} %</small><em>Ajouter au ticket</em></span></button>`).join('') || '<p>Aucun conseil disponible actuellement.</p>'}`;
+  box.innerHTML = `<h3>Conseils du jour${scoped ? ' · selon vos filtres' : ''}</h3><p class="analysis-note">Paris virtuels · 18+ · Aucune garantie.</p>${picks.map(({ match, pick }) => `<button class="safe-pick" data-match="${html(match.id)}" data-market="${html(pick.key)}"><span><strong>${html(pick.label)}</strong><small>${html(match.home)} - ${html(match.away)}</small></span><span class="suggestion-values"><b>Cote ${decimal(pick.odd, 2)}</b><small>Probabilité estimée ${Math.round(pick.probability * 100)} %</small><em>Ajouter au ticket</em></span></button>`).join('') || '<p>Aucun conseil disponible actuellement.</p>'}`;
+  updateDailyAdviceSelection();
+}
+function updateDailyAdviceSelection() {
+  document.querySelectorAll('#conseils-du-jour [data-market]').forEach((button) => {
+    const { match, market } = button.dataset;
+    const selected = state.ticket.some((item) => item.matchId === match && item.key === market);
+    button.setAttribute('aria-pressed', String(selected));
+    button.querySelector('em').textContent = selected ? 'Retirer du ticket' : 'Ajouter au ticket';
+  });
 }
 const expandedMatchStats = new Set();
 // Les signatures ignorent les compteurs et l’ouverture des statistiques, mis à jour sans remplacer les cartes.
@@ -1401,6 +1410,7 @@ function reconcileMatchCards(markup) {
   }
 }
 function updateSelectedMarkets() {
+  updateDailyAdviceSelection();
   document.querySelectorAll('[data-selection-feedback]').forEach((el) => {
     const item = state.ticket.find((item) => item.matchId === el.dataset.selectionFeedback);
     el.hidden = !item;
@@ -1676,7 +1686,7 @@ function renderMatches() {
           : '';
         const analysis = `<div class="match-resources match-analysis">
           <section class="analysis-section"><h3>Observations</h3>${observedStats(m)}</section>
-          <section class="analysis-section"><h3>Estimations</h3>${estimatedMarkets(m, a, prematch, kickoffAt(m))}</section>
+          <section class="analysis-section"><h3>Estimations</h3><p class="analysis-note">1 = victoire à domicile, X = match nul, 2 = victoire à l’extérieur. Une cote est un multiplicateur de la mise en cas de réussite, mise comprise.</p>${estimatedMarkets(m, a, prematch, kickoffAt(m))}</section>
           <section class="analysis-section"><h3>Limites</h3>${analysisLimits(m, prematch && !a.available)}
             ${
               prematch
@@ -1984,10 +1994,11 @@ function renderPredictionStats() {
     all: 'Toutes origines de cotes'
   };
   $('#prediction-overview').innerHTML =
+    `<dl class="model-overview"><div><dt>Rendement simulé</dt><dd>${roi == null ? 'Indisponible' : `${decimal(roi, 1)} %`}</dd></div><div><dt>Taux de réussite</dt><dd>${items.length ? `${decimal((100 * won.length) / items.length, 1)} %` : 'Indisponible'}</dd></div><div><dt>Terminés et comptabilisés</dt><dd>${items.length}</dd></div><div><dt>Gagnés</dt><dd>${won.length}</dd></div><div><dt>Perdus</dt><dd>${items.length - won.length}</dd></div></dl>` +
     (items.length
       ? `<p class="report-reading"><strong>Pronostics réussis : ${won.length} sur ${items.length}.</strong> Pour ${money(stake)} de mises fictives, la simulation du site indique ${profit === 0 ? 'un résultat nul' : (profit > 0 ? 'un gain de ' : 'une perte de ') + money(Math.abs(profit))}. ${state.predictionFilters.result !== 'all' ? 'Ce bilan est filtré par résultat.' : ''}</p>`
       : '') +
-    `<dl class="model-overview"><div><dt>Terminés et comptabilisés</dt><dd>${items.length}</dd></div><div><dt>Gagnés</dt><dd>${won.length}</dd></div><div><dt>Perdus</dt><dd>${items.length - won.length}</dd></div><div><dt>Taux de réussite</dt><dd>${items.length ? `${decimal((100 * won.length) / items.length, 1)} %` : 'Indisponible'}</dd></div><div><dt>Rendement simulé</dt><dd>${roi == null ? 'Indisponible' : `${decimal(roi, 1)} %`}</dd></div></dl><p class="archive-note">Période sélectionnée : ${html(range)} · ${html(sourceLabel[state.predictionFilters.source] ?? sourceLabel.bookmaker)}<br>${html(coverage)}</p>`;
+    `<p class="archive-note">Période sélectionnée : ${html(range)} · ${html(sourceLabel[state.predictionFilters.source] ?? sourceLabel.bookmaker)}<br>${html(coverage)}</p>`;
   $('#prediction-source-warning').hidden = !['all', 'unknown', 'model'].includes(
     state.predictionFilters.source
   );
@@ -2562,7 +2573,7 @@ function renderHistory() {
     guest.hidden = accountAuthenticated && !guestWallet.history.length;
     const offer = guestSyncOffer(),
       empty = !guestWallet.history.length
-        ? '<p>Aucun pari simulé pour le moment.</p><button class="button primary" type="button" data-guest-see-matches>Voir les matchs</button>'
+        ? '<p>Aucun pari simulé. Choisissez un match puis ajoutez un pronostic au ticket.</p><button class="button primary" type="button" data-guest-see-matches>Voir les matchs</button>'
         : '',
       history = guestWallet.history
         .map((bet) =>
@@ -2572,7 +2583,7 @@ function renderHistory() {
           )
         )
         .join('');
-    guest.innerHTML = `<h3>${accountAuthenticated ? 'Simulation sur cet appareil' : 'Mode invité'}</h3><p>Solde virtuel : <strong>${money(guestWallet.bankroll)}</strong></p><p>Paris de simulation privés, distincts des paris certifiés du compte.</p>${!guestStorageReady ? '<p role="status">Sauvegarde locale indisponible : vos paris ne seront pas conservés après fermeture.</p>' : ''}${!accountAuthenticated ? '<p>Vos paris sont sauvegardés sur cet appareil.</p>' : `<button class="button secondary" data-save-guest ${!accountApi ? 'disabled' : ''}>Copier cette simulation dans mon compte</button>`}${empty}${accountAuthenticated ? '' : offer || '<button class="button secondary" data-open-join>Créer un compte</button>'}<div class="personal-tickets">${history}</div>`;
+    guest.innerHTML = `<h3>${accountAuthenticated ? 'Simulation sur cet appareil' : 'Mode invité'}</h3><p class="guest-balance">Solde virtuel <strong>${money(guestWallet.bankroll)}</strong></p><p>Paris de simulation privés, distincts des paris certifiés du compte.</p>${!guestStorageReady ? '<p role="status">Sauvegarde locale indisponible : vos paris ne seront pas conservés après fermeture.</p>' : ''}${!accountAuthenticated ? '<p>Vos paris sont sauvegardés sur cet appareil.</p>' : `<button class="button secondary" data-save-guest ${!accountApi ? 'disabled' : ''}>Copier cette simulation dans mon compte</button>`}<div class="guest-actions">${empty}${accountAuthenticated ? '' : offer || '<button class="button secondary" data-open-join>Créer un compte</button>'}</div><div class="personal-tickets">${history}</div>`;
   }
   const copy = $('#bankroll-guest-copy');
   if (copy) {
@@ -3273,7 +3284,7 @@ function setActiveTab(
             : tab === 'predictions'
               ? '#predictions'
               : '#match-navigation';
-  if ((scroll || changedTab) && typeof window !== 'undefined')
+  if (!analyses && (scroll || changedTab) && typeof window !== 'undefined')
     window.scrollTo({ top: 0, behavior: 'instant' });
   const hash = analyses
     ? '#analyses'
@@ -3303,9 +3314,21 @@ function setActiveTab(
       );
     else location.hash = hash.slice(1);
   }
-  if (tab === 'matches') renderDailyAdvice();
+  if (tab === 'matches') {
+    renderDailyAdvice();
+    if (changedTab || layoutChanged) revealActive($('#date-navigator'), false);
+  }
   if (analyses && typeof window !== 'undefined') {
     const heading = $('#analyses');
+    const topbar = $('.topbar');
+    if (heading?.style && topbar?.getBoundingClientRect) {
+      // Garder aussi les raccourcis des matchs visibles lorsqu’ils précèdent le titre.
+      const strip = $('#match-strip');
+      const shortcuts = strip?.offsetHeight
+        ? Math.max(0, heading.getBoundingClientRect().top - strip.getBoundingClientRect().top)
+        : 0;
+      heading.style.scrollMarginTop = `${topbar.getBoundingClientRect().height + shortcuts + 12}px`;
+    }
     heading?.focus({ preventScroll: true });
     heading?.scrollIntoView({ block: 'start', behavior: 'instant' });
   }
@@ -5476,7 +5499,15 @@ if (typeof window !== 'undefined') {
   setupScroller($('#date-navigator'));
   setupScroller($('#filters'));
   setupScroller($('#standings-leagues'));
-  addEventListener('resize', updateScrollers);
+  let calendarWidth = $('#date-navigator').clientWidth;
+  addEventListener('resize', () => {
+    const calendar = $('#date-navigator');
+    if (calendar.clientWidth && calendarWidth !== calendar.clientWidth) {
+      calendarWidth = calendar.clientWidth;
+      revealActive(calendar, false);
+    }
+    updateScrollers();
+  });
   requestAnimationFrame(() => {
     revealActive($('#date-navigator'), false);
     updateScrollers();
