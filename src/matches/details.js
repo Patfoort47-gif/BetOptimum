@@ -194,6 +194,7 @@ function onSheetClick(event) {
   const switcher = event.target.closest('[data-lineup-side]');
   if (switcher) {
     view.lineupSide = switcher.dataset.lineupSide;
+    document.querySelector('#detail-body').scrollTop = 0;
     for (const button of dialog.querySelectorAll('[data-lineup-side]'))
       button.setAttribute('aria-pressed', String(button === switcher));
     const both = view.lineupSide === 'both';
@@ -210,10 +211,12 @@ function onSheetClick(event) {
   active?.setAttribute('aria-expanded', 'false');
   if (player) {
     player.setAttribute('aria-expanded', String(player !== active));
+    if (player !== active) player.querySelector('span')?.scrollIntoView({ block: 'nearest' });
     return;
   }
   if (event.target.closest('[data-retry-sports="sheet"]')) {
-    if (view.type === 'match' && view.tab === 'stats') cache.delete(summaryPath());
+    if (view.type === 'match' && ['stats', 'lineup'].includes(view.tab))
+      cache.delete(summaryPath());
     renderBody();
     return;
   }
@@ -295,7 +298,7 @@ async function renderBody() {
   const initial =
     !body.innerHTML ||
     body.dataset.tab !== current.tab ||
-    body.querySelector('[data-retry-sports]');
+    (body.querySelector('[data-retry-sports]') && !body.querySelector('.field-half'));
   if (initial)
     body.innerHTML =
       (current.type === 'match' && current.tab === 'insights'
@@ -323,7 +326,7 @@ async function renderBody() {
         token === renderToken &&
         view === current &&
         dialog.open &&
-        (initial || current.tab !== 'stats')
+        (initial || !['stats', 'lineup'].includes(current.tab))
       )
         body.innerHTML = partial;
     });
@@ -336,7 +339,18 @@ async function renderBody() {
         : retry('Données ESPN momentanément indisponibles.', 'sheet');
   }
   if (token === renderToken && view === current && dialog.open) {
-    body.innerHTML = html;
+    if (current.tab === 'lineup' && !initial) {
+      // Ne pas refermer les bancs à chaque actualisation des données en direct.
+      const benches = [...body.querySelectorAll('.lineup-bench[open]')].map(
+        (bench) => bench.closest('[data-panel-side]').dataset.panelSide
+      );
+      const top = body.scrollTop;
+      body.innerHTML = html;
+      for (const bench of body.querySelectorAll('.lineup-bench')) {
+        bench.open = benches.includes(bench.closest('[data-panel-side]').dataset.panelSide);
+      }
+      body.scrollTop = top;
+    } else body.innerHTML = html;
     if (current.scroll) {
       body.scrollTop = current.scroll;
       current.scroll = 0;
@@ -1145,52 +1159,46 @@ export function lineupHeading(team, logoTag = ctx.logoTag) {
 }
 function lineupView(lineups, portraits, requested) {
   const full = lineups.length === 2 && lineups.every((team) => team.roster);
-  const selected = full
-    ? requested || 'both'
-    : lineups.find((team) => team.roster)?.side || (requested === 'away' ? 'away' : 'home');
+  const selected =
+    requested && (requested !== 'both' || full) && lineups.length === 2
+      ? requested
+      : full
+        ? 'both'
+        : (lineups.find((team) => team.roster)?.side ?? 'home');
   const option = (side, label) =>
-    `<button type="button" data-lineup-side="${side}" aria-pressed="${side === selected}">${label}</button>`;
+    `<button type="button" data-lineup-side="${side}" aria-pressed="${side === selected}">${esc(label)}</button>`;
   const choices =
     lineups.length === 1
       ? ''
-      : `<div class="lineup-switch">${full ? option('both', 'Les deux') : ''}${lineups.map((team) => option(team.side, esc(team.name))).join('')}</div>`;
-  const attr = (team) =>
-    `data-panel-side="${team.side}" ${selected !== 'both' && selected !== team.side ? 'hidden' : ''}`;
-  const halves = lineups
+      : `<div class="lineup-switch" role="group" aria-label="Équipes affichées">${full ? option('both', 'Les deux') : ''}${lineups.map((team) => option(team.side, team.name)).join('')}</div>`;
+  const panels = lineups
     .map((team) => {
-      if (!team.roster) return '';
-      const players = team.roster.roster.filter((p) => p.starter);
-      const crest =
-        ctx.logoTag('crest mini', team.logo, team.name) || (team.side === 'home' ? 'Dom' : 'Ext');
-      const formation = team.roster.formation || '';
-      return `<section class="field-half ${team.side}" aria-label="${esc(team.name)}" ${attr(team)}>
-      <div class="pitch-team" title="${esc(team.name)}">${crest}<strong>${esc(formation)}</strong></div>
-      <div class="pitch-status">${team.official ? 'Officielle' : 'Probable'}</div>
-      ${matchPitch(players, team, portraits)}
-    </section>`;
-    })
-    .join('');
-  const extras = lineups
-    .map((team) => {
-      if (!team.roster) return `<div ${attr(team)}>${lineupHeading(team)}</div>`;
+      const visible = lineups.length === 1 || selected === 'both' || selected === team.side;
+      const attr = `class="lineup-panel ${team.side}" aria-label="${esc(team.name)}" data-panel-side="${team.side}" ${visible ? '' : 'hidden'}`;
+      if (!team.roster)
+        return `<section ${attr}>${lineupHeading(team)}<button type="button" class="button secondary" data-retry-sports="sheet">Actualiser la composition</button></section>`;
+      const starters = team.roster.roster.filter((p) => p.starter);
       const subs = team.roster.roster.filter((p) => !p.starter);
       const bench =
         team.official && subs.length
-          ? `<details class="subs"><summary>${esc(team.name)} · Remplaçants (${subs.length})</summary><ul>${subs.map((p) => `<li><span class="jersey">${esc(p.jersey ?? '')}</span>${playerFace(p, portraits)}${esc(p.athlete?.displayName)}</li>`).join('')}</ul></details>`
+          ? `<details class="subs lineup-bench"><summary>Remplaçants (${subs.length})<span class="bench-team"> · ${esc(team.name)}</span></summary>
+        <ul>${subs.map((p) => `<li><span class="jersey">${esc(p.jersey ?? '')}</span>${playerFace(p, portraits)}<strong>${esc(p.athlete?.displayName || p.athlete?.shortName || 'Joueur')}</strong>${p.subbedIn === true ? '<small>Entré en jeu</small>' : ''}</li>`).join('')}</ul></details>`
           : '';
-      const note = team.official
-        ? ''
-        : `<p class="sheet-note">${esc(team.name)} · ${esc(team.label)}</p>`;
-      return `<div ${attr(team)}>${note}${bench}</div>`;
+      const formation = team.roster.formation;
+      return `<section ${attr}>
+      <div class="lineup-caption"><strong>${esc(team.name)}</strong>${formation ? `<span>${esc(formation)}</span>` : ''}</div>
+      <p class="lineup-origin">${team.official ? 'Composition officielle' : esc(team.label)}</p>
+      <div class="pitch field-half">${pitchLines}${matchPitch(starters, team, portraits)}</div>
+      ${bench}</section>`;
     })
     .join('');
   const credited = lineups.flatMap(
     (team) => team.roster?.roster.filter((p) => p.starter || team.official) ?? []
   );
-  const pitch = halves
-    ? `<div class="pitch match-pitch ${selected === 'both' ? 'dual' : ''}">${pitchLines}${halves}</div>`
-    : '';
-  return `${choices}<div class="lineup-board">${pitch}${extras}${portraitCredits(credited, portraits)}</div>`;
+  return (
+    choices +
+    `<div class="lineup-board"><div class="match-pitch ${selected === 'both' ? 'dual' : ''}">${panels}</div>${portraitCredits(credited, portraits)}</div>`
+  );
 }
 // Placement sur le terrain : une ligne par rôle (gardien en bas, attaque en haut), de gauche à droite selon le poste.
 function role(abbr = '') {
@@ -1266,6 +1274,14 @@ export function formationRows(players, formation) {
   );
 }
 
+function positionLabel(position) {
+  const code = position?.abbreviation;
+  if (!code || !/^(G|GK|D|CD|CB|LB|RB|LWB|RWB|SW|DM|M|CM|LM|RM|AM|LW|RW|F|CF|ST)(-|$)/.test(code))
+    return position?.displayName || position?.name || code;
+  return ['Gardien', 'Défenseur', 'Milieu défensif', 'Milieu', 'Milieu offensif', 'Attaquant'][
+    role(code)
+  ];
+}
 function matchPitch(players, team, portraits) {
   const rows = formationRows(players, team.roster.formation);
   const renderPlayer = (p) => {
@@ -1275,10 +1291,7 @@ function matchPitch(players, team, portraits) {
       a.lastName ||
       (a.shortName || name.trim().split(/\s+/).at(-1)).replace(/^(?:\S\.\s*)+/u, '') ||
       name;
-    const initials = name
-      .split(/\s+/)
-      .map((w) => w[0])
-      .filter(Boolean);
+
     const photo = playerPortrait(p, portraits);
     const number = p.jersey ?? a.jersey;
     const stat = (key) =>
@@ -1295,12 +1308,12 @@ function matchPitch(players, team, portraits) {
     const info = [
       name,
       number && 'N° ' + number,
-      p.position?.displayName || p.position?.name || p.position?.abbreviation,
+      positionLabel(p.position),
       ...events.map(([, label]) => label)
     ]
       .filter(Boolean)
       .join(' · ');
-    return `<button type="button" class="pitch-player${last.length >= 9 ? ' long-name' : ''}" aria-expanded="false" aria-label="${esc(info)}"><b>${esc(initials.length > 1 ? initials[0] + initials.at(-1) : initials[0])}${photo}${badges}</b><small>${number != null ? `<em>${esc(number)}</em> ` : ''}${esc(last)}</small><span>${esc(info)}</span></button>`;
+    return `<button type="button" class="pitch-player${last.length >= 9 ? ' long-name' : ''}" aria-expanded="false" aria-label="${esc(info)}"><b>${photo}<em>${esc(number ?? name.slice(0, 1))}</em>${badges}</b><small>${esc(last)}</small><span>${esc(info)}</span></button>`;
   };
   return rows
     .map(
