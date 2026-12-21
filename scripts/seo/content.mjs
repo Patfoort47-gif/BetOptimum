@@ -79,7 +79,7 @@ export const guides = [
       ],
       [
         'Suivre un ticket jusqu’au résultat',
-        'Depuis les matchs, ouvrez une rencontre et ajoutez une sélection disponible au ticket. Dans le ticket, choisissez une mise et validez en mode invité. Ouvrez ensuite « Mes simulations » pour distinguer les tickets en attente des tickets réglés. Si une mise fictive de 10 € perd, le solde reste inférieur de 10 € au solde de départ. Si la sélection est remboursée, les 10 € reviennent au solde. Les tickets invités restent dans le stockage local de ce navigateur. Effacer les données du site efface aussi cet historique local.'
+        'Depuis les matchs, ouvrez une rencontre et ajoutez une sélection disponible au ticket. Dans le ticket, choisissez une mise et validez en mode invité. Ouvrez ensuite « Mes paris » pour distinguer les tickets en attente des tickets réglés. Si une mise fictive de 10 € perd, le solde reste inférieur de 10 € au solde de départ. Si la sélection est remboursée, les 10 € reviennent au solde. Les tickets invités restent dans le stockage local de ce navigateur. Effacer les données du site efface aussi cet historique local.'
       ],
       [
         'Lire la variation du solde',

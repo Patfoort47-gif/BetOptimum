@@ -13,13 +13,13 @@ const steps = [
   },
   {
     title: 'Retrouver votre simulation',
-    text: 'Dans Mes simulations, consultez vos tickets et revenez après le match pour voir leur statut. En mode invité, ils restent sur cet appareil si la sauvegarde locale est disponible. Un compte permet d’en sauvegarder une copie privée pour la retrouver sur un autre appareil.',
-    action: 'Ouvrir Mes simulations',
+    text: 'Dans Mes paris, consultez vos tickets et revenez après le match pour voir leur statut. En mode invité, ils restent sur cet appareil si la sauvegarde locale est disponible. Un compte permet d’en sauvegarder une copie privée pour la retrouver sur un autre appareil.',
+    action: 'Ouvrir Mes paris',
     target: '[data-tab="bankroll"]'
   },
   {
     title: 'Consulter le bilan du modèle',
-    text: 'Résultats du modèle présente le bilan public des pronostics de PronoSafe. Vous pouvez filtrer par période et lire les explications des indicateurs. Les résultats passés ne garantissent pas ceux des prochains matchs.',
+    text: 'Bilan du site présente le bilan public des pronostics de PronoSafe. Vous pouvez filtrer par période et lire les explications des indicateurs. Les résultats passés ne garantissent pas ceux des prochains matchs.',
     action: 'Voir le bilan du modèle',
     target: '[data-tab="predictions"]'
   }

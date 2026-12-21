@@ -9,8 +9,8 @@ const TABS = [
   ['overview', 'Aperçu'],
   ['badges', 'Trophées'],
   ['bets', 'Mes paris'],
-  ['notifications', 'Mes alertes', true],
-  ['account', 'Compte et confidentialité', true]
+  ['notifications', 'Alertes', true],
+  ['account', 'Réglages du compte', true]
 ];
 const DIVISION_COLORS = [
   '#8a6d4b',
@@ -382,7 +382,7 @@ export function initProfilePage(deps) {
   }
   function bets(info) {
     if (info.self)
-      return `<p class="muted">Votre historique complet est dans l’onglet « Mes paris ». Les autres joueurs ne voient le détail que si vous l’autorisez dans « Compte et confidentialité ».</p><button class="button secondary" data-open-bets>Ouvrir mes paris</button>`;
+      return `<p class="muted">Votre historique complet est dans l’onglet « Mes paris ». Les autres joueurs ne voient le détail que si vous l’autorisez dans « Réglages du compte ».</p><button class="button secondary" data-open-bets>Ouvrir mes paris</button>`;
     if (!info.profile.show_bets || !info.bets)
       return '<p class="empty">Ce joueur a choisi de masquer le détail de ses paris.</p>';
     return info.bets.length
