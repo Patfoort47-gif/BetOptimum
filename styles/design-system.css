@@ -1,28 +1,29 @@
 /* Thème PronoSafe. Le sélecteur d’activation est indépendant des composants.
    Réutilise les dimensions, polices et durées de style.css. */
 :root:has(.topbar) {
-  --bg: #091724;
-  --surface: #122639;
-  --surface-2: #193147;
-  --surface-3: #243f57;
-  --text: #f4f8fc;
-  --muted: #becddd;
-  --line: #334e65;
-  --line-strong: #8ca4bc;
-  --accent: #73e1bd;
+  --bg: #101425;
+  --surface: #1b2239;
+  --surface-2: #242d47;
+  --surface-3: #303b59;
+  --text: #f7f8ff;
+  --muted: #c0c9df;
+  --line: #394461;
+  --line-strong: #8997b6;
+  --accent: #abbaff;
   --accent-text: var(--accent);
-  --on-accent: #092337;
-  --action-hover: #9aebd0;
-  --accent-soft: #163f40;
-  --gain: #b0e8a2;
-  --danger: #ffb1b8;
+  --on-accent: #131937;
+  --action-hover: #c9d2ff;
+  --accent-soft: #303d6b;
+  --gain: #66ddb0;
+  --danger: #ff9da9;
   --warn: #ffd18a;
-  --info: #a7c7ff;
-  --banner: #0b1e30;
+  --info: #79d7ec;
+  --banner: #141b36;
   --banner-text: #f7fbff;
-  --banner-muted: #c4d5e3;
-  --mint: #73e1bd;
-  --on-mint: #092337;
+  --banner-muted: #c8cfe4;
+  --brand: #ffb47d;
+  --on-brand: var(--banner);
+  --mint: var(--brand);
   --focus: var(--info);
   --focus-ring: 3px solid var(--focus);
   --feedback-error: var(--danger);
@@ -43,22 +44,22 @@
   --navigation-indicator: inset 0 -3px currentColor;
 
   &.light {
-    --bg: #f4f6f6;
+    --bg: #f5f6fb;
     --surface: #fff;
-    --surface-2: #edf2f5;
-    --surface-3: #dce5eb;
-    --text: #102438;
-    --muted: #496079;
-    --line: #d8e1e7;
-    --line-strong: #75899c;
-    --accent: #00684f;
+    --surface-2: #eff1f9;
+    --surface-3: #e3e7f2;
+    --text: #161f39;
+    --muted: #505d77;
+    --line: #dce1ee;
+    --line-strong: #717d96;
+    --accent: #394bb6;
     --on-accent: #fff;
-    --action-hover: #00503f;
-    --accent-soft: #dff3ea;
-    --gain: #366923;
-    --danger: #aa3547;
+    --action-hover: #2c3993;
+    --accent-soft: #e6ebff;
+    --gain: #006849;
+    --danger: #b12443;
     --warn: #884600;
-    --info: #365eaa;
+    --info: #00657b;
   }
 
   body {
@@ -100,9 +101,9 @@
   body .topbar {
     background: var(--banner);
     color: var(--banner-text);
-    --focus: var(--mint);
+    --focus: var(--brand);
     --focus-ring: 3px solid var(--focus);
-    --accent-text: var(--mint);
+    --accent-text: var(--brand);
     --muted: var(--banner-muted);
     --text: var(--banner-text);
     --surface: var(--banner);
@@ -117,29 +118,29 @@
     border-color: transparent;
     box-shadow: none;
   }
-  .topbar .brand-mark rect {
-    fill: var(--mint);
+  body .brand-mark rect {
+    fill: var(--brand);
   }
-  .topbar .brand-mark :is(.brand-shield, .brand-line) {
+  body .brand-mark :is(.brand-shield, .brand-line) {
     stroke: var(--banner);
   }
   .topbar .brand-name span {
-    color: var(--mint);
+    color: var(--brand);
   }
   .topbar .ticket-access {
-    background: var(--mint);
-    color: var(--on-mint);
+    background: var(--brand);
+    color: var(--on-brand);
     border: 0;
   }
   .topbar .ticket-access:focus-visible {
-    outline-color: var(--on-mint);
+    outline-color: var(--on-brand);
   }
   .topbar .algorithm-status {
     background: transparent;
-    color: var(--mint);
+    color: var(--brand);
   }
   .topbar .tabs .tab-button.active {
-    color: var(--mint);
+    color: var(--brand);
     box-shadow: var(--navigation-indicator);
   }
   #matches input::placeholder {
@@ -584,7 +585,7 @@
     color: var(--muted);
   }
   .kit-green {
-    color: var(--accent-text);
+    color: var(--gain);
   }
   .kit-blue {
     color: #3266ce;

@@ -16,7 +16,7 @@
     const dark = current() === 'dark';
     document.documentElement.classList.toggle('light', !dark);
     const meta = document.querySelector('meta[name=theme-color]');
-    if (meta) meta.content = dark ? '#0D1625' : '#F2F6FA';
+    if (meta) meta.content = '#141B36';
     document.querySelectorAll?.('[data-theme-choice]').forEach((input) => {
       input.checked = input.value === current();
     });

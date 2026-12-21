@@ -2276,13 +2276,13 @@ body
 }
 
 body :is(.match-card, .builder-card, .model-overview > div, .bankroll-kpis > div) {
-  background-image: linear-gradient(145deg, var(--accent-soft), transparent 34%);
+  background-color: var(--surface);
 }
 
 body
   :is(#predictions, #standings, #bankroll, .profile-page)
   > :is(.section-heading, .model-page-heading) {
-  background: linear-gradient(110deg, var(--glass) 50%, var(--accent-soft));
+  background: var(--surface);
   border: var(--border);
   padding: var(--panel-padding);
   border-radius: var(--radius);
@@ -2909,7 +2909,7 @@ body .home-hero .hero-main h1 {
 
 /* BET-465 : le même blason sur le site et les icônes installées. */
 body .brand-mark :is(.brand-shield, .brand-line) {
-  stroke: #fff;
+  stroke: var(--on-brand, #fff);
 }
 :root.light body .button.primary:not(:disabled) {
   background: var(--accent);
@@ -2923,7 +2923,7 @@ body .brand-mark :is(.brand-shield, .brand-line) {
   --accent-text: #97caff;
 }
 :root.light body :is(.result-key.won, .status.won, .history-leg.won .leg-state > span) {
-  background: #006840;
+  background: var(--gain, #006840);
   color: #fff;
 }
 :root.light
@@ -2934,5 +2934,5 @@ body .brand-mark :is(.brand-shield, .brand-line) {
     .viz-kpi-positive .viz-kpi-value strong,
     .viz-kpi .viz-kpi-value strong.positive
   ) {
-  color: #006840;
+  color: var(--gain, #006840);
 }
