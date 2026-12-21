@@ -6,7 +6,7 @@ export function visualCardFile({ title, lines, filename = 'pronosafe.png' }) {
   const c = canvas.getContext('2d');
   c.fillStyle = '#101827';
   c.fillRect(0, 0, 1200, 630);
-  c.fillStyle = '#10b981';
+  c.fillStyle = '#85bcff';
   c.font = 'bold 36px sans-serif';
   c.fillText('PronoSafe', 60, 70);
   c.fillStyle = '#ffffff';
