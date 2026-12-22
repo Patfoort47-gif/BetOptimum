@@ -50,6 +50,7 @@ export async function preparePages(out = new URL('../_site/', import.meta.url)) 
   for (const name of [
     'index.html',
     'theme-bootstrap.js',
+    'horizontal-ad.js',
     'styles.css',
     'style.css',
     '.nojekyll',
