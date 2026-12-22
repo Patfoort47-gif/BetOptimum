@@ -50,7 +50,6 @@ export async function preparePages(out = new URL('../_site/', import.meta.url)) 
   for (const name of [
     'index.html',
     'theme-bootstrap.js',
-    'horizontal-ad.js',
     'styles.css',
     'style.css',
     '.nojekyll',
@@ -60,6 +59,7 @@ export async function preparePages(out = new URL('../_site/', import.meta.url)) 
     'google9d3b820d95b3f0f8.html'
   ])
     await copyFile(new URL(name, root), new URL(name, out));
+  await copyFile(new URL('src/core/horizontal-ad.js', root), new URL('horizontal-ad.js', out));
   for (const name of [
     'data',
     'styles',
