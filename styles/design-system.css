@@ -818,3 +818,247 @@
     }
   }
 }
+
+/* Pronostics : le calendrier conserve ses lignes compactes. */
+:root:has(.topbar) #matches #match-list.pc-feed {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 385px), 1fr));
+  align-items: start;
+  gap: 14px;
+  .pc-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+  .pc-card:has(.pc-analysis[open]) {
+    grid-column: 1/-1;
+  }
+  .pc-meta {
+    display: flex;
+    align-items: center;
+    padding: 0 6px 0 14px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .pc-meta strong {
+    color: var(--text);
+  }
+  .pc-meta span {
+    margin-right: auto;
+  }
+  .pc-meta button,
+  .pc-team,
+  .pc-option {
+    background: transparent;
+    color: inherit;
+    border: 0;
+    padding: 0;
+    min-height: 44px;
+    cursor: pointer;
+  }
+  .pc-meta button {
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    font-size: 23px;
+  }
+  .pc-meta button[aria-pressed='true'] {
+    color: var(--brand);
+  }
+  .pc-photo {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: 1fr 26% 1fr;
+    align-items: center;
+    text-align: center;
+    padding: 10px 6px 23px;
+    min-height: 115px;
+    background: #101425;
+    color: #f7f8ff;
+  }
+  .pc-photo .stadium-placeholder,
+  .pc-photo .match-stadium-photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.38;
+    z-index: -1;
+  }
+  .pc-photo .stadium-placeholder img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .pc-photo.stadium-ready .stadium-placeholder,
+  .pc-photo.stadium-ready .stadium-placeholder-name,
+  .pc-photo:not(.stadium-ready) .match-stadium-photo {
+    display: none;
+  }
+  .pc-photo :is(.stadium-name, .stadium-placeholder-name) {
+    position: absolute;
+    inset: auto 0 0;
+    margin: auto;
+    width: fit-content;
+    max-width: 100%;
+    font-size: 11px;
+    background: transparent;
+    color: #f7f8ff;
+    padding: 3px 6px;
+  }
+  .pc-team {
+    display: grid;
+    justify-items: center;
+    gap: 5px;
+    font-size: 14px;
+    text-wrap: balance;
+    min-width: 0;
+  }
+  .pc-team .crest,
+  .pc-team .crest img {
+    width: 46px;
+    height: 46px;
+    object-fit: contain;
+  }
+  .pc-team .crest {
+    display: grid;
+    place-items: center;
+    background: transparent;
+    filter: drop-shadow(0 1px 3px #101425);
+  }
+  .pc-time strong {
+    font: 750 22px var(--numeric);
+  }
+  .pc-time small {
+    display: block;
+    font: 500 12px/1.35 var(--numeric);
+  }
+  .pc-options {
+    display: flex;
+    gap: 6px;
+    padding: 10px 9px 0;
+  }
+  .pc-option {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    grid-template-rows: 1fr auto;
+    align-items: center;
+    gap: 7px;
+    padding: 10px 3px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font: 600 13px/1.35 var(--numeric);
+    text-wrap: balance;
+  }
+  .pc-option[aria-pressed='true'] {
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+    background: var(--accent-soft);
+  }
+  .pc-values {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .pc-values b {
+    font-size: 16px;
+    color: var(--brand);
+  }
+  .pc-values:after {
+    content: '+';
+    font-size: 16px;
+    color: var(--accent);
+  }
+  .pc-option[aria-pressed='true'] .pc-values:after {
+    content: '✓';
+  }
+  .pc-analysis {
+    margin: 0;
+    padding: 0 12px;
+    border: 0;
+    background: none;
+  }
+  .pc-analysis > summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--accent);
+    font-size: 13px;
+    gap: 6px;
+    cursor: pointer;
+  }
+  .pc-analysis > summary span {
+    margin-right: auto;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .pc-analysis > summary:after {
+    content: '›';
+  }
+  .pc-analysis[open] > summary:after {
+    content: '⌄';
+  }
+  .pc-card > .analysis-note {
+    margin: 10px 14px;
+  }
+  @media (max-width: 365px) {
+    .pc-options {
+      flex-direction: column;
+    }
+    .pc-option {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 10px;
+      text-align: left;
+    }
+    .pc-values {
+      flex-shrink: 0;
+    }
+  }
+}
+:root:has(.topbar) #matches #match-list.pc-feed {
+  .pc-card {
+    padding: 0;
+    gap: 0;
+    display: block;
+    margin: 0;
+    box-shadow: none;
+  }
+  .pc-analysis > summary:after {
+    content: '';
+  }
+  .pc-analysis > summary {
+    padding: 0 10px 0 0;
+  }
+  .pc-photo .crest.no-logo {
+    border-radius: 50%;
+    background: #242d47;
+    color: #f7f8ff;
+  }
+}
+:root:has(.tab-button[data-tab='analyses'].active) #matches {
+  #match-strip,
+  .match-tools {
+    display: none;
+  }
+  #analyses {
+    font-size: 20px;
+    margin-block: 8px;
+  }
+  #conseils-du-jour .analysis-note {
+    font-size: 13px;
+    margin: 0 0 10px;
+  }
+}

@@ -1,3 +1,4 @@
+import { cardMarkets, predictionOrder } from './src/matches/prediction-cards.js';
 import { emitMeasurementEvent } from './src/core/measurement-events.js';
 import { readMagicDestination, takeNotificationReturn } from './src/account/auth-return.js';
 import { syncStudy } from './src/core/sync-study.js?v=parcours-simulation';
@@ -1308,6 +1309,17 @@ function renderSafePicks(visible = visibleMatches()) {
         .join('')
     : '<p class="empty">Pas assez de données fiables sur cette période.</p>';
 }
+function adviceTimezone() {
+  let timezone = 'Europe/Paris';
+  try {
+    const requested = new URL(location.href).searchParams.get('conseils_tz');
+    if (requested) {
+      new Intl.DateTimeFormat('fr', { timeZone: requested });
+      timezone = requested;
+    }
+  } catch {}
+  return timezone;
+}
 function renderDailyAdvice() {
   const box = $('#conseils-du-jour');
   if (!box) return;
@@ -1320,28 +1332,13 @@ function renderDailyAdvice() {
         : '<p role="status">Chargement des conseils…</p>';
     return;
   }
-  let timezone = 'Europe/Paris';
-  try {
-    const requested = new URL(location.href).searchParams.get('conseils_tz');
-    if (requested) {
-      new Intl.DateTimeFormat('fr', { timeZone: requested });
-      timezone = requested;
-    }
-  } catch {}
-  const scoped = location.hash === '#analyses' && hasMatchFilters();
-  const picks = dailyPicks(
-    scoped
-      ? allMatches().filter(
-          (m) =>
-            matchesStatus(m) &&
-            matchesSearch(m) &&
-            selectedCompetition(m) &&
-            (state.filter !== 'Favoris' || followsMatch(m))
-        )
-      : allMatches(),
-    timezone
-  );
-  box.innerHTML = `<h3>Conseils du jour${scoped ? ' · selon vos filtres' : ''}</h3><p class="analysis-note">Paris virtuels · 18+ · Aucune garantie.</p>${picks.map(({ match, pick }) => `<button class="safe-pick" data-match="${html(match.id)}" data-market="${html(pick.key)}"><span><strong>${html(pick.label)}</strong><small>${html(match.home)} - ${html(match.away)}</small></span><span class="suggestion-values"><b>Cote ${decimal(pick.odd, 2)}</b><small>Probabilité estimée ${Math.round(pick.probability * 100)} %</small><em>Ajouter au ticket</em></span></button>`).join('') || '<p>Aucun conseil disponible actuellement.</p>'}`;
+  if (showingAnalyses) {
+    const feed = sourceFreshness(state.oddsUpdatedAt, 'odds');
+    box.innerHTML = `<p class="analysis-note">Probabilités estimées · Cotes réelles · ${html(feed.label)}${feed.status === 'stale' ? ' · mise à jour en retard' : ''}<br>Paris virtuels · 18+ · Aucune garantie.</p>`;
+    return;
+  }
+  const picks = dailyPicks(allMatches(), adviceTimezone());
+  box.innerHTML = `<h3>Conseils du jour</h3><p class="analysis-note">Paris virtuels · 18+ · Aucune garantie.</p>${picks.map(({ match, pick }) => `<button class="safe-pick" data-match="${html(match.id)}" data-market="${html(pick.key)}"><span><strong>${html(pick.label)}</strong><small>${html(match.home)} - ${html(match.away)}</small></span><span class="suggestion-values"><b>Cote ${decimal(pick.odd, 2)}</b><small>Probabilité estimée ${Math.round(pick.probability * 100)} %</small><em>Ajouter au ticket</em></span></button>`).join('') || '<p>Aucun conseil disponible actuellement.</p>'}`;
   updateDailyAdviceSelection();
 }
 function updateDailyAdviceSelection() {
@@ -1483,6 +1480,50 @@ function calendarGroups(matches) {
   }
   return [...groups.values()].flatMap((group) => group.sort((a, b) => kickoffAt(a) - kickoffAt(b)));
 }
+function predictionCard(
+  m,
+  { index, dailyPick, model, prematch, center, analysis, betting, probs, best, available }
+) {
+  const id = html(m.id),
+    league = html(m.league),
+    country = leagueCountries.get(m.league),
+    favorite = state.favoriteLeagues.includes(m.league);
+  const team = (side) =>
+    `<button type="button" class="pc-team" ${teamData(m, side)}>${teamLogoMarkup(m, side, index === 0)}<strong>${html(m[side])}</strong></button>`;
+  const picks = prematch ? cardMarkets(m, model.markets, dailyPick) : [];
+  const options = picks
+    .map((p) => {
+      const label = html(
+        {
+          homeDraw: m.home + ' ou nul',
+          drawAway: m.away + ' ou nul',
+          homeAway: 'Pas de match nul'
+        }[p.key] ?? p.label
+      );
+      const price = decimal(p.odd, 2),
+        percent = Math.round(p.probability * 100);
+      const offer = offerFreshness(m.bookmakerOffers, p.key);
+      const detail =
+        html(offer.label) +
+        (offer.status === 'stale' ? ' · offre ancienne' : '') +
+        (m.oddsCachedMarkets?.includes(p.key) ? ' · offre conservée' : '');
+      return `<button type="button" class="pc-option" data-match="${id}" data-market="${html(p.key)}" data-market-label="${label} · cote réelle ${price} · probabilité estimée ${percent} % · ${detail}" title="${detail}"><span>${label}</span><span class="pc-values"><b>${price}</b> ${percent} %</span>${offer.status === 'stale' || m.oddsCachedMarkets?.includes(p.key) ? '<small>Offre ' + (offer.status === 'stale' ? 'ancienne' : 'conservée') + '</small>' : ''}</button>`;
+    })
+    .join('');
+  const summary = prematch ? quickSelection(m, best, available) : betting;
+  const resource = id + '-resources';
+  return `<article id="match-${id}" data-id="${id}" class="match-card pc-card">
+ <div class="pc-meta"><span>${country ? html(country) + ' · ' : ''}<strong>${league}</strong></span>
+ <button type="button" data-match-stats="${id}" aria-haspopup="dialog" aria-controls="detail-dialog" aria-label="Statistiques de ${html(m.home)} contre ${html(m.away)}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20h16M6 16v-5m6 5V4m6 12V8"/></svg></button>
+ <button type="button" data-schedule-league="${league}" aria-pressed="${favorite}" aria-label="Compétition favorite · ${league}">${favorite ? '★' : '☆'}</button></div>
+ <div class="pc-photo">${stadiumMarkup(m)}${team('home')}<div class="pc-time">${prematch ? `<strong>${html(m.time)}</strong>` : center}<small>${shortDay(m.date)}</small></div>${team('away')}</div>
+ ${options ? `<div class="pc-options">${options}</div>` : summary}
+ <p class="selection-feedback" data-selection-feedback="${id}" hidden></p>
+ <details id="match-stats-${id}" class="match-secondary match-explanation pc-analysis" data-stats="${resource}"${expandedMatchStats.has(m.id + '-resources') ? ' open' : ''}>
+ <summary><span>${dailyPick && options ? 'Choix du jour · ' + (index + 1) : options ? 'Cotes réelles' : 'Détails'}</span> Analyse complète</summary>
+ ${options ? summary : ''}${probs}${resultSelections(m, model)}${analysis}${prematch ? betting : ''}</details></article>`;
+}
+
 function renderMatches() {
   if (activeTab !== 'matches') return;
   const focusedMarket =
@@ -1572,7 +1613,13 @@ function renderMatches() {
       ? `${matches.length} rencontre${matches.length > 1 ? 's' : ''}`
       : '';
   const probabilityPreview = $('#home-probability-preview');
-  const shown = state.dateFilter === 'week' ? matches.slice(0, visibleWeekLimit) : matches;
+  const { ordered, leaders } =
+    showingAnalyses && !fixturePreview
+      ? predictionOrder(matches, adviceTimezone())
+      : { ordered: matches, leaders: new Map() };
+  const shown = state.dateFilter === 'week' ? ordered.slice(0, visibleWeekLimit) : ordered;
+  $('#match-list').classList.toggle('pc-feed', showingAnalyses);
+
   const more = $('#match-list-more');
   more.hidden = shown.length === matches.length;
   more.textContent = `Voir les matchs suivants (${matches.length - shown.length})`;
@@ -1710,6 +1757,19 @@ function renderMatches() {
           <div class="analysis-actions"><a class="button secondary" href="${html(archiveScopeHash('competition', m.league))}">Analyses de la compétition</a>${archiveLink}</div>
           <p>Analyses par équipe · <a href="${html(archiveScopeHash('equipe', m.home))}">${html(m.home)}</a> · <a href="${html(archiveScopeHash('equipe', m.away))}">${html(m.away)}</a></p>
         </div>`;
+        if (showingAnalyses)
+          return predictionCard(m, {
+            index,
+            dailyPick: leaders.get(m.id),
+            model: a,
+            prematch,
+            center,
+            analysis,
+            betting,
+            probs,
+            best,
+            available: a.available
+          });
         return `<article id="match-${html(m.id)}" data-id="${html(m.id)}" class="match-card${m.featured ? ' featured' : ''}${m.completed ? ' completed' : ''}${live ? ' live' : ''}${state.goal?.id === m.id && state.goal.until > Date.now() ? ' goal' : ''}">${scheduleRow(m, live, schedule[index - 1]?.league !== m.league || schedule[index - 1]?.date !== m.date)}<div class="match-hero">${stadiumMarkup(m)}<div class="match-head"><span class="match-league">${logoTag('league-logo small', leagueLogoUrl(m.league), m.league, null, index === 0)}<b>${html(m.league)}</b><span class="match-date">· ${longDay(m.date)}</span></span><span class="match-head-badges">${tag}</span><button type="button" class="match-header-stats" data-match-stats="${html(m.id)}" aria-haspopup="dialog" aria-controls="detail-dialog" aria-label="Voir les statistiques de ${html(m.home)} contre ${html(m.away)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16M8 16v-4m5 4V8m5 8V5"/></svg><span class="stats-long">Voir les statistiques</span><span class="stats-short">Stats</span></button></div><div class="match-teams"><div class="team-group"><button class="team home" ${teamData(m, 'home')}>${teamLogoMarkup(m, 'home', index === 0)}<strong>${html(m.home)}</strong></button>${teamFormMarkup(m.homeStats, m.home)}</div>${`<div class="match-center">${center}</div>`}<div class="team-group"><button class="team away" ${teamData(m, 'away')}>${teamLogoMarkup(m, 'away', index === 0)}<strong>${html(m.away)}</strong></button>${teamFormMarkup(m.awayStats, m.away)}</div></div></div>${prematch || probs ? `<div class="match-overview">${prematch ? quickSelection(m, best, a.available) : ''}${probs}</div>` : ''}${resultSelections(m, a)}<details class="match-secondary match-other-markets" data-stats="${html(m.id)}-more-picks"${expandedMatchStats.has(m.id + '-more-picks') ? ' open' : ''}><summary>Voir plus de pronostics <span aria-hidden="true">▼</span></summary>${betting}</details><p class="selection-feedback" data-selection-feedback="${html(m.id)}" hidden></p><details id="match-stats-${html(m.id)}" class="match-secondary match-explanation" data-stats="${html(m.id)}-resources"${expandedMatchStats.has(m.id + '-resources') ? ' open' : ''}><summary>Pourquoi ce pronostic ?</summary>${analysis}</details></article>`;
       })
       .join('') || (showTodayEmpty ? '' : matchListEmpty())
@@ -3322,8 +3382,8 @@ function setActiveTab(
     const heading = $('#analyses');
     const topbar = $('.topbar');
     if (heading?.style && topbar?.getBoundingClientRect) {
-      // Garder aussi les raccourcis des matchs visibles lorsqu’ils précèdent le titre.
-      const strip = $('#match-strip');
+      // Conserver les filtres de date et de compétition à l’écran.
+      const strip = $('.date-scroller');
       const shortcuts = strip?.offsetHeight
         ? Math.max(0, heading.getBoundingClientRect().top - strip.getBoundingClientRect().top)
         : 0;
