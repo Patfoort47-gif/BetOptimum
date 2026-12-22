@@ -207,7 +207,7 @@
   }
 
   /* Accueil et calendrier */
-  body #dashboard > .home-hero .hero-main.card {
+  body #dashboard .home-hero .hero-main.card {
     background: transparent;
     color: var(--text);
     padding: 0;
@@ -321,7 +321,7 @@
   #dashboard {
     row-gap: var(--space-2);
   }
-  #dashboard > .home-hero {
+  #dashboard > .home-content {
     order: 4;
   }
   .schedule-title:not(.tab-hidden) {

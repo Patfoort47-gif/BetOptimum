@@ -264,7 +264,8 @@ body :is(.hero-score, .match-card, .builder-card, .ticket):focus-within {
   border-color: var(--ring);
 }
 
-body #dashboard > .hero:not(.tab-hidden) {
+body #dashboard > .hero:not(.tab-hidden),
+body #dashboard .home-group > .hero {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
@@ -739,7 +740,8 @@ body :is(.button, .match-header-stats, .mobile-nav button, .result-pick):not(:di
     padding-top: calc(var(--header-offset) + 12px);
   }
 
-  body #dashboard > .hero:not(.tab-hidden) {
+  body #dashboard > .hero:not(.tab-hidden),
+body #dashboard .home-group > .hero {
     display: block;
   }
 
@@ -1861,7 +1863,7 @@ body .match-card .selection-summary .match-selection.selected {
   background: var(--surface-2);
 }
 
-body #dashboard > .home-hero .hero-main {
+body #dashboard .home-hero .hero-main {
   gap: clamp(12px, 2vw, 18px);
 }
 
@@ -1923,6 +1925,28 @@ body .home-hero .hero-copy {
 .home-content:not(.tab-hidden) {
   display: grid;
   gap: 12px;
+}
+
+.home-group {
+  min-width: 0;
+  border-top: 1px solid var(--line);
+}
+
+.home-group > summary {
+  display: list-item;
+  padding: 14px 0;
+  color: var(--accent-text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.home-group > section {
+  margin-bottom: 12px;
+}
+
+.home-content > .muted {
+  margin: 0;
+  font-size: 14px;
 }
 
 .home-panel {
@@ -1996,7 +2020,7 @@ body .home-hero .hero-copy {
 }
 
 @media (max-width: 700px) {
-  body #dashboard > .home-hero .hero-main.card {
+  body #dashboard .home-hero .hero-main.card {
     padding: 16px;
     border: var(--border);
   }
@@ -2792,7 +2816,7 @@ body #detail-tabs button {
   }
 }
 
-body #dashboard > .home-hero .hero-main.card {
+body #dashboard .home-hero .hero-main.card {
   gap: 8px;
   padding: clamp(14px, 2vw, 24px);
 }

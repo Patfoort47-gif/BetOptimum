@@ -194,80 +194,80 @@
       </aside>
     </div>
 
-    <section class="hero home-hero" data-view="matches" aria-labelledby="home-title">
-      <div class="hero-main card">
-        <svg class="hero-pitch" viewBox="0 0 400 300" aria-hidden="true"><rect x="10" y="10" width="380" height="280" rx="6"/><path d="M200 10V290"/><circle cx="200" cy="150" r="52"/><circle cx="200" cy="150" r="3"/><path d="M390 80H330V220H390M390 115H362V185H390"/><path d="M10 80H70V220H10M10 115H38V185H10"/></svg>
-        <h1 id="home-title">Pronostics de football et simulation gratuite</h1>
-        <p class="hero-intro">Choisissez un match, comparez les pronostics et testez vos choix avec 1 000 € fictifs, sans inscription.</p>
-        <div class="home-actions">
-          <a class="button primary" href="#matches" id="explore-today">Voir les matchs</a>
-          <a class="button secondary" href="#bilan-pronos" data-home-tab="predictions">Bilan des pronostics</a>
-          <button type="button" class="button secondary" data-tutorial-launch>Guide de simulation</button>
-          <a class="button secondary" id="resume-simulations" href="#bankroll" data-home-tab="bankroll" hidden>Mes tickets</a>
-        </div>
-        <details class="home-method"><summary>Comment fonctionne PronoSafe ?</summary><p><a href="./etudes/">Le modèle tient-il ses promesses ?</a> Comparez les probabilités annoncées aux résultats et découvrez les erreurs les plus marquantes.</p>
-        <ul class="home-reassurance" aria-label="Les engagements de PronoSafe">
-          <li>100 % virtuel.</li>
-          <li>Sans argent réel.</li>
-          <li>Sans inscription pour découvrir.</li>
-          <li>Historique public.</li>
-        </ul></details>
-        <p class="hero-copy">Réservé aux personnes de 18 ans et plus. Simulation sans argent réel, sans gain réel et sans garantie de résultat.</p>
-      </div>
-    </section>
     <div class="home-content" data-view="matches">
-      <section class="card home-panel" aria-labelledby="home-analysis">
-        <h2 id="home-analysis">Analyses et probabilités</h2>
-        <p>Pour les rencontres analysées, les cartes du calendrier présentent les probabilités estimées et les cotes réelles disponibles. Ouvrez une fiche pour consulter le détail.</p>
-        <div id="home-probability-preview" hidden></div>
-        <!-- home-analysis-links -->
-        <ul class="home-markets">
-          <li><strong>Résultat (1N2)</strong><span>Victoire à domicile, match nul ou victoire à l’extérieur.</span></li>
-          <li><strong>Total de buts</strong><span>Probabilité de dépasser ou non le seuil de 2,5 buts.</span></li>
-          <li><strong>Les deux équipes marquent</strong><span>Probabilité que chaque équipe marque au moins un but.</span></li>
-        </ul>
-      </section>
-
-      <section class="card home-panel" aria-labelledby="home-how">
-        <h2 id="home-how">Comment fonctionne PronoSafe ?</h2>
-        <ol class="home-steps">
-          <li>Choisissez une rencontre dans le calendrier.</li>
-          <li>Comparez les probabilités estimées aux cotes réelles lorsqu’elles sont disponibles.</li>
-          <li>Ajoutez vos choix à un ticket virtuel et retrouvez le résultat dans « Mes tickets ».</li>
-        </ol>
-        <button type="button" class="button secondary" data-tutorial-launch>Guide d’utilisation</button>
-        <section class="card discovery onboarding" id="discovery" hidden data-view="matches" aria-label="Découvrir PronoSafe"><header><strong>Bienvenue sur PronoSafe</strong><button class="button ghost" data-onboarding-dismiss>Passer</button></header><ol class="discovery-steps"><li><span aria-hidden="true">◎</span><strong>Lire les pronostics</strong></li><li><span aria-hidden="true">▤</span><strong>Composer un ticket virtuel</strong></li><li><span aria-hidden="true">↗</span><strong>Suivre mes résultats</strong></li></ol><button class="button primary" data-tutorial-launch>Lancer le tuto</button><p class="muted">Paris virtuels · 18+ · Aucune garantie de gain</p></section>
-      </section>
-
-      <section class="card home-panel" aria-labelledby="home-history">
-        <h2 id="home-history">Bilan historique du modèle</h2>
-        <p>Le bilan public présente les pronostics enregistrés avant les matchs, leur taux de réussite et le retour sur investissement (ROI) simulé.</p>
-        <!-- home-history-preview -->
-        <p class="muted">Les résultats passés ne garantissent pas les résultats futurs.</p>
-        <a class="button secondary" href="#bilan-pronos" data-home-tab="predictions">Voir le bilan détaillé</a>
-        <a class="button secondary" href="./bilan-des-pronostics/">Consulter le bilan public</a>
-        <a class="button secondary" href="./performances/">Examiner la fiabilité des prévisions</a>
-      </section>
-
-      <section class="card home-panel" aria-labelledby="home-simulation">
-        <h2 id="home-simulation">Simulation et solde virtuel</h2>
-        <p>En mode invité, vous démarrez avec 1 000 € fictifs et vos tickets restent sur cet appareil. Vous pouvez composer un ticket simple, combiné ou système et suivre vos résultats dans « Mes tickets ».</p>
-        <div class="home-actions">
-          <button type="button" class="button primary" data-open-ticket data-open-generator aria-controls="builder">Générer un ticket</button>
-          <a class="button secondary" href="#bankroll" data-home-tab="bankroll">Voir mes paris</a>
-          <a class="button secondary" href="./simulateur-bankroll/">Mode d’emploi sans compte</a>
-        </div>
-      </section>
-
-      <section class="card home-panel" aria-labelledby="home-method">
-        <h2 id="home-method">Méthodologie et sources</h2>
-        <p>Le modèle de Poisson convertit les estimations de buts de chaque équipe en probabilités de scores. Le détail de la méthode explique les données utilisées, la provenance des cotes et les limites des estimations.</p>
-        <button type="button" class="button secondary" data-open-dialog="about-dialog" data-section="methode">Lire la méthode et les sources</button>
-        <a class="button secondary" href="./probabilites-football/">Reproduire un calcul 1N2</a>
-      </section>
-
-      <section class="card home-panel home-faq" aria-labelledby="home-faq">
-        <h2 id="home-faq">Questions fréquentes</h2>
+      <details class="home-group">
+        <summary>Guide et simulation</summary>
+        <section class="hero home-hero" aria-labelledby="home-title">
+          <div class="hero-main card">
+            <svg class="hero-pitch" viewBox="0 0 400 300" aria-hidden="true"><rect x="10" y="10" width="380" height="280" rx="6"/><path d="M200 10V290"/><circle cx="200" cy="150" r="52"/><circle cx="200" cy="150" r="3"/><path d="M390 80H330V220H390M390 115H362V185H390"/><path d="M10 80H70V220H10M10 115H38V185H10"/></svg>
+            <h1 id="home-title">Pronostics de football et simulation gratuite</h1>
+            <p class="hero-intro">Choisissez un match, comparez les pronostics et testez vos choix avec 1 000 € fictifs, sans inscription.</p>
+            <div class="home-actions">
+              <a class="button primary" href="#matches" id="explore-today">Voir les matchs</a>
+              <a class="button secondary" href="#bilan-pronos" data-home-tab="predictions">Bilan des pronostics</a>
+              <button type="button" class="button secondary" data-tutorial-launch>Guide de simulation</button>
+              <a class="button secondary" id="resume-simulations" href="#bankroll" data-home-tab="bankroll" hidden>Mes tickets</a>
+            </div>
+            <details class="home-method"><summary>Comment fonctionne PronoSafe ?</summary><p><a href="./etudes/">Le modèle tient-il ses promesses ?</a> Comparez les probabilités annoncées aux résultats et découvrez les erreurs les plus marquantes.</p>
+            <ul class="home-reassurance" aria-label="Les engagements de PronoSafe">
+              <li>100 % virtuel.</li>
+              <li>Sans argent réel.</li>
+              <li>Sans inscription pour découvrir.</li>
+              <li>Historique public.</li>
+            </ul></details>
+          </div>
+        </section>
+        <section class="card home-panel" aria-labelledby="home-how">
+          <h2 id="home-how">Comment fonctionne PronoSafe ?</h2>
+          <ol class="home-steps">
+            <li>Choisissez une rencontre dans le calendrier.</li>
+            <li>Comparez les probabilités estimées aux cotes réelles lorsqu’elles sont disponibles.</li>
+            <li>Ajoutez vos choix à un ticket virtuel et retrouvez le résultat dans « Mes tickets ».</li>
+          </ol>
+          <button type="button" class="button secondary" data-tutorial-launch>Guide d’utilisation</button>
+          <section class="card discovery onboarding" id="discovery" hidden data-view="matches" aria-label="Découvrir PronoSafe"><header><strong>Bienvenue sur PronoSafe</strong><button class="button ghost" data-onboarding-dismiss>Passer</button></header><ol class="discovery-steps"><li><span aria-hidden="true">◎</span><strong>Lire les pronostics</strong></li><li><span aria-hidden="true">▤</span><strong>Composer un ticket virtuel</strong></li><li><span aria-hidden="true">↗</span><strong>Suivre mes résultats</strong></li></ol><button class="button primary" data-tutorial-launch>Lancer le tuto</button><p class="muted">Paris virtuels · 18+ · Aucune garantie de gain</p></section>
+        </section>
+        <section class="card home-panel" aria-labelledby="home-simulation">
+          <h2 id="home-simulation">Simulation et solde virtuel</h2>
+          <p>En mode invité, vous démarrez avec 1 000 € fictifs et vos tickets restent sur cet appareil. Vous pouvez composer un ticket simple, combiné ou système et suivre vos résultats dans « Mes tickets ».</p>
+          <div class="home-actions">
+            <button type="button" class="button primary" data-open-ticket data-open-generator aria-controls="builder">Générer un ticket</button>
+            <a class="button secondary" href="#bankroll" data-home-tab="bankroll">Voir mes paris</a>
+            <a class="button secondary" href="./simulateur-bankroll/">Mode d’emploi sans compte</a>
+          </div>
+        </section>
+      </details>
+      <details class="home-group">
+        <summary>Analyses, bilan et méthode</summary>
+        <section class="card home-panel" aria-labelledby="home-analysis">
+          <h2 id="home-analysis">Analyses et probabilités</h2>
+          <p>Pour les rencontres analysées, les cartes du calendrier présentent les probabilités estimées et les cotes réelles disponibles. Ouvrez une fiche pour consulter le détail.</p>
+          <div id="home-probability-preview" hidden></div>
+          <!-- home-analysis-links -->
+          <ul class="home-markets">
+            <li><strong>Résultat (1N2)</strong><span>Victoire à domicile, match nul ou victoire à l’extérieur.</span></li>
+            <li><strong>Total de buts</strong><span>Probabilité de dépasser ou non le seuil de 2,5 buts.</span></li>
+            <li><strong>Les deux équipes marquent</strong><span>Probabilité que chaque équipe marque au moins un but.</span></li>
+          </ul>
+        </section>
+        <section class="card home-panel" aria-labelledby="home-history">
+          <h2 id="home-history">Bilan historique du modèle</h2>
+          <p>Le bilan public présente les pronostics enregistrés avant les matchs, leur taux de réussite et le retour sur investissement (ROI) simulé.</p>
+          <!-- home-history-preview -->
+          <p class="muted">Les résultats passés ne garantissent pas les résultats futurs.</p>
+          <a class="button secondary" href="#bilan-pronos" data-home-tab="predictions">Voir le bilan détaillé</a>
+          <a class="button secondary" href="./bilan-des-pronostics/">Consulter le bilan public</a>
+          <a class="button secondary" href="./performances/">Examiner la fiabilité des prévisions</a>
+        </section>
+        <section class="card home-panel" aria-labelledby="home-method">
+          <h2 id="home-method">Méthodologie et sources</h2>
+          <p>Le modèle de Poisson convertit les estimations de buts de chaque équipe en probabilités de scores. Le détail de la méthode explique les données utilisées, la provenance des cotes et les limites des estimations.</p>
+          <button type="button" class="button secondary" data-open-dialog="about-dialog" data-section="methode">Lire la méthode et les sources</button>
+          <a class="button secondary" href="./probabilites-football/">Reproduire un calcul 1N2</a>
+        </section>
+      </details>
+      <details class="home-group home-faq">
+        <summary id="home-faq">Questions fréquentes</summary>
         <details>
           <summary>Faut-il un compte pour utiliser PronoSafe ?</summary>
           <p>Le calendrier, les analyses, le bilan du modèle et la simulation en mode invité sont accessibles sans inscription.</p>
@@ -284,7 +284,8 @@
           <summary>Pourquoi certaines cotes sont-elles indisponibles ?</summary>
           <p>Une cote jouable exige un prix fourni par au moins 10 bookmakers distincts pour la sélection. Une probabilité peut rester consultable lorsque la cote manque.</p>
         </details>
-      </section>
+      </details>
+      <p class="muted">Réservé aux personnes de 18 ans et plus. Simulation sans argent réel, sans gain réel et sans garantie de résultat.</p>
     </div>
 
     <section id="bankroll" class="section-block tab-hidden" tabindex="-1" aria-labelledby="bankroll-title" data-view="bankroll">
