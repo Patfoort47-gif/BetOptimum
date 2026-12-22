@@ -9,7 +9,7 @@
   margin: 0 auto;
   padding: 48px var(--page-gutter) 32px;
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)) minmax(0, 1.3fr);
+  grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr)) minmax(0, 1.3fr);
   gap: 32px;
 }
 .footer-brand {
@@ -48,6 +48,12 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 2px;
+}
+.footer-col summary {
+  padding-block: 12px;
+  font-size: 14px;
+  color: var(--accent-text);
+  cursor: pointer;
 }
 .footer-col h3 {
   margin: 0 0 8px;
@@ -158,11 +164,11 @@
 }
 @media (max-width: 1100px) {
   .footer-inner {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .footer-brand,
   .footer-help {
-    grid-column: span 3;
+    grid-column: 1/-1;
   }
 }
 @media (max-width: 700px) {
