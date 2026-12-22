@@ -5,7 +5,7 @@ import { syncStudy } from './src/core/sync-study.js?v=parcours-simulation';
 import { vizCurve } from './src/core/design-viz.js';
 import { oddsHealthLabel } from './src/core/odds-health.js';
 import { safeLogo, logoMarkup as logoTag } from './src/core/logos.js';
-import { teamKitIcon } from './src/matches/team-kits.js';
+
 import { teamLogoMarkup } from './src/matches/team-logos.js';
 import {
   INVITATION_KEY,
@@ -42,7 +42,7 @@ import { emptyState } from './src/core/empty-state.js';
 import { createAttention } from './src/club/attention.js';
 import { initPwa } from './src/core/pwa.js';
 initPwa();
-import { teamFormMarkup } from './src/matches/team-form.js';
+
 import { copyBetSelections } from './src/ticket/copy-bet.js';
 import { UI_COPY, applyUiCopy } from './src/core/ui-copy.js';
 import { initMetricHelp } from './src/matches/metric-help.js';
@@ -1396,8 +1396,6 @@ function reconcileMatchCards(markup) {
     if (!previous || cardMarkup.get(id) !== html) {
       current = node;
       if (previous) {
-        if (previous.querySelector('.schedule-row[aria-expanded=true]'))
-          current.querySelector('.schedule-row')?.setAttribute('aria-expanded', 'true');
         previous.replaceWith(current);
       }
       cardMarkup.set(id, html);
@@ -1442,35 +1440,6 @@ const leagueCountries = new Map([
   ['Eredivisie', 'Pays-Bas'],
   ['Championship', 'Angleterre']
 ]);
-function scheduleTeam(match, side) {
-  return `<span class="schedule-team">${teamKitIcon(match[side + 'Id'])}${html(match[side])}</span>`;
-}
-function scheduleRow(m, live, first) {
-  const country = leagueCountries.get(m.league);
-  const favorite = state.favoriteLeagues.includes(m.league);
-  const group = first
-    ? `<div class="schedule-league"><strong>${html(m.league)}</strong><small>${html(country || '')}</small><button type="button" data-schedule-league="${html(m.league)}" aria-label="Favoris · ${html(m.league)}" aria-pressed="${favorite}">${favorite ? '★' : '☆'}</button></div>`
-    : '';
-  const score = live
-    ? `${live.home} – ${live.away}`
-    : m.completed
-      ? `${m.homeScore} – ${m.awayScore}`
-      : m.time;
-  const status = m.voided
-    ? 'Annulé'
-    : live
-      ? state.liveErrors[m.id]
-        ? 'Direct indisponible'
-        : `Direct · ${live.clock}`
-      : m.completed
-        ? 'Terminé'
-        : '';
-  return `${group}<button type="button" class="schedule-row" aria-expanded="false">
-    <span class="schedule-time">${state.dateFilter === 'week' ? `<small>${html(shortDay(m.date))}</small>` : ''}${m.voided ? '' : html(score)}<small>${html(status)}</small></span>
-    <span class="schedule-teams">${scheduleTeam(m, 'home')}${scheduleTeam(m, 'away')}</span>
-    <svg class="schedule-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
-  </button>`;
-}
 function calendarGroups(matches) {
   const groups = new Map();
   for (const match of matches) {
@@ -1519,9 +1488,16 @@ function predictionCard(
  <div class="pc-photo">${stadiumMarkup(m)}${team('home')}<div class="pc-time">${prematch ? `<strong>${html(m.time)}</strong>` : center}<small>${shortDay(m.date)}</small></div>${team('away')}</div>
  ${options ? `<div class="pc-options">${options}</div>` : summary}
  <p class="selection-feedback" data-selection-feedback="${id}" hidden></p>
+ ${
+   prematch && m.predictionScheduleStatus !== 'postponed' && matchHasAvailableQuote(m)
+     ? `<details class="match-secondary pc-odds" data-stats="${id}-more-picks"${expandedMatchStats.has(m.id + '-more-picks') ? ' open' : ''}>
+ <summary><span>${dailyPick && options ? 'Choix du jour · ' + (index + 1) : 'Cotes réelles'}</span>Autres cotes</summary>
+ ${resultSelections(m, model)}${betting}</details>`
+     : ''
+ }
  <details id="match-stats-${id}" class="match-secondary match-explanation pc-analysis" data-stats="${resource}"${expandedMatchStats.has(m.id + '-resources') ? ' open' : ''}>
- <summary><span>${dailyPick && options ? 'Choix du jour · ' + (index + 1) : options ? 'Cotes réelles' : 'Détails'}</span> Analyse complète</summary>
- ${options ? summary : ''}${probs}${resultSelections(m, model)}${analysis}${prematch ? betting : ''}</details></article>`;
+ <summary>Analyse complète</summary>
+ ${options ? summary : ''}${probs}${analysis}</details></article>`;
 }
 
 function renderMatches() {
@@ -1618,7 +1594,7 @@ function renderMatches() {
       ? predictionOrder(matches, adviceTimezone())
       : { ordered: matches, leaders: new Map() };
   const shown = state.dateFilter === 'week' ? ordered.slice(0, visibleWeekLimit) : ordered;
-  $('#match-list').classList.toggle('pc-feed', showingAnalyses);
+  $('#match-list').classList.add('pc-feed');
 
   const more = $('#match-list-more');
   more.hidden = shown.length === matches.length;
@@ -1647,11 +1623,6 @@ function renderMatches() {
     mobileDiagnostics?.mark(matches.length ? 'calendrier-apercu' : 'calendrier-vide', true);
     return;
   }
-  const spotlight = selectSpotlight(
-    matches,
-    Date.now(),
-    new Set(matches.filter(isLive).map((match) => match.id))
-  )?.id;
   if ($('#generator-panel')?.hidden === false) renderSafePicks(matches);
   const calendarFeedDate = html(sourceFreshness(state.feedDates?.calendar, 'calendar').label),
     scoresFeedDate = html(sourceFreshness(state.feedDates?.scores, 'scores').label),
@@ -1668,7 +1639,6 @@ function renderMatches() {
               ? (m.suggestedPick ?? null)
               : recommendedMarket(m),
           live = isLive(m) ? state.live[m.id] : null,
-          isSpot = m.id === spotlight,
           outcomes = outcomePercentages(a.probs),
           archivedPercent = probabilityPercent(best?.probability),
           prematch = !m.completed && !m.voided && !live && kickoffAt(m) > Date.now(),
@@ -1707,16 +1677,7 @@ function renderMatches() {
                 ? `<div class="past-prediction ${pastStatus}"><div><span>PRONOSTIC PROPOSÉ</span><strong>${html(best.label)}</strong><small>Cote ${decimal(best.odd, 2)} · ${archivedPercent == null ? 'Probabilité indisponible' : `${archivedPercent} % estimés`}</small></div><b>${pastOutcome}</b></div>`
                 : live || kickoffAt(m) <= Date.now()
                   ? `<div class="live-note"><span>Match commencé : paris fermés</span><strong>${best ? `Prono d'avant-match : ${html(best.label)} · ${decimal(best.odd, 2)}` : 'Aucun pronostic archivé'}</strong></div>`
-                  : `<div class="market-grid-wrap">${renderMarketFamilies(m, a.markets)}</div>`,
-          tag = m.voided
-            ? '<span class="status-pill">ANNULÉ</span>'
-            : m.completed
-              ? '<span class="status-pill">TERMINÉ</span>'
-              : isSpot
-                ? '<span class="big-match spotlight-tag">Affiche du jour</span>'
-                : m.featured
-                  ? '<span class="big-match">Grande affiche</span>'
-                  : '';
+                  : `<div class="market-grid-wrap">${renderMarketFamilies(m, a.markets)}</div>`;
         if (
           probabilityPreview &&
           !previewMarkup &&
@@ -1757,20 +1718,18 @@ function renderMatches() {
           <div class="analysis-actions"><a class="button secondary" href="${html(archiveScopeHash('competition', m.league))}">Analyses de la compétition</a>${archiveLink}</div>
           <p>Analyses par équipe · <a href="${html(archiveScopeHash('equipe', m.home))}">${html(m.home)}</a> · <a href="${html(archiveScopeHash('equipe', m.away))}">${html(m.away)}</a></p>
         </div>`;
-        if (showingAnalyses)
-          return predictionCard(m, {
-            index,
-            dailyPick: leaders.get(m.id),
-            model: a,
-            prematch,
-            center,
-            analysis,
-            betting,
-            probs,
-            best,
-            available: a.available
-          });
-        return `<article id="match-${html(m.id)}" data-id="${html(m.id)}" class="match-card${m.featured ? ' featured' : ''}${m.completed ? ' completed' : ''}${live ? ' live' : ''}${state.goal?.id === m.id && state.goal.until > Date.now() ? ' goal' : ''}">${scheduleRow(m, live, schedule[index - 1]?.league !== m.league || schedule[index - 1]?.date !== m.date)}<div class="match-hero">${stadiumMarkup(m)}<div class="match-head"><span class="match-league">${logoTag('league-logo small', leagueLogoUrl(m.league), m.league, null, index === 0)}<b>${html(m.league)}</b><span class="match-date">· ${longDay(m.date)}</span></span><span class="match-head-badges">${tag}</span><button type="button" class="match-header-stats" data-match-stats="${html(m.id)}" aria-haspopup="dialog" aria-controls="detail-dialog" aria-label="Voir les statistiques de ${html(m.home)} contre ${html(m.away)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16M8 16v-4m5 4V8m5 8V5"/></svg><span class="stats-long">Voir les statistiques</span><span class="stats-short">Stats</span></button></div><div class="match-teams"><div class="team-group"><button class="team home" ${teamData(m, 'home')}>${teamLogoMarkup(m, 'home', index === 0)}<strong>${html(m.home)}</strong></button>${teamFormMarkup(m.homeStats, m.home)}</div>${`<div class="match-center">${center}</div>`}<div class="team-group"><button class="team away" ${teamData(m, 'away')}>${teamLogoMarkup(m, 'away', index === 0)}<strong>${html(m.away)}</strong></button>${teamFormMarkup(m.awayStats, m.away)}</div></div></div>${prematch || probs ? `<div class="match-overview">${prematch ? quickSelection(m, best, a.available) : ''}${probs}</div>` : ''}${resultSelections(m, a)}<details class="match-secondary match-other-markets" data-stats="${html(m.id)}-more-picks"${expandedMatchStats.has(m.id + '-more-picks') ? ' open' : ''}><summary>Voir plus de pronostics <span aria-hidden="true">▼</span></summary>${betting}</details><p class="selection-feedback" data-selection-feedback="${html(m.id)}" hidden></p><details id="match-stats-${html(m.id)}" class="match-secondary match-explanation" data-stats="${html(m.id)}-resources"${expandedMatchStats.has(m.id + '-resources') ? ' open' : ''}><summary>Pourquoi ce pronostic ?</summary>${analysis}</details></article>`;
+        return predictionCard(m, {
+          index,
+          dailyPick: leaders.get(m.id),
+          model: a,
+          prematch,
+          center,
+          analysis,
+          betting,
+          probs,
+          best,
+          available: a.available
+        });
       })
       .join('') || (showTodayEmpty ? '' : matchListEmpty())
   );
@@ -4539,7 +4498,7 @@ $('#next-favorite-match')?.addEventListener('click', (event) => {
   document.querySelector(`[data-date="${match.date}"]`)?.click();
   const card = document.getElementById(`match-${match.id}`);
   card?.scrollIntoView({ block: 'start', behavior: motionBehavior() });
-  card?.querySelector('.schedule-row')?.setAttribute('aria-expanded', 'true');
+
   card?.querySelector('[data-match-stats]')?.focus({ preventScroll: true });
 });
 $('#match-list-more')?.addEventListener('click', () => {
@@ -4629,11 +4588,6 @@ $('#matches')?.addEventListener('click', (event) => {
   if (event.target.closest('[data-retry-matches]')) loadLiveFixtures();
 });
 $('#match-list').addEventListener('click', (e) => {
-  const row = e.target.closest('.schedule-row');
-  if (row) {
-    row.setAttribute('aria-expanded', String(row.getAttribute('aria-expanded') !== 'true'));
-    return;
-  }
   const league = e.target.closest('[data-schedule-league]');
   if (league) {
     const cardId = league.closest('article').id;
