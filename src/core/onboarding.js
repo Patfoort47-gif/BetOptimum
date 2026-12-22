@@ -13,8 +13,8 @@ const steps = [
   },
   {
     title: 'Retrouver votre simulation',
-    text: 'Dans Simulations, consultez vos tickets et revenez après le match pour voir leur statut. En mode invité, ils restent sur cet appareil si la sauvegarde locale est disponible. Un compte permet d’en sauvegarder une copie privée pour la retrouver sur un autre appareil.',
-    action: 'Ouvrir Simulations',
+    text: 'Dans « Mes tickets », suivez vos sélections et consultez les résultats après le match. En mode invité, ils restent sur cet appareil si la sauvegarde locale est disponible. Un compte permet d’en sauvegarder une copie privée pour la retrouver sur un autre appareil.',
+    action: 'Voir mes tickets',
     target: '[data-tab="bankroll"]'
   },
   {

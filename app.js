@@ -63,8 +63,8 @@ import {
 import { stadiumMarkup, bindStadiumImages } from './src/matches/stadiums.js';
 import { LEGACY_MARKETS, marketKeys, marketSpec, selectionCondition } from './src/model/markets.js';
 import { marketCard } from './src/matches/market-card.js?v=bet409';
-import { initPersonalDashboard } from './src/history/personal-dashboard.js?v=bet409';
-import { historyReport, historyCard } from './src/history/bet-history.js?v=bet409';
+import { initPersonalDashboard } from './src/history/personal-dashboard.js?v=tickets1';
+import { historyReport, historyCard } from './src/history/bet-history.js?v=tickets1';
 import { createJsonLoader } from './src/core/data-loader.js';
 import { createMobileDiagnostics } from './src/core/mobile-diagnostics.js';
 import {
@@ -2430,7 +2430,7 @@ function renderTicket() {
     const detailsOpen = estimateBox.querySelector?.('details')?.open;
     estimateBox.hidden = !estimate;
     estimateBox.innerHTML = estimate
-      ? `<p>Toutes les sélections gagnantes (si les matchs sont indépendants) : <strong>${decimal(estimate.allWin * 100, 1)} %</strong> · Résultat net moyen estimé : <strong>${money(estimate.expectedNet)}</strong></p><details${detailsOpen ? ' open' : ''}><summary>Hypothèses et remboursements</summary><p>Le calcul multiplie les probabilités en supposant les résultats indépendants. Un seul choix par match limite les recoupements ; des matchs différents peuvent rester liés. Le pourcentage indique la chance estimée que chaque choix gagne. Le retour affiché plus haut correspond à ce scénario.</p><p>Le résultat net moyen est l’espérance sur de nombreuses simulations identiques. Le calcul inclut les remboursements prévus par le modèle, par exemple un nul pour une sélection remboursée si nul. Il laisse de côté les annulations de matchs. Dans Simulations, le résultat net est calculé après règlement : retour fictif moins mise fictive.</p></details>`
+      ? `<p>Toutes les sélections gagnantes (si les matchs sont indépendants) : <strong>${decimal(estimate.allWin * 100, 1)} %</strong> · Résultat net moyen estimé : <strong>${money(estimate.expectedNet)}</strong></p><details${detailsOpen ? ' open' : ''}><summary>Hypothèses et remboursements</summary><p>Le calcul multiplie les probabilités en supposant les résultats indépendants. Un seul choix par match limite les recoupements ; des matchs différents peuvent rester liés. Le pourcentage indique la chance estimée que chaque choix gagne. Le retour affiché plus haut correspond à ce scénario.</p><p>Le résultat net moyen est l’espérance sur de nombreuses simulations identiques. Le calcul inclut les remboursements prévus par le modèle, par exemple un nul pour une sélection remboursée si nul. Il laisse de côté les annulations de matchs. Dans Mes tickets, le résultat net est calculé après règlement : retour fictif moins mise fictive.</p></details>`
       : '';
   }
   $('#stake-advice-note').textContent = separate
@@ -2579,44 +2579,84 @@ function guestSyncOffer() {
   if (eligible) syncTrial?.eligible();
   if (!eligible || syncTrial?.control || syncPromptChoice) return '';
   syncTrial?.exposed();
-  return '<section class="card" aria-labelledby="guest-sync-title"><h4 id="guest-sync-title">Retrouver votre simulation sur un autre appareil</h4><p>Vos tickets de simulation sont enregistrés sur cet appareil. Avec un compte, vous pouvez sauvegarder une copie privée de vos tickets et de votre solde fictif pour les retrouver sur un autre appareil. Vous pourrez aussi consulter votre historique de paris certifiés et accéder à votre profil.</p><button type="button" class="button secondary" data-guest-sync-start>Créer un compte pour sauvegarder</button> <button type="button" class="text-button" data-guest-sync-dismiss>Continuer en invité</button></section>';
+  return '<section class="card" aria-labelledby="guest-sync-title"><h4 id="guest-sync-title">Sauvegarder mes tickets</h4><p>Un compte permet de retrouver une copie privée de vos tickets et de votre solde invité sur un autre appareil.</p><button type="button" class="button secondary" data-guest-sync-start>Créer un compte pour sauvegarder</button> <button type="button" class="text-button" data-guest-sync-dismiss>Continuer en invité</button></section>';
 }
+let guestFilter = 'all';
 function renderHistory() {
   if (activeTab !== 'bankroll') return;
   for (const id of ['#bankroll-member', '#bankroll-capital']) {
     const el = $(id);
     if (el) el.hidden = !accountAuthenticated;
   }
+  const mode = $('#tickets-mode');
+  if (mode) mode.textContent = accountAuthenticated ? 'Compte connecté' : 'Mode invité';
   const guest = $('#bankroll-guest');
+  const opened = new Set(
+    Array.from(
+      guest?.querySelectorAll?.('details[open][data-bet-detail]') ?? [],
+      (el) => el.dataset.betDetail
+    )
+  );
+  const cards = (tickets) =>
+    tickets
+      .map((bet) =>
+        historyCard(
+          { ...bet, id: null },
+          { results: state.results, live: state.live, fixtures: state.liveMatches }
+        )
+      )
+      .join('');
   if (guest) {
-    guest.hidden = accountAuthenticated && !guestWallet.history.length;
-    const offer = guestSyncOffer(),
-      empty = !guestWallet.history.length
-        ? '<p>Aucun pari simulé. Choisissez un match puis ajoutez un pronostic au ticket.</p><button class="button primary" type="button" data-guest-see-matches>Voir les matchs</button>'
-        : '',
-      history = guestWallet.history
-        .map((bet) =>
-          historyCard(
-            { ...bet, id: null },
-            { results: state.results, live: state.live, fixtures: state.liveMatches }
-          )
+    const history = guestWallet.history;
+    guest.hidden = accountAuthenticated && !history.length;
+    const warning = guestStorageReady
+      ? ''
+      : '<p role="status">Sauvegarde locale indisponible. Vos tickets ne seront pas conservés après fermeture.</p>';
+    if (accountAuthenticated) {
+      guest.innerHTML = history.length
+        ? `<details class="ticket-report"><summary>Tickets invités sur cet appareil (${history.length})</summary>
+        <p>Solde invité : ${money(guestWallet.bankroll)} · Historique distinct des tickets certifiés.</p>${warning}
+        <button class="button secondary" data-save-guest ${!accountApi ? 'disabled' : ''}>Copier dans mon compte</button>
+        <div class="personal-tickets">${cards(history)}</div></details>`
+        : '';
+    } else {
+      const offer = guestSyncOffer();
+      const empty =
+        '<div class="tickets-empty"><svg aria-hidden="true" width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4zM15 5v3m0 2v4m0 2v3"/></svg><h3>Aucun ticket pour le moment</h3><p>Choisissez une cote dans Matchs puis validez votre ticket virtuel.</p><button class="button primary" type="button" data-guest-see-matches>Voir les matchs</button></div>';
+      const visible = history.filter(
+        (bet) => guestFilter === 'all' || (guestFilter === 'pending') === (bet.status === 'pending')
+      );
+      const filters = [
+        ['all', 'Tous'],
+        ['pending', 'En cours'],
+        ['settled', 'Terminés']
+      ]
+        .map(
+          ([key, label]) =>
+            `<button type="button" data-guest-filter="${key}" aria-pressed="${key === guestFilter}">${label}</button>`
         )
         .join('');
-    guest.innerHTML = `<h3>${accountAuthenticated ? 'Simulation sur cet appareil' : 'Mode invité'}</h3><p class="guest-balance">Solde virtuel <strong>${money(guestWallet.bankroll)}</strong></p><p>Paris de simulation privés, distincts des paris certifiés du compte.</p>${!guestStorageReady ? '<p role="status">Sauvegarde locale indisponible : vos paris ne seront pas conservés après fermeture.</p>' : ''}${!accountAuthenticated ? '<p>Vos paris sont sauvegardés sur cet appareil.</p>' : `<button class="button secondary" data-save-guest ${!accountApi ? 'disabled' : ''}>Copier cette simulation dans mon compte</button>`}<div class="guest-actions">${empty}${accountAuthenticated ? '' : offer || '<button class="button secondary" data-open-join>Créer un compte</button>'}</div><div class="personal-tickets">${history}</div>`;
+      guest.innerHTML =
+        warning +
+        (history.length
+          ? `<div class="tickets-tabs" role="group" aria-label="Filtrer les tickets">${filters}</div>
+        <div class="personal-tickets">${cards(visible) || '<p role="status">Aucun ticket dans cette catégorie.</p>'}</div>`
+          : empty) +
+        (guestStorageReady
+          ? '<p class="tickets-local">Vos tickets sont enregistrés sur cet appareil.</p>'
+          : '') +
+        (offer || '<button class="text-button" data-open-join>Créer un compte</button>');
+    }
   }
+  guest?.querySelectorAll?.('[data-bet-detail]').forEach((el) => {
+    if (opened.has(el.dataset.betDetail)) el.open = true;
+  });
   const copy = $('#bankroll-guest-copy');
   if (copy) {
     copy.hidden = !accountAuthenticated || !accountGuestWallet?.history.length;
     copy.innerHTML = copy.hidden
       ? ''
-      : `<h3>Copie de simulation du compte</h3><p>Solde fictif de la copie : <strong>${money(accountGuestWallet.bankroll)}</strong></p><div class="personal-tickets">${accountGuestWallet.history
-          .map((bet) =>
-            historyCard(
-              { ...bet, id: null },
-              { results: state.results, live: state.live, fixtures: state.liveMatches }
-            )
-          )
-          .join('')}</div>`;
+      : `<details class="ticket-report"><summary>Copie sauvegardée sur mon compte</summary><p>Solde invité sauvegardé : ${money(accountGuestWallet.bankroll)}</p><div class="personal-tickets">${cards(accountGuestWallet.history)}</div></details>`;
   }
   if (!accountAuthenticated) {
     personalDashboard?.clear();
@@ -2713,7 +2753,7 @@ async function openProfile(target) {
   if (activeTab !== 'profile') return;
   if (!profilePage) {
     const [module, model] = await Promise.all([
-      import('./src/account/profile.js?v=bet463b'),
+      import('./src/account/profile.js?v=tickets1'),
       import('./src/model/model.js')
     ]);
     if (profilePage) return profilePage.show(profilePending);
@@ -4985,6 +5025,7 @@ $('#place-bet').addEventListener('click', async () => {
     if (button.disabled || button.dataset.busy || !state.ticket.length) return;
     button.dataset.busy = '1';
     try {
+      guestFilter = 'all';
       guestWallet = placeGuestTicket(
         guestWallet,
         {
@@ -5149,7 +5190,7 @@ $('#place-bet').addEventListener('click', async () => {
     } catch {}
     render();
     personalDashboard?.load({ refresh: true });
-    toast('Pari virtuel confirmé. Retrouvez son statut dans Simulations.');
+    toast('Pari virtuel confirmé. Retrouvez son statut dans Mes tickets.');
     return;
   }
   if (result.uncertain) {
@@ -5171,6 +5212,13 @@ $('#place-bet').addEventListener('click', async () => {
   renderTicket();
 });
 $('#bankroll-guest')?.addEventListener('click', (event) => {
+  const filter = event.target.closest('[data-guest-filter]');
+  if (filter) {
+    guestFilter = filter.dataset.guestFilter;
+    renderHistory();
+    $('#bankroll-guest [aria-pressed=true]')?.focus({ preventScroll: true });
+    return;
+  }
   if (event.target.closest('[data-guest-see-matches]')) {
     setActiveTab('matches', true);
     $('#dashboard')?.focus({ preventScroll: true });
@@ -5729,7 +5777,7 @@ function ensureAccount() {
 }
 
 if (typeof window !== 'undefined')
-  import('./src/core/onboarding.js?v=bet463b').then(({ initOnboarding }) =>
+  import('./src/core/onboarding.js?v=tickets1').then(({ initOnboarding }) =>
     initOnboarding($('#discovery'), {
       initialSeen: state.onboardingSeen,
       onSeen: () => {
@@ -5864,9 +5912,7 @@ if (typeof window !== 'undefined')
       'prediction-market',
       'prediction-result',
       'prediction-source',
-      'prediction-period',
-      'history-period',
-      'history-status'
+      'prediction-period'
     ].forEach((id) => enhanceFilterChips(document.getElementById(id)))
   );
 

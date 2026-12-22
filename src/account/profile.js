@@ -8,7 +8,7 @@ const NS = 'http://www.w3.org/2000/svg';
 const TABS = [
   ['overview', 'Aperçu'],
   ['badges', 'Trophées'],
-  ['bets', 'Simulations'],
+  ['bets', 'Mes tickets'],
   ['notifications', 'Alertes', true],
   ['account', 'Réglages du compte', true]
 ];
@@ -382,7 +382,7 @@ export function initProfilePage(deps) {
   }
   function bets(info) {
     if (info.self)
-      return `<p class="muted">Votre historique complet est dans l’onglet « Simulations ». Les autres joueurs ne voient le détail que si vous l’autorisez dans « Réglages du compte ».</p><button class="button secondary" data-open-bets>Ouvrir mes paris</button>`;
+      return `<p class="muted">Votre historique complet est dans l’onglet « Mes tickets ». Les autres joueurs ne voient le détail que si vous l’autorisez dans « Réglages du compte ».</p><button class="button secondary" data-open-bets>Ouvrir mes paris</button>`;
     if (!info.profile.show_bets || !info.bets)
       return '<p class="empty">Ce joueur a choisi de masquer le détail de ses paris.</p>';
     return info.bets.length
