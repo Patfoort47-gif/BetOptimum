@@ -3,7 +3,7 @@ import { emptyState } from '../core/empty-state.js';
 import { sparkline } from '../core/sparkline.js';
 import { mountBankrollExport } from './bankroll-export.js';
 import { UI_COPY } from '../core/ui-copy.js';
-import { historyCard } from './bet-history.js?v=bet409';
+import { historyCard } from './bet-history.js?v=tickets1';
 const money = (n) =>
   new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(Number(n));
 const number = (n) =>
@@ -135,6 +135,7 @@ export function initPersonalDashboard({ api, root, getContext = () => ({}) }) {
     lastFilters = '';
   function figures(data) {
     const kpis = dashboardKpis(data.summary);
+    $('#bankroll-stat').textContent = kpis[0][1];
     $('#personal-kpis').innerHTML = kpis
       .map(([label, value], index) =>
         kpiCard(label, value, {
@@ -191,6 +192,11 @@ export function initPersonalDashboard({ api, root, getContext = () => ({}) }) {
     const cursor = more ? nextCursor : null,
       key = filterKey + '|' + cursorKey(cursor);
     if (active?.key === key) return active.promise;
+    const filterLabel = $('#ticket-filter-label');
+    if (filterLabel) {
+      const count = Number(f.days !== null) + Number(Boolean(f.search));
+      filterLabel.textContent = count ? 'Filtres (' + count + ')' : 'Filtres';
+    }
     const request = ++serial;
     busy = true;
     root.setAttribute('aria-busy', 'true');
@@ -202,7 +208,7 @@ export function initPersonalDashboard({ api, root, getContext = () => ({}) }) {
     if (!more) {
       $('#personal-kpis').innerHTML =
         '<div class="kpi-loading"><dt role="status">Chargement des indicateurs…</dt><dd aria-hidden="true"><span></span></dd></div>';
-      $('#history-count').textContent = 'Chargement des cinq derniers paris…';
+      $('#history-count').textContent = 'Chargement des tickets…';
     }
     const promise = Promise.resolve().then(async () => {
       try {
@@ -246,7 +252,7 @@ export function initPersonalDashboard({ api, root, getContext = () => ({}) }) {
         lastFilters = filterKey;
         pager(Boolean(nextCursor));
         $('#history-count').textContent =
-          `${more ? `${added.length} pari${added.length > 1 ? 's' : ''} ajouté${added.length > 1 ? 's' : ''} · ` : ''}${rows.size} sur ${data.total} affichés · plus récents en premier`;
+          `${more ? `${added.length} pari${added.length > 1 ? 's' : ''} ajouté${added.length > 1 ? 's' : ''} · ` : ''}${rows.size} sur ${data.total} ${data.total === 1 ? 'ticket' : 'tickets'}`;
         $('#empty-history').hidden = rows.size > 0;
         $('#empty-history').innerHTML = emptyState(
           'history',
@@ -282,12 +288,6 @@ export function initPersonalDashboard({ api, root, getContext = () => ({}) }) {
     active = { key, promise };
     return promise;
   }
-  root
-    .querySelector('.personal-history')
-    .insertAdjacentHTML(
-      'beforeend',
-      '<section id="bankroll-export" class="settings-card" aria-label="Export CSV"></section>'
-    );
   mountBankrollExport(root.querySelector('#bankroll-export'), { api });
   $('#personal-filters').addEventListener('input', () => {
     serial++;

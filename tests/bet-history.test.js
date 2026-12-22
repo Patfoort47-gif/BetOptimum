@@ -90,3 +90,14 @@ test('les montants invités en attente survivent au rechargement', () => {
   assert.match(historyCard({ ...restored, odds: null }), /Indisponible/);
   assert.equal(ticketAmounts({ ...restored, status: 'void' }).net, 0);
 });
+
+test('Mes tickets : le résumé distingue le retour potentiel et le résultat net', () => {
+  const summary = (data) => historyCard(data).split('</summary>')[0];
+  const pending = summary({ ...bet, status: 'pending', returnAmount: undefined });
+  assert.match(pending, /Paris - Lyon/);
+  assert.match(pending, /Retour potentiel/);
+  assert.doesNotMatch(pending, /Résultat net|ticket-figures/);
+  const settled = summary({ ...bet, status: 'won', returnAmount: 20 });
+  assert.match(settled, /Résultat net <b>10,00/);
+  assert.doesNotMatch(settled, /Retour potentiel/);
+});
