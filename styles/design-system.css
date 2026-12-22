@@ -1141,7 +1141,7 @@
 
 /* Mes tickets */
 :root:has(.topbar) #bankroll {
-  max-width: 860px;
+  max-width: none;
   margin-inline: auto;
   width: 100%;
   min-width: 0;
@@ -1354,6 +1354,88 @@
   }
   .ticket-report .personal-tickets {
     margin-top: 12px;
+  }
+  @media (min-width: 960px) {
+    #bankroll-guest > .card {
+      padding: 18px 22px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    #bankroll-guest > .card h4 {
+      width: 100%;
+      margin: 0;
+    }
+    #bankroll-guest > .card p {
+      flex: 1 1 350px;
+      margin: 0;
+      color: var(--muted);
+    }
+    .personal-filters > label {
+      flex: 0 1 280px;
+    }
+    #refresh-history {
+      margin-left: auto;
+    }
+    .ticket-filters[open] > label {
+      display: inline-grid;
+      width: 34%;
+      margin-right: 12px;
+      vertical-align: bottom;
+    }
+    .ticket-filters[open] > button {
+      margin-bottom: 10px;
+    }
+    .personal-ticket {
+      padding-inline: 22px;
+    }
+    .ticket-receipt > summary {
+      display: grid;
+      grid-template-columns: minmax(175px, 20%) minmax(0, 1fr) minmax(310px, 36%);
+      grid-template-areas: 'status title figures' 'status pick figures';
+      column-gap: 24px;
+      padding-block: 20px;
+      align-items: center;
+    }
+    .receipt-head {
+      grid-area: status;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+    }
+    .receipt-head .status {
+      order: -1;
+    }
+    .receipt-title {
+      grid-area: title;
+      margin: 0;
+      align-self: end;
+    }
+    .receipt-pick {
+      grid-area: pick;
+      align-self: start;
+    }
+    .receipt-figures {
+      grid-area: figures;
+      margin: 0;
+      padding: 0 0 0 20px;
+      border-top: 0;
+      border-left: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) auto;
+      font-variant-numeric: tabular-nums;
+    }
+    .receipt-figures b {
+      font-size: 17px;
+    }
+    .ticket-figures {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .ticket-receipt[open] > summary {
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 14px;
+    }
   }
   @media (max-width: 365px) {
     .tickets-heading button {
