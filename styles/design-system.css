@@ -819,7 +819,7 @@
   }
 }
 
-/* Pronostics : le calendrier conserve ses lignes compactes. */
+/* Cartes partagées par Matchs et Pronostics. */
 :root:has(.topbar) #matches #match-list.pc-feed {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 385px), 1fr));
@@ -834,7 +834,7 @@
     color: var(--text);
     overflow-wrap: anywhere;
   }
-  .pc-card:has(.pc-analysis[open]) {
+  .pc-card:has(.pc-analysis[open], .pc-odds[open]) {
     grid-column: 1/-1;
   }
   .pc-meta {
@@ -984,13 +984,14 @@
   .pc-option[aria-pressed='true'] .pc-values:after {
     content: '✓';
   }
-  .pc-analysis {
+  .pc-analysis,
+  .pc-odds {
     margin: 0;
     padding: 0 12px;
     border: 0;
     background: none;
   }
-  .pc-analysis > summary {
+  :is(.pc-analysis, .pc-odds) > summary {
     display: flex;
     align-items: center;
     min-height: 44px;
@@ -999,12 +1000,12 @@
     gap: 6px;
     cursor: pointer;
   }
-  .pc-analysis > summary span {
+  :is(.pc-analysis, .pc-odds) > summary span {
     margin-right: auto;
     color: var(--muted);
     font-weight: 500;
   }
-  .pc-analysis > summary:after {
+  :is(.pc-analysis, .pc-odds) > summary:after {
     content: '›';
   }
   .pc-analysis[open] > summary:after {
@@ -1036,10 +1037,10 @@
     margin: 0;
     box-shadow: none;
   }
-  .pc-analysis > summary:after {
+  :is(.pc-analysis, .pc-odds) > summary:after {
     content: '';
   }
-  .pc-analysis > summary {
+  :is(.pc-analysis, .pc-odds) > summary {
     padding: 0 10px 0 0;
   }
   .pc-photo .crest.no-logo {
@@ -1060,5 +1061,80 @@
   #conseils-du-jour .analysis-note {
     font-size: 13px;
     margin: 0 0 10px;
+  }
+}
+
+:root:has(.topbar) #matches #match-list.pc-feed {
+  .pc-odds > summary {
+    justify-content: flex-end;
+  }
+  .pc-odds > summary:after {
+    content: '＋';
+    font-size: 16px;
+  }
+  .pc-odds[open] > summary:after {
+    content: '−';
+  }
+  .pc-analysis > summary {
+    justify-content: flex-end;
+    border-top: 1px solid var(--line);
+  }
+  .pc-analysis .match-analysis {
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+  .pc-analysis .match-analysis :is(p, li, dt, dd, td, th, summary, small, .analysis-note) {
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+  .pc-analysis .match-analysis :is(h3, h4) {
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+}
+:root.light #matches #match-list.pc-feed .pc-values b {
+  color: #934513;
+}
+:root:has(.topbar) #matches #match-list.pc-feed {
+  gap: 14px;
+  .pc-photo .crest.no-logo::after {
+    color: #f7f8ff;
+  }
+  .pc-analysis .selection-summary :is(dt, small),
+  .pc-analysis .selection-source {
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    letter-spacing: normal;
+  }
+  .pc-analysis .selection-title {
+    font-size: 0.9375rem;
+  }
+  .pc-odds > summary {
+    font-weight: 650;
+  }
+  @media (min-width: 768px) {
+    .pc-odds .match-result-picks {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .pc-odds .result-pick {
+      display: grid;
+      gap: 4px;
+      padding: 8px;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .pc-odds .result-pick.selected {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+    .pc-odds .result-pick:disabled {
+      color: var(--muted);
+      cursor: default;
+    }
   }
 }
