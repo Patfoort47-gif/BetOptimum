@@ -1450,3 +1450,93 @@
     }
   }
 }
+
+/* Matchs : toute la largeur du calendrier tant que le ticket est fermé. */
+@media (min-width: 1024px) {
+  :root:has(.tab-button[data-tab='matches'].active) {
+    body:not(.match-ticket-open) .workspace {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    body:not(.match-ticket-open) .workspace > #builder {
+      display: none;
+    }
+    .workspace > #builder #close-builder {
+      display: grid;
+      place-items: center;
+      align-self: flex-end;
+      min-width: 44px;
+      min-height: 44px;
+    }
+    #matches #match-list.pc-feed {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 18px;
+      margin-top: 12px;
+      > .pc-card {
+        width: 100%;
+        max-width: none;
+        justify-self: stretch;
+      }
+    }
+    .schedule-filters button {
+      max-width: none;
+    }
+    body:not(.match-ticket-open) #matches #match-list.pc-feed {
+      .pc-card {
+        display: grid;
+        grid-template-columns: minmax(0, 40fr) minmax(0, 60fr);
+      }
+      .pc-card > * {
+        grid-column: 1/-1;
+        min-width: 0;
+      }
+      .pc-card:has(.pc-options) > .pc-photo {
+        grid-column: 1;
+      }
+      .pc-card > .pc-options {
+        grid-column: 2;
+        padding: 0 16px;
+        gap: 12px;
+      }
+      .pc-photo {
+        min-height: 148px;
+      }
+      .pc-team {
+        font-size: 16px;
+      }
+      .pc-team .crest,
+      .pc-team .crest img {
+        width: 56px;
+        height: 56px;
+      }
+      .pc-time strong {
+        font-size: 26px;
+      }
+      .pc-option {
+        font-size: 15px;
+        grid-template-rows: auto auto;
+        align-content: center;
+        gap: 10px;
+        padding: 12px 8px;
+      }
+      .pc-values {
+        font-size: 14px;
+        gap: 10px;
+      }
+      .pc-values b {
+        font-size: 21px;
+      }
+      .pc-meta {
+        padding-left: 18px;
+        min-height: 50px;
+      }
+      .pc-odds,
+      .pc-analysis {
+        padding-inline: 18px;
+      }
+      .pc-odds > summary,
+      .pc-analysis > summary {
+        font-size: 14px;
+      }
+    }
+  }
+}
