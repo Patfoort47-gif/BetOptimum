@@ -3398,13 +3398,25 @@ function setBuilderDrawer(open) {
   const builder = $('#builder'),
     wasOpen = document.body?.classList.contains('ticket-drawer-open'),
     show = open && typeof matchMedia !== 'undefined' && matchMedia('(max-width:767px)').matches;
+  const sidebar =
+    open &&
+    !showingAnalyses &&
+    activeTab === 'matches' &&
+    typeof matchMedia !== 'undefined' &&
+    matchMedia('(min-width:1024px)').matches;
+  const returnToTicket =
+    !open &&
+    document.body?.classList.contains('match-ticket-open') &&
+    builder?.contains?.(document.activeElement);
+  document.body?.classList.toggle('match-ticket-open', sidebar);
+  if (returnToTicket) document.querySelector('.ticket-access')?.focus({ preventScroll: true });
   document.body?.classList.toggle('ticket-drawer-open', show);
   document.querySelectorAll('body > header,body > main,body > footer,.mobile-nav').forEach((el) => {
     el.inert = show;
   });
   document
     .querySelectorAll('[data-open-ticket],[data-mobile-target=builder]')
-    .forEach((el) => el.setAttribute('aria-expanded', String(show)));
+    .forEach((el) => el.setAttribute('aria-expanded', String(show || sidebar)));
   if (show) {
     if (!wasOpen) drawerReturnFocus = document.activeElement;
     builder.setAttribute('role', 'dialog');
@@ -4985,6 +4997,10 @@ $('#ticket-calendar')?.addEventListener('click', () => {
   calendar?.scrollIntoView({ behavior: motionBehavior(), block: 'start' });
   calendar?.querySelector('[aria-current="date"], button')?.focus({ preventScroll: true });
 });
+if (typeof window !== 'undefined' && typeof matchMedia !== 'undefined')
+  matchMedia('(min-width:1024px)').addEventListener?.('change', () => {
+    if (document.body.classList.contains('match-ticket-open')) setBuilderDrawer(false);
+  });
 $('#close-builder').addEventListener('click', () => setBuilderDrawer(false));
 function shareTicket(bet) {
   return import('./src/ticket/ticket-share.js?v=bet409')
@@ -5424,6 +5440,10 @@ document.querySelectorAll('[data-footer-nav]').forEach((button) =>
     setActiveTab(
       ['bankroll', 'standings', 'community', 'predictions'].includes(target) ? target : 'matches'
     );
+    if (target === 'builder') {
+      setBuilderDrawer(true);
+      setBuilderTab('generator', true);
+    }
     document
       .querySelector(
         target === 'bankroll'
@@ -5850,8 +5870,9 @@ document.querySelectorAll('[data-open-ticket]').forEach((button) =>
     const mobile = matchMedia('(max-width:767px)').matches;
     if (mobile) setBuilderDrawer(true);
     else {
-      setActiveTab('matches');
-      $('#builder')?.scrollIntoView({ behavior: motionBehavior() });
+      if (activeTab !== 'matches') setActiveTab('matches');
+      setBuilderDrawer(true);
+      $('#builder')?.scrollIntoView({ behavior: motionBehavior(), block: 'nearest' });
     }
     const panel = openGenerator ? 'generator' : button.dataset.openTicket;
     if (panel) {
