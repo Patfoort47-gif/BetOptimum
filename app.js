@@ -1914,9 +1914,9 @@ function renderPredictionStats() {
         : archiveStatus === 'error'
           ? archiveLoadedAt
             ? 'Actualisation impossible : derniers résultats conservés.'
-            : 'Bilan indisponible : réessayez le chargement.'
+            : 'Résultats indisponibles. Réessayez.'
           : archiveLoadedAt
-            ? 'Bilan synchronisé.'
+            ? 'Résultats à jour.'
             : '';
   const archivePanel = $('#archived-analysis');
   const route = archiveRoute(location.hash);
@@ -2013,11 +2013,15 @@ function renderPredictionStats() {
     all: 'Toutes origines de cotes'
   };
   $('#prediction-overview').innerHTML =
-    `<dl class="model-overview"><div><dt>Rendement simulé</dt><dd>${roi == null ? 'Indisponible' : `${decimal(roi, 1)} %`}</dd></div><div><dt>Taux de réussite</dt><dd>${items.length ? `${decimal((100 * won.length) / items.length, 1)} %` : 'Indisponible'}</dd></div><div><dt>Terminés et comptabilisés</dt><dd>${items.length}</dd></div><div><dt>Gagnés</dt><dd>${won.length}</dd></div><div><dt>Perdus</dt><dd>${items.length - won.length}</dd></div></dl>` +
+    `<p class="archive-note">${html(range)} · ${html(sourceLabel[state.predictionFilters.source] ?? sourceLabel.bookmaker)}</p>` +
     (items.length
-      ? `<p class="report-reading"><strong>Pronostics réussis : ${won.length} sur ${items.length}.</strong> Pour ${money(stake)} de mises fictives, la simulation du site indique ${profit === 0 ? 'un résultat nul' : (profit > 0 ? 'un gain de ' : 'une perte de ') + money(Math.abs(profit))}. ${state.predictionFilters.result !== 'all' ? 'Ce bilan est filtré par résultat.' : ''}</p>`
-      : '') +
-    `<p class="archive-note">Période sélectionnée : ${html(range)} · ${html(sourceLabel[state.predictionFilters.source] ?? sourceLabel.bookmaker)}<br>${html(coverage)}</p>`;
+      ? `<dl class="model-overview">
+          <div><dt>Pronostics gagnés</dt><dd>${won.length} sur ${items.length}</dd><small>${decimal((100 * won.length) / items.length, 1)} % de réussite</small></div>
+          <div><dt>Profit simulé</dt><dd class="${profit < 0 ? 'negative' : 'positive'}">${profit > 0 ? '+' : ''}${money(profit)}</dd><small>Sur ${money(stake)} misés</small></div>
+          <div><dt>Rendement (ROI)</dt><dd>${roi == null ? 'Indisponible' : decimal(roi, 2) + ' %'}</dd></div>
+        </dl>`
+      : '<p>Aucun pronostic terminé pour ces filtres. Essayez une autre période.</p>') +
+    `<p class="archive-note">${html(coverage)}</p>`;
   $('#prediction-source-warning').hidden = !['all', 'unknown', 'model'].includes(
     state.predictionFilters.source
   );
@@ -2078,7 +2082,7 @@ function renderPredictionStats() {
   $('#site-profit').textContent = `${profit > 0 ? '+' : ''}${money(profit)}`;
   $('#site-profit').className = profit < 0 ? 'negative' : 'positive';
   $('#site-roi').textContent =
-    roi == null ? 'ROI -' : `ROI ${roi >= 0 ? '+' : ''}${decimal(roi, 1)} %`;
+    roi == null ? 'ROI -' : `ROI ${roi >= 0 ? '+' : ''}${decimal(roi, 2)} %`;
   $('#site-bankroll').textContent = money(100 + profit);
   $('#site-best-odd').textContent = best ? decimal(Number(best.odd), 2) : '-';
   $('#site-best-pick').textContent = best
