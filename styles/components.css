@@ -13092,5 +13092,4 @@ body .match-card .match-hero .stadium-placeholder-name {
   body:has(.mobile-ticket-action:not([hidden])) #toast {
     bottom: calc(148px + env(safe-area-inset-bottom));
   }
-
 }
