@@ -2495,6 +2495,14 @@ function renderTicket() {
         '#builder input,#builder select,#builder [data-bet-mode],#clear-ticket,#generate-combo,#ticket-items button,#stake-controls button'
       )
       .forEach((el) => (el.disabled = true));
+  const bubble = $('.mobile-ticket-action');
+  if (bubble) {
+    const n = state.ticket.length;
+    bubble.hidden = !n;
+    bubble.setAttribute?.('aria-label', `Voir le ticket, ${n} sélection${n > 1 ? 's' : ''}`);
+  }
+  const badge = $('#mobile-ticket-count');
+  if (badge) badge.textContent = state.ticket.length;
   {
     const count = $('#ticket-count');
     if (count) {
@@ -2542,7 +2550,34 @@ function renderLeagueToggle() {
   const box = $('#league-toggle');
   if (box) box.hidden = true;
 }
-function addSelection(matchId, key) {
+function animateTicketCoin(origin) {
+  if (!origin || motionBehavior() === 'auto' || !origin.animate) return;
+  const target = $('.mobile-ticket-action')?.getBoundingClientRect();
+  if (!target?.width) return;
+  const start = origin.getBoundingClientRect();
+  const x = start.left + start.width / 2;
+  const y = start.top + start.height / 2;
+  const dx = target.left + target.width / 2 - x;
+  const dy = target.top + target.height / 2 - y;
+  const coin = document.createElement('span');
+  coin.className = 'ticket-coin';
+  coin.textContent = '🪙';
+  coin.setAttribute('aria-hidden', 'true');
+  coin.style.left = `${x}px`;
+  coin.style.top = `${y}px`;
+  document.body.append(coin);
+  const flight = coin.animate(
+    [
+      { transform: 'translate(0, 0)' },
+      { transform: `translate(${dx / 2}px, ${dy / 2 - 60}px) scale(1.25)` },
+      { transform: `translate(${dx}px, ${dy}px) scale(0.5)`, opacity: 0 }
+    ],
+    { duration: 580, easing: 'ease-in-out' }
+  );
+  flight.onfinish = flight.oncancel = () => coin.remove();
+}
+
+function addSelection(matchId, key, origin) {
   if (betConfirmed || betAttempt?.busy || betAttempt?.uncertain) {
     toast('Vérifiez d’abord le pari en attente.');
     return;
@@ -2574,6 +2609,7 @@ function addSelection(matchId, key) {
   syncTrial?.simulationStarted();
   rememberTicket();
   renderTicket();
+  animateTicketCoin(origin);
   toast('Sélection ajoutée au ticket.');
 }
 const personalFilters = { period: 'all', status: 'all', search: '' };
@@ -4735,7 +4771,7 @@ $('#match-list').addEventListener('click', (e) => {
   }
   const b = e.target.closest('[data-market]');
   if (b) {
-    addSelection(b.dataset.match, b.dataset.market);
+    addSelection(b.dataset.match, b.dataset.market, b);
   }
 });
 for (const rail of [$('#match-rail'), $('#match-strip')])
@@ -4749,7 +4785,7 @@ for (const rail of [$('#match-rail'), $('#match-strip')])
   });
 $('#conseils-du-jour')?.addEventListener('click', (e) => {
   const b = e.target.closest('[data-market]');
-  if (b) addSelection(b.dataset.match, b.dataset.market);
+  if (b) addSelection(b.dataset.match, b.dataset.market, b);
 });
 $('#safe-picks-list').addEventListener('click', (e) => {
   const b = e.target.closest('[data-safe-match]');
