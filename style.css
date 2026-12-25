@@ -741,7 +741,7 @@ body :is(.button, .match-header-stats, .mobile-nav button, .result-pick):not(:di
   }
 
   body #dashboard > .hero:not(.tab-hidden),
-body #dashboard .home-group > .hero {
+  body #dashboard .home-group > .hero {
     display: block;
   }
 
@@ -2639,7 +2639,7 @@ body :is(.table-box, .analytics-table-wrap, .bookmaker-table) :is(td, th) {
 /* Seuils du bilan en CSS natif : tablette puis bureau. */
 @media (min-width: 768px) {
   #predictions .model-overview {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   #predictions .model-overview > div:first-child {
     grid-column: auto;

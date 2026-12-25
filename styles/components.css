@@ -13041,16 +13041,3 @@ body .match-card .match-hero .stadium-placeholder-name {
   color: var(--muted);
   font-size: 0.8125rem;
 }
-
-.model-overview > div {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-@media (max-width: 600px) {
-  .model-overview {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .model-overview > div:first-child {
-    grid-column: 1 / -1;
-  }
-}
