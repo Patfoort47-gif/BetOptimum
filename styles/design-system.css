@@ -99,6 +99,7 @@
   }
 
   body .topbar {
+    --navigation-blue: #1755c9;
     background: var(--banner);
     color: var(--banner-text);
     --focus: var(--brand);
@@ -125,7 +126,7 @@
     stroke: var(--banner);
   }
   .topbar .brand-mark rect {
-    fill: #1755c9;
+    fill: var(--navigation-blue);
   }
   .topbar .brand-mark :is(.brand-shield, .brand-line) {
     stroke: #fff;
@@ -134,12 +135,16 @@
     color: var(--brand);
   }
   .topbar .ticket-access {
-    background: var(--brand);
-    color: var(--on-brand);
+    background: var(--navigation-blue);
+    color: #fff;
     border: 0;
   }
+  .topbar .ticket-access span:not([hidden]) {
+    background: #fff;
+    color: var(--navigation-blue);
+  }
   .topbar .ticket-access:focus-visible {
-    outline-color: var(--on-brand);
+    outline-color: #fff;
   }
   .topbar .algorithm-status {
     background: transparent;
