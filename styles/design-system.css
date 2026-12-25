@@ -1,6 +1,7 @@
 /* Thème PronoSafe. Le sélecteur d’activation est indépendant des composants.
    Réutilise les dimensions, polices et durées de style.css. */
 :root:has(.topbar) {
+  --navigation-blue: #1755c9;
   --bg: #101425;
   --surface: #1b2239;
   --surface-2: #242d47;
@@ -99,7 +100,6 @@
   }
 
   body .topbar {
-    --navigation-blue: #1755c9;
     background: var(--banner);
     color: var(--banner-text);
     --focus: var(--brand);
@@ -818,7 +818,7 @@
   }
   @media (max-width: 767px) {
     body .mobile-nav {
-      grid-template-columns: 0.85fr 1.25fr 1.25fr 0.65fr;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
     #matches #date-navigator {
       scrollbar-width: thin;
