@@ -124,6 +124,12 @@
   body .brand-mark :is(.brand-shield, .brand-line) {
     stroke: var(--banner);
   }
+  .topbar .brand-mark rect {
+    fill: #1755c9;
+  }
+  .topbar .brand-mark :is(.brand-shield, .brand-line) {
+    stroke: #fff;
+  }
   .topbar .brand-name span {
     color: var(--brand);
   }
