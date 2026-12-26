@@ -19,7 +19,7 @@ const steps = [
   },
   {
     title: 'Consulter les résultats du modèle',
-    text: 'L’onglet Résultats présente les résultats des pronostics de PronoSafe. Vous pouvez filtrer par période et lire les explications des indicateurs. Les résultats passés ne garantissent pas ceux des prochains matchs.',
+    text: 'L’onglet « Résultats modèle » présente les résultats des pronostics de PronoSafe. Vous pouvez filtrer par période et lire les explications des indicateurs. Les résultats passés ne garantissent pas ceux des prochains matchs.',
     action: 'Voir les résultats du modèle',
     target: '[data-tab="predictions"]'
   }
