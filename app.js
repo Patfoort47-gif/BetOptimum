@@ -2499,7 +2499,14 @@ function renderTicket() {
   if (bubble) {
     const n = state.ticket.length;
     bubble.hidden = !n;
-    bubble.setAttribute?.('aria-label', `Voir le ticket, ${n} sélection${n > 1 ? 's' : ''}`);
+    const hasOdds = n === 1 || (!separate && !multiple);
+    const label = hasOdds ? combinedOdds.toFixed(2) : multiple ? 'Système' : 'Simples';
+    const odds = $('#mobile-ticket-odds');
+    if (odds) odds.textContent = label;
+    bubble.setAttribute?.(
+      'aria-label',
+      `Voir le ticket, ${n} sélection${n > 1 ? 's' : ''}, ${hasOdds ? 'cote ' : ''}${label}`
+    );
   }
   const badge = $('#mobile-ticket-count');
   if (badge) badge.textContent = state.ticket.length;

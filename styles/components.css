@@ -13062,31 +13062,31 @@ body .match-card .match-hero .stadium-placeholder-name {
     right: calc(16px + env(safe-area-inset-right));
     bottom: calc(80px + env(safe-area-inset-bottom));
     z-index: 46;
-    width: 56px;
-    height: 56px;
+    min-width: 62px;
+    height: 62px;
+    padding: 0 10px;
     border: 0;
-    border-radius: 50%;
+    border-radius: 999px;
+    font-size: 17px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
     background: var(--navigation-blue);
     color: #fff;
     box-shadow: 0 4px 16px #0004;
   }
 
-  .mobile-ticket-action svg {
-    width: 28px;
-    height: 28px;
-  }
-
   .mobile-ticket-action .ticket-nav-count {
     position: absolute;
-    min-width: 22px;
+    top: -4px;
+    right: -4px;
+    min-width: 24px;
+    padding: 0 4px;
+    line-height: 20px;
     border-radius: 999px;
     font-size: 13px;
-    top: -4px;
-    left: 36px;
-    background: var(--surface-2);
-    color: var(--accent-text);
+    background: #fff;
+    color: var(--navigation-blue);
     border: 2px solid var(--navigation-blue);
-    font-weight: 800;
   }
 
   body:has(.mobile-ticket-action:not([hidden])) #toast {
