@@ -1476,7 +1476,7 @@ function predictionCard(
         html(offer.label) +
         (offer.status === 'stale' ? ' · offre ancienne' : '') +
         (m.oddsCachedMarkets?.includes(p.key) ? ' · offre conservée' : '');
-      return `<button type="button" class="pc-option" data-match="${id}" data-market="${html(p.key)}" data-market-label="${label} · cote réelle ${price} · probabilité estimée ${percent} % · ${detail}" title="${detail}"><span>${label}</span><span class="pc-values"><b>${price}</b> ${percent} %</span>${offer.status === 'stale' || m.oddsCachedMarkets?.includes(p.key) ? '<small>Offre ' + (offer.status === 'stale' ? 'ancienne' : 'conservée') + '</small>' : ''}</button>`;
+      return `<button type="button" class="pc-option" data-match="${id}" data-market="${html(p.key)}" data-market-label="${label} · cote réelle ${price} · probabilité estimée ${percent} % · ${detail}" title="${detail}"><span>${label}</span><span class="pc-values"><b>${price}</b> ${percent} %</span></button>`;
     })
     .join('');
   const summary = prematch ? quickSelection(m, best, available) : betting;
