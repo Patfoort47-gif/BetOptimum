@@ -1118,8 +1118,14 @@ function renderFilters() {
       state.selectedLeagues.length ? state.selectedLeagues.join(', ') : 'Toutes les compétitions'
     ].join(' · ');
   const leagues = rankedLeagues().filter((x) => x.count || state.selectedLeagues.includes(x.name));
+  const competitionLabel =
+    state.selectedLeagues.length === 1
+      ? html(state.selectedLeagues[0])
+      : state.selectedLeagues.length
+        ? `${state.selectedLeagues.length} compétitions sélectionnées`
+        : 'Toutes les compétitions';
   $('#filters').innerHTML =
-    `<button class="filter filter-menu ${state.selectedLeagues.length ? 'has-filter' : ''}" data-league-menu aria-haspopup="dialog"><span class="filter-all">${ICONS.all}</span>Compétitions${ICONS.chevron}</button><button class="filter favorite-filter ${state.filter === 'Favoris' ? 'active' : ''}" data-filter="Favoris" aria-pressed="${state.filter === 'Favoris'}" title="Favoris parmi les compétitions sélectionnées">★ Favoris<em>${calendarMatches().filter((m) => inPeriod(m) && selectedCompetition(m) && followsMatch(m)).length}</em></button>${leagues.map((x) => `<span class="filter-wrap"><button class="filter ${state.selectedLeagues.includes(x.name) ? 'active' : ''}" data-filter="${html(x.name)}" aria-pressed="${state.selectedLeagues.includes(x.name)}">${logoTag('league-logo', leagueLogoUrl(x.name), x.name)}${html(x.name)}<em>${x.count}</em></button><button class="favorite-toggle ${state.favoriteLeagues.includes(x.name) ? 'active' : ''}" data-favorite-league="${html(x.name)}" aria-label="${state.favoriteLeagues.includes(x.name) ? 'Retirer' : 'Ajouter'} ${html(x.name)} des favoris">★</button></span>`).join('')}`;
+    `<button class="filter filter-menu ${state.selectedLeagues.length ? 'has-filter' : ''}" data-league-menu aria-haspopup="dialog"><span class="filter-all">${ICONS.all}</span>${competitionLabel}${ICONS.chevron}</button><button class="filter favorite-filter ${state.filter === 'Favoris' ? 'active' : ''}" data-filter="Favoris" aria-pressed="${state.filter === 'Favoris'}" title="Favoris parmi les compétitions sélectionnées">★ Favoris<em>${calendarMatches().filter((m) => inPeriod(m) && selectedCompetition(m) && followsMatch(m)).length}</em></button>${leagues.map((x) => `<span class="filter-wrap"><button class="filter ${state.selectedLeagues.includes(x.name) ? 'active' : ''}" data-filter="${html(x.name)}" aria-pressed="${state.selectedLeagues.includes(x.name)}">${logoTag('league-logo', leagueLogoUrl(x.name), x.name)}${html(x.name)}<em>${x.count}</em></button><button class="favorite-toggle ${state.favoriteLeagues.includes(x.name) ? 'active' : ''}" data-favorite-league="${html(x.name)}" aria-label="${state.favoriteLeagues.includes(x.name) ? 'Retirer' : 'Ajouter'} ${html(x.name)} des favoris">★</button></span>`).join('')}`;
   renderLeagueMenu();
   updateScrollers();
 }
