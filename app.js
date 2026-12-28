@@ -97,6 +97,7 @@ import {
   predictionReport,
   publicPredictionHistory
 } from './src/history/prediction-report.js?v=edge-stakes';
+import { calendarStatus, validateFeed } from './src/core/calendar-status.js';
 import { freshness, offerFreshness, sourceFreshness } from './src/core/data-freshness.js';
 import { initAnalytics } from './src/history/analytics.js?v=bet463b';
 import {
@@ -776,7 +777,10 @@ function confidenceMetrics() {
   return confidenceKpi(publicPredictionHistory(state.predictionHistory), allMatches(), isoDate(0));
 }
 const kickoffAt = (m) => new Date(m.kickoff ?? `${m.date}T${m.time || '12:00'}:00`);
-const isLive = (m) => !m.completed && state.live[m.id]?.state === 'in';
+const isLive = (m) =>
+  !m.completed &&
+  state.live[m.id]?.state === 'in' &&
+  Date.now() - state.live[m.id].updatedAt <= 60000;
 function countdownText(m) {
   const diff = kickoffAt(m) - Date.now();
   if (diff <= 0) return 'Imminent';
@@ -1241,15 +1245,19 @@ function visibleMatches() {
       state.favoriteLeagues.includes(m.league);
   return orderCalendar(matches, { spotlight, favorite, isLive, kickoff: kickoffAt });
 }
+let providerFailure = false;
 let fixturesStatus = 'loading',
   fixtureDataLoaded = false;
 function matchListEmpty() {
   if (!fixtureDataLoaded && fixturesStatus === 'loading')
     return '<div class="match-loading" role="status"><p>Chargement des matchs…</p><div class="match-skeleton" aria-hidden="true"></div><div class="match-skeleton" aria-hidden="true"></div></div>';
   if (!fixtureDataLoaded && !fixturePreview && fixturesStatus === 'error')
-    return '<div class="empty match-list-error" role="status"><p>Le calendrier est indisponible. Vérifiez votre connexion puis réessayez.</p><button class="button secondary" data-retry-matches>Réessayer</button></div>';
-  if (fixtureDataLoaded && sourceFreshness(state.feedDates?.calendar).status === 'stale')
-    return '<div class="empty" role="status"><p>Aucune rencontre dans la dernière version du calendrier. Les données sont anciennes et peuvent être incomplètes.</p><button class="button secondary" data-retry-matches>Actualiser le calendrier</button></div>';
+    return (
+      (providerFailure ? '<p>Erreur du fournisseur.</p>' : '') +
+      '<div class="empty match-list-error" role="status"><p>Le calendrier est indisponible. Vérifiez votre connexion puis réessayez.</p><button class="button secondary" data-retry-matches>Réessayer</button></div>'
+    );
+  if (fixtureDataLoaded && calendarStatus(state.feedDates, fixturesStatus))
+    return '<div class="empty" role="status"><p>Impossible de confirmer les rencontres sur cette période. Les données peuvent être incomplètes.</p><button class="button secondary" data-retry-matches>Actualiser le calendrier</button></div>';
   const periodHasMatches = calendarMatches().some(inPeriod);
   if (periodHasMatches && state.filter === 'Favoris')
     return '<div class="empty"><p>Aucun match favori sur cette période.</p><button class="button secondary" data-leave-favorites>Revenir au calendrier</button></div>';
@@ -1551,7 +1559,7 @@ function renderMatches() {
     showTodayEmpty =
       fixtureDataLoaded &&
       fixturesStatus === 'ready' &&
-      sourceFreshness(state.feedDates?.calendar).status !== 'stale' &&
+      !calendarStatus(state.feedDates, fixturesStatus) &&
       state.dateFilter === today &&
       !matches.length &&
       !hasMatchFilters(),
@@ -2211,9 +2219,10 @@ function updateFreshness() {
   const health = $('#pipeline-health'),
     calendarAt = Date.parse(state.feedDates?.calendar);
   if (health) {
-    health.hidden = Number.isFinite(calendarAt) && Date.now() - calendarAt <= 24 * 60 * 60 * 1000;
+    health.hidden =
+      Number.isFinite(calendarAt) && sourceFreshness(state.feedDates?.calendar).status === 'fresh';
     health.textContent =
-      'Collecte des pronostics en retard de plus de 24 h ou date indisponible. Les derniers résultats sont conservés.';
+      'Collecte des pronostics en retard de plus de 26 h ou date indisponible. Les derniers résultats sont conservés.';
   }
   const badge = $('#odds-freshness'),
     info = sourceFreshness(state.oddsUpdatedAt, 'odds'),
@@ -3098,7 +3107,7 @@ function settlePendingBets(results) {
   return settled;
 }
 function applyFixtureData(data, cached = false) {
-  if (!Array.isArray(data.matches)) throw new Error('Calendrier invalide');
+  validateFeed(data, state.feedDates?.calendar);
   const version = fixtureVersion(data);
   if (version !== bookmakerFixtureVersion) {
     bookmakerFixtureVersion = version;
@@ -3156,7 +3165,14 @@ function applyFixtureData(data, cached = false) {
     });
   }
   state.oddsUpdatedAt = data.oddsRefreshedAt;
-  state.feedDates = { calendar: data.generatedAt, scores: data.scoresUpdatedAt };
+  state.feedDates = {
+    calendar: data.generatedAt,
+    scores: data.scoresUpdatedAt,
+    oddsFailure: data.oddsHealth?.reason === 'provider-error',
+    providerStatus: data.providerStatus,
+    calendarFailures: data.calendarFailures ?? 0,
+    cached
+  };
   state.oddsRefreshHours = Array.isArray(data.oddsRefreshHours)
     ? data.oddsRefreshHours
     : ODDS_REFRESH_HOURS;
@@ -3223,8 +3239,22 @@ function loadLiveFixtures() {
 function renderFixtureNotice() {
   const notice = $('#fixture-network-notice');
   if (!notice) return;
-  notice.hidden = fixturesStatus !== 'error' || !fixtureDataLoaded;
+  const warning = calendarStatus(state.feedDates, fixturesStatus);
+  const odds = state.feedDates?.oddsFailure
+    ? 'Erreur du fournisseur de cotes.'
+    : sourceFreshness(state.oddsUpdatedAt, 'odds').status === 'stale'
+      ? 'Flux de cotes périmé.'
+      : '';
+  const scores =
+    sourceFreshness(state.feedDates?.scores, 'scores').status === 'stale' ? 'Scores périmés.' : '';
+  notice.hidden = !fixtureDataLoaded || !(warning || odds || scores);
   if (notice.hidden) return;
+  notice.querySelector('summary span').textContent = [warning, odds, scores]
+    .filter(Boolean)
+    .join(' ');
+  notice.querySelector('p').textContent = state.feedDates?.cached
+    ? 'Dernière synchronisation en cache'
+    : 'Dernière synchronisation';
   const dates = {
     Calendrier: sourceFreshness(state.feedDates?.calendar, 'calendar').label,
     Scores: sourceFreshness(state.feedDates?.scores, 'scores').label,
@@ -3280,10 +3310,9 @@ async function refreshFixtures() {
       renderMatches();
     }
     const data = await loadJson('data/fixtures.json', markFixtureNetwork ?? undefined);
-    if (!Array.isArray(data.matches)) throw new Error('Calendrier invalide');
+    validateFeed(data, state.feedDates?.calendar);
     const version = fixtureVersion(data);
     if (version !== lastFixtureVersion) {
-      writeFixtureCache(data);
       if (!fixtureDataLoaded) {
         fixturePreview = null;
         await showFixturePreview(data.matches);
@@ -3292,6 +3321,7 @@ async function refreshFixtures() {
       await prepareFixtureAnalyses(data, version);
       markFixtureNetwork?.('analyse-fin');
       applyFixtureData(data);
+      writeFixtureCache(data);
       restoreSharedTicket();
       lastFixtureVersion = version;
     } else {
@@ -3308,6 +3338,7 @@ async function refreshFixtures() {
     if (accountAuthenticated) loadPredictionArchive();
   } catch (error) {
     fixturePreview = null;
+    providerFailure = /Fournisseur|HTTP 5/.test(error.message);
     fixturesStatus = 'error';
     updateFreshness();
     if (accountAuthenticated) loadPredictionArchive();
@@ -4690,7 +4721,15 @@ $('#league-dialog')?.addEventListener('close', () => {
   $('[data-league-menu]')?.focus({ preventScroll: true });
 });
 $('#matches')?.addEventListener('click', (event) => {
-  if (event.target.closest('[data-retry-matches]')) loadLiveFixtures();
+  const retry = event.target.closest('[data-retry-matches]');
+  if (!retry) return;
+  const label = retry.textContent;
+  retry.disabled = true;
+  retry.textContent = 'Chargement…';
+  loadLiveFixtures().finally(() => {
+    retry.disabled = false;
+    retry.textContent = label;
+  });
 });
 $('#match-list').addEventListener('click', (e) => {
   const league = e.target.closest('[data-schedule-league]');
@@ -5551,6 +5590,7 @@ clearLegacyFixtureCache();
 readFixtureCache()
   .then(async (cached) => {
     if (!Array.isArray(cached?.matches) || fixtureDataLoaded) return;
+    validateFeed(cached);
     mobileDiagnostics?.mark('cache-lu');
     await showFixturePreview(cached.matches);
     mobileDiagnostics?.mark('cache-analyse-debut');
@@ -5652,7 +5692,8 @@ if (typeof window !== 'undefined') {
   if (preview?.textContent) {
     try {
       const matches = JSON.parse(preview.textContent);
-      if (Array.isArray(matches)) showFixturePreview(matches);
+      if (Array.isArray(matches) && sourceFreshness(preview.dataset.generated).status === 'fresh')
+        showFixturePreview(matches);
     } catch {
       // Le calendrier complet reste la source de repli.
     }
@@ -5671,7 +5712,7 @@ if (typeof window !== 'undefined') {
   );
   setInterval(() => {
     updateFreshness();
-    if (state.dateFilter === 'week' && activeTab === 'matches') {
+    if (activeTab === 'matches') {
       renderFilters();
       renderMatches();
     }

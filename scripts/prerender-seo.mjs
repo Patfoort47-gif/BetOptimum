@@ -1,3 +1,4 @@
+import { sourceFreshness } from '../src/core/data-freshness.js';
 // BET-276 : HTML public généré au déploiement, sans appel réseau ni serveur permanent.
 import { analyseMatch } from '../src/model/model.js';
 import { calendarDate } from '../src/model/calendar-model.js';
@@ -9,6 +10,8 @@ const escape = (s) =>
   );
 export function prerenderMatches(data, now = Date.now()) {
   if (!Array.isArray(data.matches)) throw new Error('Calendrier public manquant');
+  if (sourceFreshness(data.generatedAt, 'calendar', now).status !== 'fresh')
+    return '<p>Calendrier périmé ou non daté. Actualisation nécessaire.</p>';
   const day = calendarDate(0, now),
     end = calendarDate(6, now);
   const matches = data.matches
