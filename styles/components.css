@@ -13093,3 +13093,16 @@ body .match-card .match-hero .stadium-placeholder-name {
     bottom: calc(148px + env(safe-area-inset-bottom));
   }
 }
+
+#contact-dialog .button,
+#ad-choice .button {
+  white-space: normal;
+  height: auto;
+  min-height: 44px;
+  max-width: 100%;
+  margin-block: 4px;
+  overflow-wrap: anywhere;
+}
+#stockage {
+  scroll-margin-top: 6rem;
+}
