@@ -3,7 +3,7 @@ import { decimal } from '../core/number-format.js';
 import { classifyOpportunity, opportunityMarkup } from './market-opportunity.js';
 import { quoteAvailable, selectionBookmakerCount } from '../model/quote-policy.js';
 import { selectionCondition } from '../model/markets.js';
-import { offerFreshness } from '../core/data-freshness.js';
+import { selectionFreshness } from '../core/data-freshness.js';
 const html = (value) =>
   String(value ?? '').replace(
     /[&<>"']/g,
@@ -18,7 +18,7 @@ function sourceOf(match, key) {
     cached,
     count,
     label: real
-      ? `${cached ? 'CACHE' : 'MOYENNE'}${Number.isFinite(count) ? ' · ' + count : ''}`
+      ? `${cached ? 'MOYENNE EN CACHE' : 'MOYENNE'}${Number.isFinite(count) ? ' · ' + count : ''}`
       : 'ESTIMÉE',
     description: real
       ? `${cached ? 'Cote conservée en cache' : 'Moyenne'}${Number.isFinite(count) ? ' de ' + count + ' bookmakers' : ''}`
@@ -36,7 +36,7 @@ export function marketCard(match, market, highestConfidence = false) {
   if (!quoteAvailable(match, market.key)) return '';
   const source = sourceOf(match, market.key),
     opportunity = classifyOpportunity(market.value, { real: source.real, available: true }),
-    info = offerFreshness(match.bookmakerOffers, market.key),
+    info = selectionFreshness(match, market.key),
     percent = Number.isFinite(market.probability) ? Math.round(market.probability * 100) : null,
     value = source.real && market.value > 0 ? Math.round(market.value * 100) : null,
     potential = Math.round((market.odd - 1) * 100),
@@ -45,7 +45,7 @@ export function marketCard(match, market, highestConfidence = false) {
       ? `<span class="odd-movement ${movement.percent > 0 ? 'up' : 'down'}">${movement.percent > 0 ? '↑' : '↓'} ${decimal(Math.abs(movement.percent), 1)} %</span>`
       : '',
     label = `${market.label} · cote ${decimal(market.odd, 2)} · ${percent == null ? 'probabilité du modèle indisponible' : 'probabilité du modèle ' + percent + ' %'} · ${source.description}${source.real ? ' · ' + shortFreshness(info) : ''}${market.refundProbability ? ' · remboursement sur nul ' + Math.round(market.refundProbability * 100) + ' %' : ''} · ${selectionCondition(market.key)}${highestConfidence ? ' · probabilité du modèle la plus élevée parmi les sélections admissibles, cote supérieure à 1,15' : ''}${value != null ? ' · value positive ' + value + ' %' : ''} · ${opportunity.label}`;
-  return `<button class="market${value != null ? ' has-value' : ''}${highestConfidence ? ' highest-confidence' : ''}" data-match="${html(match.id)}" data-market="${html(market.key)}" data-market-label="${html(label)}">${highestConfidence ? '<span class="confidence-ribbon">★ Probabilité la plus élevée · cote > 1,15</span>' : ''}<span class="market-label">${html(market.label)}</span>${market.refundProbability ? `<small>Victoire ${percent} % · nul remboursé ${Math.round(market.refundProbability * 100)} %</small>` : ''}<span class="market-numbers"><span class="market-price"><small>Cote</small><strong>${decimal(market.odd, 2)}</strong></span><span class="market-confidence">${percent == null ? '<b>Manuel</b><small>Sans modèle</small>' : `<b>${percent}<span> %</span></b><small>Probabilité du modèle</small>`}</span></span>${percent == null ? '' : gaugeArc(percent, `confidence-track market-gauge${percent === 0 ? ' gauge-zero' : ''}`)}<span class="market-badges"><span class="market-potential">Potentiel +${potential} %</span>${opportunityMarkup(opportunity)}${trend}</span><span class="market-meta"><span class="value ${source.real ? 'actual' : 'estimate'}" title="${html(source.description)}">${html(source.label)}</span>${source.real ? `<small class="offer-date ${info.status}">${html(shortFreshness(info))}</small>` : '<small>Cote du modèle</small>'}</span></button>`;
+  return `<button class="market${value != null ? ' has-value' : ''}${highestConfidence ? ' highest-confidence' : ''}" data-match="${html(match.id)}" data-market="${html(market.key)}" data-market-label="${html(label)}">${highestConfidence ? '<span class="confidence-ribbon">★ Probabilité la plus élevée · cote > 1,15</span>' : ''}<span class="market-label">${html(market.label)}</span>${market.refundProbability ? `<small>Victoire ${percent} % · nul remboursé ${Math.round(market.refundProbability * 100)} %</small>` : ''}<span class="market-numbers"><span class="market-price"><small>Cote</small><strong>${decimal(market.odd, 2)}</strong></span><span class="market-confidence">${percent == null ? '<b>Manuel</b><small>Sans modèle</small>' : `<b>${percent}<span> %</span></b><small>Probabilité du modèle</small>`}</span></span>${percent == null ? '' : gaugeArc(percent, `confidence-track market-gauge${percent === 0 ? ' gauge-zero' : ''}`)}<span class="market-badges"><span class="market-potential">Potentiel +${potential} %</span>${opportunityMarkup(opportunity)}${trend}</span><span class="market-meta"><span class="value ${source.real ? 'actual' : 'estimate'}" title="${html(source.description)}">${html(source.label)} · ${html(match.oddsSource || 'Source inconnue')}</span>${source.real ? `<small class="offer-date ${info.status}">${html(shortFreshness(info))}</small>` : '<small>Cote du modèle</small>'}</span></button>`;
 }
 export function marketSources(match, markets, open = false) {
   markets = markets.filter((m) => quoteAvailable(match, m.key));
@@ -53,7 +53,7 @@ export function marketSources(match, markets, open = false) {
     .map((market) => {
       const source = sourceOf(match, market.key),
         opportunity = classifyOpportunity(market.value, { real: source.real, available: true }),
-        info = offerFreshness(match.bookmakerOffers, market.key);
+        info = selectionFreshness(match, market.key);
       return `<li><strong>${html(market.label)} · ${decimal(market.odd, 2)}</strong><span>${html(source.description)}</span><span>${html(selectionCondition(market.key))}</span>${source.real ? `<span>${html(info.label)}${info.status === 'stale' ? ' · offre ancienne' : ''}</span>` : '<span>Aucune date bookmaker pour une cote estimée</span>'}</li>`;
     })
     .join('')}</ul></details>`;

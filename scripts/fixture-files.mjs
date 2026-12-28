@@ -1,6 +1,19 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { oldestOffer } from '../src/core/data-freshness.js';
+import { selectionBookmakerCount } from '../src/model/quote-policy.js';
+export function addQuoteMetadata(match, offers) {
+  const keys = match.realOddsMarkets ?? [];
+  if (!keys.length) return;
+  const full = { ...match, bookmakerOffers: offers };
+  match.oddsUpdatedByMarket = Object.fromEntries(
+    keys.map((key) => [key, oldestOffer(offers, key)])
+  );
+  match.oddsBookmakerCounts = Object.fromEntries(
+    keys.map((key) => [key, selectionBookmakerCount(full, key)])
+  );
+}
 const compact = (value) => `${JSON.stringify(value)}\n`;
 const smallLogo = (url) => {
   if (typeof url !== 'string') return url;
@@ -59,6 +72,7 @@ export function splitFixtures(data) {
   const matches = (data.matches ?? []).map((match) => {
     const { bookmakerOffers, ...light } = match;
     if (bookmakerOffers?.length) {
+      addQuoteMetadata(light, bookmakerOffers);
       offersByDate[match.date] ??= {};
       offersByDate[match.date][match.id] = bookmakerOffers;
     }

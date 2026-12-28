@@ -19,6 +19,15 @@ export function freshness(timestamp, now = Date.now(), limitMinutes = 780) {
 export function sourceFreshness(timestamp, kind = 'calendar', now = Date.now()) {
   const info = freshness(timestamp, now, kind === 'live' ? 1 : kind === 'scores' ? 90 : 26 * 60);
   if (info.status === 'unknown' || kind !== 'odds') return info;
+  const due = oddsCutoff(now);
+  return { ...info, status: due !== null && Date.parse(timestamp) < due ? 'stale' : 'fresh' };
+}
+
+let lastSlot, cutoff;
+export function oddsCutoff(now = Date.now()) {
+  const slot = Math.floor((Number(now) - 45 * 60000) / 3600000);
+  if (slot === lastSlot) return cutoff;
+  lastSlot = slot;
   let due = null;
   const hour = new Intl.DateTimeFormat('fr-FR', {
     timeZone: 'Europe/Paris',
@@ -39,13 +48,42 @@ export function sourceFreshness(timestamp, kind = 'calendar', now = Date.now()) 
       break;
     }
   }
-  return { ...info, status: due !== null && Date.parse(timestamp) < due ? 'stale' : 'fresh' };
+  cutoff = due;
+  return due;
+}
+
+export function oldestOffer(offers, market) {
+  const selected = (offers ?? []).filter((o) => Number(o[market]) > 1);
+  const dates = selected.map((o) => Date.parse(o[market + 'UpdatedAt']));
+  return dates.length && dates.every(Number.isFinite)
+    ? new Date(Math.min(...dates)).toISOString()
+    : null;
 }
 export function offerFreshness(offers, market, now = Date.now()) {
-  const selected = (offers ?? []).filter((o) => Number(o[market]) > 1);
-  if (!selected.length) return { status: 'unknown', label: 'date de cette offre inconnue' };
-  const dates = selected.map((o) => o[market + 'UpdatedAt']);
-  if (dates.some((d) => !Number.isFinite(Date.parse(d))))
-    return { status: 'unknown', label: 'date de cette offre inconnue' };
-  return sourceFreshness(new Date(Math.min(...dates.map(Date.parse))).toISOString(), 'odds', now);
+  const date = oldestOffer(offers, market);
+  return date
+    ? sourceFreshness(date, 'odds', now)
+    : { status: 'unknown', label: 'date de cette offre inconnue' };
+}
+export function selectionFreshness(match, key, now = Date.now()) {
+  return match.oddsUpdatedByMarket
+    ? sourceFreshness(match.oddsUpdatedByMarket[key], 'odds', now)
+    : offerFreshness(match.bookmakerOffers, key, now);
+}
+
+// Ne jamais intégrer une ancienne ligne de cache à une nouvelle moyenne.
+export function currentOffersOnly(offers, keys, now = Date.now()) {
+  const cutoff = oddsCutoff(now);
+  return offers
+    .map((offer) => {
+      const row = { ...offer };
+      for (const key of keys) {
+        if (!(Number(row[key]) > 1)) continue;
+        const date = Date.parse(row[key + 'UpdatedAt']);
+        if (date >= cutoff && date <= now) continue;
+        for (const suffix of ['', 'UpdatedAt', 'Source', 'Cached']) delete row[key + suffix];
+      }
+      return row;
+    })
+    .filter((row) => keys.some((key) => Number(row[key]) > 1));
 }

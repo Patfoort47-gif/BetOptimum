@@ -82,7 +82,11 @@ export function analyseMatch(match, now) {
   return {
     ...result,
     probs: { ...result.probs },
-    markets: result.markets.map((m) => ({ ...m, dataConfidence: { ...m.dataConfidence } })),
+    markets: result.markets.map((m) => ({
+      ...m,
+      available: match.checkCurrentOdds ? quoteAvailable(match, m.key, now) : m.available,
+      dataConfidence: { ...m.dataConfidence }
+    })),
     reference: result.reference ? { ...result.reference } : null,
     families: structuredClone(result.families)
   };

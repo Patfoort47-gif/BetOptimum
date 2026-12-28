@@ -141,7 +141,7 @@ export function historyCard(bet, { results = [], live = {}, fixtures = [] } = {}
                 : current
                   ? `Direct ${current.clock} : ${current.home} : ${current.away}`
                   : 'Score indisponible';
-      return `<li class="personal-leg ${status}"><div><strong>${escape(item.match)}</strong><small>${escape([item.league ?? fixture?.league, date, item.time ?? fixture?.time].filter(Boolean).join(' · ') || 'Horaire indisponible')}</small><p>Pronostic : <b>${escape(item.label)}</b> · cote ${decimal(Number(item.odd), 2)}</p>${item.sourceNickname ? `<small class="copied-bet">Pari copié de ${escape(item.sourceNickname)}</small>` : ''}</div><div><span class="status ${status}">${text}</span><small>${escape(score)}</small></div></li>`;
+      return `<li class="personal-leg ${status}"><div><strong>${escape(item.match)}</strong><small>${escape([item.league ?? fixture?.league, date, item.time ?? fixture?.time].filter(Boolean).join(' · ') || 'Horaire indisponible')}</small><p>Pronostic : <b>${escape(item.label)}</b> · cote enregistrée ${decimal(Number(item.odd), 2)}</p>${item.sourceNickname ? `<small class="copied-bet">Pari copié de ${escape(item.sourceNickname)}</small>` : ''}</div><div><span class="status ${status}">${text}</span><small>${escape(score)}</small></div></li>`;
     })
     .join('');
   const lines = bet.systemLines
