@@ -268,7 +268,7 @@ export async function preparePages(out = new URL('../_site/', import.meta.url)) 
     index.replace(
       '</body>',
       () =>
-        `<script type="application/json" id="calendar-preview">${JSON.stringify(preview).replaceAll('<', '\\u003c')}</script>\n</body>`
+        `<script type="application/json" data-generated="${new Date(fixtures.generatedAt).toISOString()}" id="calendar-preview">${JSON.stringify(preview).replaceAll('<', '\\u003c')}</script>\n</body>`
     )
   );
   await (

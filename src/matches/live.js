@@ -4,7 +4,8 @@ const loadJson = createJsonLoader();
 export const loadEspnJson = (path) => loadJson(`https://site.api.espn.com/apis/${path}`);
 
 // Lecture pure des réponses ESPN pour rendre le direct testable sans navigateur ni appel réseau.
-const numberScore = (value) => Number(value?.value ?? value ?? 0) || 0;
+const numberScore = (value) =>
+  /^\d+$/.test(String(value?.value ?? value)) ? Number(value?.value ?? value) : null;
 export function parseLiveEvent(event, updatedAt = Date.now()) {
   const competition = event?.competitions?.[0] ?? {},
     type = event?.status?.type ?? competition.status?.type ?? {},
@@ -12,6 +13,7 @@ export function parseLiveEvent(event, updatedAt = Date.now()) {
     home = competitors.find((team) => team.homeAway === 'home'),
     away = competitors.find((team) => team.homeAway === 'away');
   if (!event?.id || !home || !away) return null;
+  if (numberScore(home.score) == null || numberScore(away.score) == null) return null;
   const completed = type.completed === true || type.state === 'post',
     state = completed ? 'post' : (type.state ?? 'pre'),
     clock =

@@ -1480,15 +1480,22 @@ export async function showStandings() {
   body.innerHTML = loading;
   let html;
   try {
-    if (standingsView.mode === 'teams')
-      html = standingsTable(
-        await espn(`v2/sports/soccer/${slugOf(standingsView.league)}/standings`, 1800000)
-      );
+    const slug = slugOf(standingsView.league);
+    const path =
+      standingsView.mode === 'teams'
+        ? `v2/sports/soccer/${slug}/standings`
+        : `site/v2/sports/soccer/${slug}/statistics`;
+    if (standingsView.mode === 'teams') html = standingsTable(await espn(path, 1800000));
     else {
       const { league, mode } = standingsView;
       const [data] = await Promise.all([leagueLeaders(league), loadPortraits()]);
       html = leagueLeaderboard(data, mode, league);
     }
+    const at = cache.get(path)?.at;
+    if (at)
+      html =
+        `<p class="analysis-note">ESPN consulté le ${new Date(at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'medium', timeStyle: 'short' })} (Paris). Le classement peut différer des derniers scores.</p>` +
+        html;
   } catch (error) {
     console.error(error);
     html = retry('Classement ESPN momentanément indisponible.', 'standings');
