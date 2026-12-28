@@ -99,7 +99,7 @@ import {
   publicPredictionHistory
 } from './src/history/prediction-report.js?v=edge-stakes';
 import { calendarStatus, validateFeed } from './src/core/calendar-status.js';
-import { freshness, offerFreshness, sourceFreshness } from './src/core/data-freshness.js';
+import { freshness, selectionFreshness, sourceFreshness } from './src/core/data-freshness.js';
 import { initAnalytics } from './src/history/analytics.js?v=bet463b';
 import {
   analyseMatch,
@@ -1264,6 +1264,21 @@ function matchListEmpty() {
     return '<div class="empty"><p>Aucun match favori sur cette période.</p><button class="button secondary" data-leave-favorites>Revenir au calendrier</button></div>';
   return emptyState('matches', periodHasMatches && hasMatchFilters());
 }
+function quoteLabel(match, key) {
+  if (!match) return 'Origine inconnue';
+  const info = selectionFreshness(match, key);
+  return html(
+    `Moyenne · ${match.oddsSource || 'Source inconnue'} · ${selectionBookmakerCount(match, key)} bookmakers · ${info.label}`
+  );
+}
+function absentQuoteLabel(match, key) {
+  if (!match.realOddsMarkets?.includes(key)) return 'Indisponible';
+  const date = selectionFreshness(match, key);
+  if (date.status === 'stale' || Date.parse(match.marketValidUntil?.[key]) <= Date.now())
+    return 'Périmée';
+  if (date.status === 'unknown') return 'Non datée';
+  return 'Indisponible';
+}
 function resultSelections(match, analysis) {
   if (match.completed || match.voided || isLive(match) || kickoffAt(match) <= Date.now()) return '';
   const buttons = [
@@ -1279,7 +1294,7 @@ function resultSelections(match, analysis) {
         market && Number.isFinite(market.probability)
           ? `${Math.round(market.probability * 100)} %`
           : 'Probabilité indisponible';
-      return `<button type="button" class="result-pick" data-result-pick data-match="${html(match.id)}" data-market="${key}" data-market-label="${meaning} · ${realQuote ? 'cote bookmaker ' + decimal(match.odds[key], 2) : 'cote indisponible'} · ${market && Number.isFinite(market.probability) ? 'probabilité du modèle ' + probability : probability}" aria-pressed="false"${available ? '' : ' disabled'}><span>${label}</span><strong>${realQuote ? decimal(match.odds[key], 2) : 'Indisponible'}</strong><small>${probability}</small></button>`;
+      return `<button type="button" class="result-pick" data-result-pick data-match="${html(match.id)}" data-market="${key}" data-market-label="${meaning} · ${realQuote ? 'cote bookmaker ' + decimal(match.odds[key], 2) : 'cote indisponible'} · ${market && Number.isFinite(market.probability) ? 'probabilité du modèle ' + probability : probability}" aria-pressed="false"${available ? '' : ' disabled'}><span>${label}</span><strong>${realQuote ? decimal(match.odds[key], 2) : absentQuoteLabel(match, key)}</strong><small>${probability}</small></button>`;
     })
     .join('');
   return `<div class="match-result-picks${analysis.available === false && ['home', 'draw', 'away'].some((key) => quoteAvailable(match, key)) ? ' quotes-only' : ''}" role="group" aria-label="Résultat du match (1N2)"><p class="result-picks-guide">1 · Domicile &nbsp; N · Nul &nbsp; 2 · Extérieur<br>Cote bookmaker et probabilité du modèle</p>${buttons}</div>`;
@@ -1293,16 +1308,20 @@ function quickSelection(match, best, hasEstimate) {
     return '<div class="recommended"><span class="selection-eyebrow">LA SÉLECTION DU MATCH</span><strong>Aucune sélection publiée</strong><small>La sélection nécessite des données historiques et des cotes vérifiables.</small></div>';
   if (!best?.key)
     return `<div class="recommended"><span class="selection-eyebrow">LA SÉLECTION DU MATCH</span><strong>Aucune sélection admissible</strong><small>${hasEstimate ? 'Il faut une cote supérieure à 1,15 et au moins 10 bookmakers par sélection.' : 'Les données du modèle sont insuffisantes.'}</small></div>`;
-  if (!quoteAvailable(match, best.key))
-    return `<div class="recommended"><strong>${html(best.label)}</strong><small>${Math.round(best.probability * 100)} % de probabilité estimée · cote bookmaker indisponible</small></div>`;
+  if (
+    !quoteAvailable(match, best.key) ||
+    !(Number(match.odds[best.key]) > 1.15) ||
+    !(Number(best.odd) > 1.15)
+  )
+    return `<div class="recommended"><strong>${html(best.label)}</strong><small>${Math.round(best.probability * 100)} % de probabilité estimée · cote indisponible, périmée ou hors critères</small></div>`;
   const coverage = selectionBookmakerCount(match, best.key);
-  const offer = offerFreshness(match.bookmakerOffers, best.key);
+  const offer = selectionFreshness(match, best.key);
   const source = match.oddsCachedMarkets?.includes(best.key)
-    ? 'Offre conservée'
+    ? (match.oddsSource || 'Source inconnue') + ' · offre conservée'
     : (match.oddsSource ?? 'Cote bookmaker');
   const captured = match.predictionManaged;
-  const priceLabel = captured ? 'Cote à la capture' : 'Cote bookmaker';
-  const current = captured ? `Cote actuelle : ${decimal(match.odds[best.key], 2)} · ` : '';
+  const priceLabel = captured ? 'Cote à la capture' : 'Cote moyenne';
+  const current = captured ? `Moyenne actuelle : ${decimal(match.odds[best.key], 2)} · ` : '';
   return `<section class="selection-summary" aria-label="Sélection du match"><strong class="selection-title">${html(best.label)}</strong><dl><div><dt>Probabilité du modèle</dt><dd class="selection-probability">${Math.round(best.probability * 100)} %</dd></div><div class="selection-price"><dt>${priceLabel}</dt><dd>${decimal(best.odd, 2)}</dd></div></dl><small class="selection-source">${current}${html(source)} · ${coverage} bookmakers<span class="offer-age ${offer.status}">${html(offer.label)}${offer.status === 'stale' ? ' · offre ancienne' : ''}</span></small><button type="button" class="button primary match-selection selection-action" data-match="${html(match.id)}" data-market="${html(best.key)}" data-market-label="Ajouter au ticket : ${html(best.label)}">Ajouter au ticket</button></section>`;
 }
 function renderSafePicks(visible = visibleMatches()) {
@@ -1486,9 +1505,11 @@ function predictionCard(
       );
       const price = decimal(p.odd, 2),
         percent = Math.round(p.probability * 100);
-      const offer = offerFreshness(m.bookmakerOffers, p.key);
+      const offer = selectionFreshness(m, p.key);
       const detail =
-        html(offer.label) +
+        html(
+          `Moyenne · ${m.oddsSource || 'Source inconnue'} · ${selectionBookmakerCount(m, p.key)} bookmakers · ${offer.label}`
+        ) +
         (offer.status === 'stale' ? ' · offre ancienne' : '') +
         (m.oddsCachedMarkets?.includes(p.key) ? ' · offre conservée' : '');
       return `<button type="button" class="pc-option" data-match="${id}" data-market="${html(p.key)}" data-market-label="${label} · cote réelle ${price} · probabilité estimée ${percent} % · ${detail}" title="${detail}"><span>${label}</span><span class="pc-values"><b>${price}</b> ${percent} %</span></button>`;
@@ -2234,7 +2255,7 @@ function updateFreshness() {
       ? 'Cotes : date indisponible'
       : info.status === 'stale'
         ? `Cotes anciennes · ${elapsed}`
-        : `Cotes actualisées il y a ${elapsed}`;
+        : `Collecte des cotes il y a ${elapsed}`;
   badge.className = `freshness-badge ${info.status === 'fresh' ? 'fresh' : 'stale'}`;
   badge.title = `${info.label}. Date du flux de cotes : une offre conservée en cache peut être plus ancienne.`;
   const details = $('#odds-data-detail');
@@ -2341,6 +2362,7 @@ function renderTicket() {
       return (
         match &&
         quoteAvailable(match, item.key) &&
+        Number(match.odds[item.key]) === Number(item.odd) &&
         analyseMatch(match).markets.some(
           (m) => m.key === item.key && Number.isFinite(m.probability)
         )
@@ -2366,7 +2388,10 @@ function renderTicket() {
     ? state.ticket
         .map(
           (x, i) =>
-            `<div class="ticket-row"><div><strong>${html(x.label)}</strong><small>${html(x.match)}</small>${x.sourceNickname ? `<small class="copied-bet">Pari copié de ${html(x.sourceNickname)}</small>` : ''}</div><span class="ticket-price"><b>Cote ${decimal(x.odd, 2)}</b><small>${Number.isFinite(x.probability) ? `Confiance estimée ${Math.round(x.probability * 100)} %` : 'Choix manuel · sans modèle'}</small></span><button class="remove" data-remove="${i}"${locked ? ' disabled' : ''} aria-label="Retirer la sélection">×</button></div>`
+            `<div class="ticket-row"><div><strong>${html(x.label)}</strong><small>${html(x.match)}</small><small>${quoteLabel(
+              state.liveMatches.find((m) => m.id === x.matchId),
+              x.key
+            )}</small>${x.sourceNickname ? `<small class="copied-bet">Pari copié de ${html(x.sourceNickname)}</small>` : ''}</div><span class="ticket-price"><b>Cote ${decimal(x.odd, 2)}</b><small>${Number.isFinite(x.probability) ? `Confiance estimée ${Math.round(x.probability * 100)} %` : 'Choix manuel · sans modèle'}</small></span><button class="remove" data-remove="${i}"${locked ? ' disabled' : ''} aria-label="Retirer la sélection">×</button></div>`
         )
         .join('')
     : emptyState('ticket');
@@ -2408,7 +2433,7 @@ function renderTicket() {
     ? 'Cotes individuelles'
     : multiple
       ? 'Sous-paris'
-      : 'Cote totale';
+      : 'Produit des cotes moyennes';
   if (separate || multiple) {
     const el = $('#total-odds');
     el.textContent = multiple
@@ -3121,6 +3146,8 @@ function applyFixtureData(data, cached = false) {
   if (!cached || fixturesStatus !== 'error') fixturesStatus = 'ready';
   state.liveMatches = data.matches.map((match) => ({
     ...match,
+    checkCurrentOdds: true,
+    calendarAt: data.generatedAt,
     analysisStatus: match.analysisStatus ?? (match.statsSource ? 'ready' : 'unavailable')
   }));
   const calendarDateChanged = chooseInitialCalendarDate();
@@ -3130,6 +3157,7 @@ function applyFixtureData(data, cached = false) {
       return (
         match &&
         quoteAvailable(match, item.key) &&
+        Number(match.odds[item.key]) === Number(item.odd) &&
         analyseMatch(match).markets.some(
           (m) => m.key === item.key && Number.isFinite(m.probability)
         )
@@ -3294,6 +3322,8 @@ function prepareFixtureAnalyses(data, version) {
   if (!fixtureAnalyses.has(key)) {
     const matches = data.matches.filter(inPeriod).map((match) => ({
       ...match,
+      checkCurrentOdds: true,
+      calendarAt: data.generatedAt,
       analysisStatus: match.analysisStatus ?? (match.statsSource ? 'ready' : 'unavailable')
     }));
     fixtureAnalyses.set(
@@ -5125,6 +5155,21 @@ $('#share-confirmed-ticket')?.addEventListener('click', () => {
   if (lastSharedTicket) shareTicket(lastSharedTicket);
 });
 $('#place-bet').addEventListener('click', async () => {
+  if (
+    !betAttempt?.uncertain &&
+    state.ticket.some((item) => {
+      const match = state.liveMatches.find((m) => m.id === item.matchId);
+      return (
+        !match ||
+        !quoteAvailable(match, item.key) ||
+        Number(match.odds[item.key]) !== Number(item.odd)
+      );
+    })
+  ) {
+    toast('Cote modifiée ou indisponible. Vérifiez votre ticket.');
+    renderTicket();
+    return;
+  }
   if ((knownAccountSession || accountCallbackOnLoad) && !accountApi && !(await ensureAccount())) {
     toast('Le service de comptes est indisponible. Réessayez dans un instant.');
     return;
@@ -5715,6 +5760,7 @@ if (typeof window !== 'undefined') {
   );
   setInterval(() => {
     updateFreshness();
+    if (state.ticket.length && !betAttempt?.busy) renderTicket();
     if (activeTab === 'matches') {
       renderFilters();
       renderMatches();

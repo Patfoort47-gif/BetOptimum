@@ -1,3 +1,4 @@
+import { addQuoteMetadata } from './fixture-files.mjs';
 // Conserve les modules accessibles au navigateur, y compris imports différés et service worker.
 import { mkdir, copyFile, cp, rm, readdir, readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
@@ -122,6 +123,7 @@ export async function preparePages(out = new URL('../_site/', import.meta.url)) 
       const match = matchesById.get(id);
       if (!match || `${match.date}.json` !== file || !Array.isArray(offers) || !offers.length)
         throw new Error(`Offres incohérentes : ${file} / ${id}`);
+      addQuoteMetadata(match, offers);
       const payload = JSON.stringify(offers);
       match.offerVersion = createHash('sha256').update(payload).digest('hex');
       await writeFile(new URL(`${id}-${match.offerVersion}.json`, offersDir), payload);

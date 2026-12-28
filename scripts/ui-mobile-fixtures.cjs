@@ -27,6 +27,9 @@ const match = {
   awayGoals: 1.3,
   odds,
   realOddsMarkets: Object.keys(odds),
+  oddsUpdatedByMarket: Object.fromEntries(
+    Object.keys(odds).map((k) => [k, new Date(now).toISOString()])
+  ),
   bookmakerOffers: Array.from({ length: 12 }, (_, i) => ({
     key: 'book-' + i,
     name: 'Bookmaker ' + i,

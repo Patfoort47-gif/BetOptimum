@@ -1,3 +1,4 @@
+import { currentOffersOnly } from '../src/core/data-freshness.js';
 import { collectSeoStandings } from './seo/standings.mjs';
 import { updateForecasts } from './seo/snapshots.mjs';
 import { oddsHealth } from '../src/core/odds-health.js';
@@ -204,12 +205,13 @@ async function footballHistory() {
   return { matches, failures };
 }
 
-function consensus(currentOffers = [], previousOffers = []) {
+function consensus(currentOffers = [], previousOffers = [], upcoming = false) {
   const stage = Number(process.env.PROPLINE_MARKET_STAGE ?? 0),
     keys = marketKeys(Object.assign({}, ...currentOffers, ...previousOffers)).filter((key) =>
       marketEnabled(key, stage, false)
     );
-  const mergedOffers = mergeCachedOffers(currentOffers, previousOffers, keys);
+  const merged = mergeCachedOffers(currentOffers, previousOffers, keys);
+  const mergedOffers = upcoming ? currentOffersOnly(merged, keys) : merged;
   if (!mergedOffers.length) return null;
   const summary = summarizeOffers(mergedOffers, keys);
   const validUntil = Object.fromEntries(
@@ -424,7 +426,8 @@ for (const match of unique) {
   if (saved) match.prematchGoals = saved;
   const realOdds = consensus(
     propLineResult.offersByMatch.get(match.id) ?? oddsApiResult.offersByMatch.get(match.id),
-    previous?.bookmakerOffers
+    previous?.bookmakerOffers,
+    !match.completed && !match.voided && Date.parse(match.kickoff) > Date.now()
   );
   if (realOdds) {
     const realMarkets = marketKeys(realOdds).filter((key) => realOdds[key]);

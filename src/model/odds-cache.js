@@ -37,9 +37,14 @@ export function mergeCachedOffers(
   previousOffers = [],
   markets = marketKeys(Object.assign({}, ...currentOffers, ...previousOffers))
 ) {
-  const sameBook = (a, b) => (a.key && b.key ? a.key === b.key : a.name === b.name);
+  const identity = (o) =>
+    String(o.key ?? o.name ?? '')
+      .trim()
+      .toLowerCase();
+  const sameBook = (a, b) => identity(a) === identity(b);
   const offers = [];
   for (const current of currentOffers) {
+    if (!identity(current)) continue;
     const existing = offers.find((item) => sameBook(item, current));
     if (!existing) {
       offers.push({ ...current });
@@ -54,6 +59,7 @@ export function mergeCachedOffers(
       }
   }
   for (const previous of previousOffers) {
+    if (!identity(previous)) continue;
     let offer = offers.find((item) => sameBook(item, previous));
     for (const market of markets) {
       if (isExtendedMarket(market)) continue;
