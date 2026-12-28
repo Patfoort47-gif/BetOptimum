@@ -24,12 +24,7 @@ import {
 import { fetchScoreboard, publishFixtures } from './fixture-files.mjs';
 import { venueFromCompetition } from '../src/matches/stadiums.js';
 import { regulationScore } from '../src/model/regulation-score.js';
-import {
-  marketKeys,
-  marketEnabled,
-  isExtendedMarket,
-  EXTENDED_ODDS_MAX_AGE
-} from '../src/model/markets.js';
+import { marketKeys, marketEnabled, isExtendedMarket, ODDS_MAX_AGE } from '../src/model/markets.js';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { parisDate, pickDailyChallenge } from '../src/model/model.js';
 import {
@@ -224,7 +219,7 @@ function consensus(currentOffers = [], previousOffers = [], upcoming = false) {
             ...mergedOffers
               .filter((offer) => Number(offer[key]) > 1)
               .map((offer) => Date.parse(offer[key + 'UpdatedAt']))
-          ) + EXTENDED_ODDS_MAX_AGE
+          ) + ODDS_MAX_AGE
         ).toISOString()
       ])
   );

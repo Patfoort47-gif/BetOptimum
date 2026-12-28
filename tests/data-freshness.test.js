@@ -10,15 +10,20 @@ test('fraîcheur : dates absentes invalides futures et anciennes', () => {
   assert.match(freshness('2026-10-30T11:00:00Z', now).label, /Paris/);
 });
 
-const { sourceFreshness, offerFreshness } = await import('../src/core/data-freshness.js');
-test('créneaux Paris : grâce, nuit et changements heure été/hiver', () => {
+const { sourceFreshness, offerFreshness, collectionDue } = await import(
+  '../src/core/data-freshness.js'
+);
+test('créneaux Paris : rattrapage sans expiration des cotes', () => {
+  const stamp = '2026-10-30T06:05:00Z';
+  assert.equal(collectionDue(stamp, Date.parse('2026-10-30T17:44:59Z')), false);
+  assert.equal(collectionDue(stamp, Date.parse('2026-10-30T17:45:00Z')), true);
   assert.equal(
     sourceFreshness('2026-10-30T06:05:00Z', 'odds', Date.parse('2026-10-30T17:20:00Z')).status,
     'fresh'
   );
   assert.equal(
     sourceFreshness('2026-10-30T06:05:00Z', 'odds', Date.parse('2026-10-30T17:50:00Z')).status,
-    'stale'
+    'fresh'
   );
   assert.equal(
     sourceFreshness('2026-10-29T18:05:00Z', 'odds', Date.parse('2026-10-30T04:00:00Z')).status,

@@ -20,9 +20,12 @@ const MARKETS = ['home', 'draw', 'away', 'over', 'btts'];
 const STALE_DAYS = 10;
 // Ligne de la table fixtures pour un match de data/fixtures.json.
 export function fixtureRow(match, now = new Date()) {
+  // Les index datés suivent la même règle que les tickets du navigateur.
+  if (match.oddsUpdatedByMarket && !match.completed && !match.voided)
+    match = { ...match, checkCurrentOdds: true };
   const odds = Object.fromEntries(
     marketKeys(match.odds)
-      .filter((key) => quoteAvailable(match, key))
+      .filter((key) => quoteAvailable(match, key, +now))
       .map((key) => [key, Number(match.odds[key])])
   );
   return {
@@ -39,7 +42,7 @@ export function fixtureRow(match, now = new Date()) {
     voided: match.voided === true,
     home_score: Number.isFinite(match.homeScore) ? match.homeScore : null,
     away_score: Number.isFinite(match.awayScore) ? match.awayScore : null,
-    notification_pick: recommendedMarket(match),
+    notification_pick: recommendedMarket(match, +now),
     regulation: match.regulation ?? null,
     period_scores: match.periodScores ?? null,
     market_valid_until: match.marketValidUntil ?? {},
