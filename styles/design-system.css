@@ -1004,6 +1004,7 @@
     font-size: 12px;
   }
   .pc-values b {
+    margin-inline-end: 7px;
     font-size: 16px;
     color: var(--gain);
   }
