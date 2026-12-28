@@ -1,5 +1,4 @@
-import { oddsCutoff } from '../core/data-freshness.js';
-import { extendedPriceAvailable } from './markets.js';
+import { extendedPriceAvailable, isCurrentPrice } from './markets.js';
 export const MIN_BOOKMAKERS = 10;
 // Par sélection, jamais le nombre global de bookmakers du match. Une identité ne compte qu'une fois.
 export function selectionBookmakerCount(match, key) {
@@ -20,11 +19,7 @@ export function selectionBookmakerCount(match, key) {
 // Les instantanés historiques restent évalués selon leurs règles d’origine.
 export function currentQuote(match, key, now = Date.now()) {
   if (!match?.checkCurrentOdds) return true;
-  const date = Date.parse(match.oddsUpdatedByMarket?.[key]);
-  const calendar = Date.parse(match.calendarAt);
-  return (
-    date <= now && date >= oddsCutoff(now) && calendar <= now && now - calendar <= 26 * 3600000
-  );
+  return isCurrentPrice(match.oddsUpdatedByMarket?.[key], now);
 }
 export function quoteAvailable(match, key, now = Date.now()) {
   return (

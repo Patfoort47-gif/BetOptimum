@@ -16,7 +16,7 @@ const match = {
   bookmakerOffers: Array.from({ length: 10 }, (_, i) => ({
     key: 'book' + i,
     over: 1.55,
-    overUpdatedAt: new Date(Date.now() - 30 * 3600000).toISOString()
+    overUpdatedAt: new Date(Date.now() - 49 * 3600000).toISOString()
   }))
 };
 test('une offre ancienne reste signalée dans la vue courte et datée dans le détail', () => {
@@ -58,4 +58,27 @@ test('les libellés et identifiants sont échappés sans altérer la cote ou la 
   assert.match(card, /&lt;img/);
   assert.match(card, /1,55/);
   assert.match(card, /probabilité du modèle 76 %/);
+});
+
+test('BET-476 : une offre de 30 heures reste disponible après les créneaux de collecte', () => {
+  const stamp = new Date(Date.now() - 30 * 3600000).toISOString();
+  const current = {
+    ...match,
+    checkCurrentOdds: true,
+    oddsUpdatedByMarket: { over: stamp },
+    bookmakerOffers: match.bookmakerOffers.map((o) => ({ ...o, overUpdatedAt: stamp }))
+  };
+  const card = marketCard(current, market);
+  assert.match(card, /MOYENNE · 10/);
+  assert.doesNotMatch(card, /Offre ancienne/);
+  assert.equal(
+    marketCard(
+      {
+        ...current,
+        oddsUpdatedByMarket: { over: new Date(Date.now() - 48 * 3600000).toISOString() }
+      },
+      market
+    ),
+    ''
+  );
 });

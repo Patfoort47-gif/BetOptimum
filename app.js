@@ -2254,13 +2254,13 @@ function updateFreshness() {
     info.status === 'unknown'
       ? 'Cotes : date indisponible'
       : info.status === 'stale'
-        ? `Cotes anciennes · ${elapsed}`
+        ? `Flux de cotes périmé · ${elapsed}`
         : `Collecte des cotes il y a ${elapsed}`;
   badge.className = `freshness-badge ${info.status === 'fresh' ? 'fresh' : 'stale'}`;
   badge.title = `${info.label}. Date du flux de cotes : une offre conservée en cache peut être plus ancienne.`;
   const details = $('#odds-data-detail');
   if (details)
-    details.textContent = `Flux de cotes : ${info.label}. Collectes habituelles : 6 h et 18 h Paris. Les offres conservées peuvent être plus anciennes.`;
+    details.textContent = `Flux de cotes : ${info.label}. Collectes habituelles : 6 h et 18 h Paris. Une cote expire 48 h après le relevé le plus ancien de sa moyenne.`;
 }
 function showConfidence(match) {
   const dialog = $('#confidence-dialog'),
@@ -3147,7 +3147,6 @@ function applyFixtureData(data, cached = false) {
   state.liveMatches = data.matches.map((match) => ({
     ...match,
     checkCurrentOdds: true,
-    calendarAt: data.generatedAt,
     analysisStatus: match.analysisStatus ?? (match.statsSource ? 'ready' : 'unavailable')
   }));
   const calendarDateChanged = chooseInitialCalendarDate();
@@ -3323,7 +3322,6 @@ function prepareFixtureAnalyses(data, version) {
     const matches = data.matches.filter(inPeriod).map((match) => ({
       ...match,
       checkCurrentOdds: true,
-      calendarAt: data.generatedAt,
       analysisStatus: match.analysisStatus ?? (match.statsSource ? 'ready' : 'unavailable')
     }));
     fixtureAnalyses.set(

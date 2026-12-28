@@ -1,4 +1,4 @@
-import { sourceFreshness } from './data-freshness.js';
+import { collectionDue } from './data-freshness.js';
 import { matchHasAvailableQuote } from '../model/quote-policy.js';
 export function oddsHealth(
   matches,
@@ -23,7 +23,7 @@ export function oddsHealth(
   const dateInParis = (kickoff) => parisDay.format(Date.parse(kickoff));
   const daily = upcoming.filter((m) => dateInParis(m.kickoff) === today);
   const available = (list) => list.filter(matchHasAvailableQuote).length;
-  const stale = sourceFreshness(refreshedAt, 'odds', now).status !== 'fresh';
+  const stale = collectionDue(refreshedAt, now);
   return {
     status:
       daily.length && !available(daily)

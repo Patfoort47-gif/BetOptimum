@@ -258,8 +258,12 @@ export function marketEnabled(key, stage = 0, h1Enabled = false) {
     (stage >= 3 && isExtendedMarket(key))
   );
 }
-// Le prix doit être récent à la collecte ; expiration dure après 20 h (nuit entre 14 h et 6 h).
-export const EXTENDED_ODDS_MAX_AGE = 20 * 3600000;
+// Durée glissante en millisecondes, indépendante des heures de collecte à Paris.
+export const ODDS_MAX_AGE = 48 * 3600000;
+export function isCurrentPrice(timestamp, now = Date.now()) {
+  const age = Number(now) - (typeof timestamp === 'string' ? Date.parse(timestamp) : NaN);
+  return age >= 0 && age < ODDS_MAX_AGE;
+}
 export function extendedPriceAvailable(match, key, now = Date.now()) {
   if (!isExtendedMarket(key)) return true;
   const until = Date.parse(match.marketValidUntil?.[key]);
