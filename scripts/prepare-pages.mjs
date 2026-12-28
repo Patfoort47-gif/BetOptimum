@@ -168,7 +168,12 @@ export async function preparePages(out = new URL('../_site/', import.meta.url)) 
     /<div class="page-content">([\s\S]*)<\/div>\s*$/
   )?.[1];
   // La page autonome commence directement sous son h1.
-  const privacySections = privacyContent?.replace(/<(\/?)h3\b/g, '<$1h2');
+  const privacySections = privacyContent
+    ?.replace(
+      /<div id="ad-choice">.*?<\/div>/,
+      '<a href="../">Gérer mes choix sur l’accueil, rubrique Cookies et stockage</a>'
+    )
+    .replace(/<(\/?)h3\b/g, '<$1h2');
   if (!privacySections) throw new Error('Texte de la politique de confidentialité introuvable');
   const privacyDirectory = new URL('confidentialite/', out);
   await mkdir(privacyDirectory, { recursive: true });

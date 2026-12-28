@@ -1,3 +1,4 @@
+import { setupAds } from './src/core/ad-consent.js';
 import { cardMarkets, predictionOrder } from './src/matches/prediction-cards.js';
 import { emitMeasurementEvent } from './src/core/measurement-events.js';
 import { readMagicDestination, takeNotificationReturn } from './src/account/auth-return.js';
@@ -5483,7 +5484,8 @@ document.querySelectorAll('[data-open-dialog]').forEach((button) =>
     const section = button.dataset.section && dialog.querySelector(`#${button.dataset.section}`);
     if (section) {
       section.scrollIntoView({ block: 'start' });
-      if (section.hasAttribute('tabindex')) section.focus({ preventScroll: true });
+      section.tabIndex = -1;
+      section.focus({ preventScroll: true });
     } else dialog.scrollTop = 0;
   })
 );
@@ -5547,6 +5549,7 @@ if (typeof window !== 'undefined')
       } else setActiveTab(tab, true);
     }
   });
+setupAds(document);
 clearLegacyFixtureCache();
 readFixtureCache()
   .then(async (cached) => {
