@@ -76,7 +76,7 @@ ${isNotFound ? '' : `<meta property="og:url" content="${canonical}">`}
 <meta name="twitter:description" content="${desc}">
 <meta name="twitter:image" content="${socialImage}">
 <meta name="twitter:image:alt" content="${socialImageAlt}">
-<link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
+<link rel="icon" type="image/svg+xml" href="/icons/favicon.svg?v=blue477">
 <script src="/theme-bootstrap.js"></script>
 <link rel="stylesheet" href="/styles.css">
 <link rel="stylesheet" href="/styles/seo.css">
