@@ -26,6 +26,8 @@ export function validateFeed(data, previous, now = Date.now()) {
     data.matches.some((m) => !m?.id || !m.date || !m.home || !m.away)
   )
     throw new Error('Calendrier invalide');
+  if (new Set(data.matches.map((match) => String(match.id))).size !== data.matches.length)
+    throw new Error('Identifiant de rencontre dupliqué');
   const date = Date.parse(data.generatedAt);
   if (
     date > now ||

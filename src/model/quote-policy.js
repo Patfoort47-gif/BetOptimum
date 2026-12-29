@@ -5,7 +5,7 @@ export function selectionBookmakerCount(match, key) {
   if (Array.isArray(match?.bookmakerOffers))
     return new Set(
       match.bookmakerOffers
-        .filter((o) => Number.isFinite(Number(o[key])) && Number(o[key]) > 1)
+        .filter((o) => Number.isFinite(Number(o?.[key])) && Number(o?.[key]) > 1)
         .map((o) =>
           String(o.key ?? o.name ?? '')
             .trim()

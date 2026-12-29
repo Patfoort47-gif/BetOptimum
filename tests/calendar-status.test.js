@@ -25,3 +25,18 @@ test('Un score absent ne devient pas un zéro en direct', () => {
     null
   );
 });
+test('BET-482 : un changement de date remplace le match sans créer deux horaires concurrents', () => {
+  const original = {
+    id: 'espn-1',
+    home: 'A',
+    away: 'B',
+    date: '2026-11-29',
+    kickoff: '2026-11-29T22:30Z'
+  };
+  const moved = { ...original, date: '2026-11-30', kickoff: '2026-11-30T00:30Z' };
+  const check = (matches) => validateFeed({ matches, generatedAt: fresh }, old, now);
+  assert.throws(() => check([original, moved]), /dupliqué/);
+  assert.throws(() => check([original, original]), /dupliqué/);
+  assert.doesNotThrow(() => check([moved]));
+  assert.doesNotThrow(() => check([original, { ...moved, id: 'espn-2' }]));
+});

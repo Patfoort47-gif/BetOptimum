@@ -6,7 +6,7 @@ export function trackClosingOdds(match, previous, now = Date.now()) {
   if (!Number.isFinite(kickoff) || kickoff <= now || match.completed || match.voided)
     return old ?? null;
   const key = old?.key ?? match.suggestedPick?.key;
-  if (!key || !quoteAvailable(match, key) || match.oddsCachedMarkets?.includes(key))
+  if (!key || !quoteAvailable(match, key, now) || match.oddsCachedMarkets?.includes(key))
     return old ?? null;
   const quote = { odd: Number(match.odds[key]), observedAt: new Date(now).toISOString() };
   if (!old) return { version: 1, key, kickoff: match.kickoff, prediction: quote, last: quote };

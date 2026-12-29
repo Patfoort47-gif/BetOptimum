@@ -84,7 +84,9 @@ export function analyseMatch(match, now) {
     probs: { ...result.probs },
     markets: result.markets.map((m) => ({
       ...m,
-      available: match.checkCurrentOdds ? quoteAvailable(match, m.key, now) : m.available,
+      available: match.checkCurrentOdds
+        ? quoteAvailable(match, m.key, now)
+        : m.available && extendedPriceAvailable(match, m.key, now),
       dataConfidence: { ...m.dataConfidence }
     })),
     reference: result.reference ? { ...result.reference } : null,
@@ -380,21 +382,19 @@ export function systemLines(items, formula = 'auto') {
   );
 }
 export function settleSystemBet(bet, results) {
-  const selections = bet.items.map((item) => selectionResult(item, results).status);
-  if (selections.includes('pending')) return { status: 'pending', returnAmount: 0, wonLines: 0 };
-  let returnAmount = 0,
-    wonLines = 0;
-  for (const line of bet.systemLines ?? []) {
-    if (line.indexes.every((index) => selections[index] === 'won')) {
-      returnAmount += line.stake * line.odds;
-      wonLines++;
-    }
-  }
-  return { status: wonLines ? 'won' : 'lost', returnAmount, wonLines };
+  const outcome = settleLines(
+    bet.systemLines,
+    bet.items.map((item) => ({
+      odd: Number(item.odd),
+      status: selectionResult(item, results).status
+    }))
+  );
+  return { status: outcome.status, returnAmount: outcome.payout, wonLines: outcome.wonLines };
 }
 // Règlement officiel d'un ticket certifié (serveur) : une sélection annulée est retirée du calcul (cote 1), un ticket entièrement annulé est remboursé.
 // bet : {betType, stake, items:[{matchId,key,odd}], systemLines:[{indexes,odds,stake}]}. Renvoie {status:'pending'|'won'|'lost'|'void', payout}.
-const cents = (value) => Math.round(value * 100) / 100;
+// Absorbe les erreurs binaires autour d'un demi-centime (1,50 × 1,41).
+const cents = (value) => Math.round(value * 100 + Number.EPSILON * value * 100) / 100;
 export function settleTicket(bet, results) {
   const stake = Number(bet.stake) || 0,
     legs = bet.items.map((item) => ({
@@ -402,22 +402,8 @@ export function settleTicket(bet, results) {
       status: selectionResult(item, results).status
     }));
   if (bet.betType === 'multiple') {
-    let payout = 0,
-      waiting = false,
-      wonLines = 0;
-    for (const line of bet.systemLines ?? []) {
-      const own = line.indexes.map((index) => legs[index]);
-      if (own.some((leg) => leg.status === 'lost')) continue;
-      if (own.some((leg) => leg.status === 'pending')) {
-        waiting = true;
-        continue;
-      }
-      const played = own.filter((leg) => leg.status === 'won');
-      payout += Number(line.stake) * played.reduce((product, leg) => product * leg.odd, 1);
-      if (played.length) wonLines++;
-    }
-    if (waiting) return { status: 'pending', payout: 0 };
-    return { status: wonLines ? 'won' : payout > 0 ? 'void' : 'lost', payout: cents(payout) };
+    const { status, payout } = settleLines(bet.systemLines, legs);
+    return { status, payout };
   }
   if (legs.some((leg) => leg.status === 'lost')) return { status: 'lost', payout: 0 };
   if (legs.some((leg) => leg.status === 'pending')) return { status: 'pending', payout: 0 };
@@ -428,6 +414,28 @@ export function settleTicket(bet, results) {
         payout: cents(stake * played.reduce((product, leg) => product * leg.odd, 1))
       }
     : { status: 'void', payout: cents(stake) };
+}
+function settleLines(lines, legs) {
+  let payout = 0,
+    waiting = false,
+    wonLines = 0;
+  for (const line of lines ?? []) {
+    const own = line.indexes.map((index) => legs[index]);
+    if (own.some((leg) => leg.status === 'lost')) continue;
+    if (own.some((leg) => leg.status === 'pending')) {
+      waiting = true;
+      continue;
+    }
+    const played = own.filter((leg) => leg.status === 'won');
+    payout += Number(line.stake) * played.reduce((product, leg) => product * leg.odd, 1);
+    if (played.length) wonLines++;
+  }
+  if (waiting) return { status: 'pending', payout: 0, wonLines: 0 };
+  return {
+    status: wonLines ? 'won' : payout > 0 ? 'void' : 'lost',
+    payout: cents(payout),
+    wonLines
+  };
 }
 // BET-132 : barème unique pour tous les pronostics, historique compris.
 export const WEEKLY_QUOTA = 10,

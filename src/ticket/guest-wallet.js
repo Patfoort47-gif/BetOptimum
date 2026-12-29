@@ -35,6 +35,7 @@ export function guestWalletFrom(value) {
           bet.systemLines.length &&
           bet.systemLines.every(
             (line) =>
+              line &&
               Number.isFinite(line.stake) &&
               line.stake > 0 &&
               Array.isArray(line.indexes) &&
@@ -89,10 +90,10 @@ export function placeGuestTicket(
       match.voided ||
       !Number.isFinite(kickoff) ||
       kickoff <= now ||
-      !quoteAvailable(match, item.key)
+      !quoteAvailable(match, item.key, now)
     )
       throw new Error('Une sélection est indisponible ou son match a commencé.');
-    const current = analyseMatch(match).markets.find((m) => m.key === item.key);
+    const current = analyseMatch(match, now).markets.find((m) => m.key === item.key);
     if (!current || !Number.isFinite(current.probability))
       throw new Error('Probabilités indisponibles pour cette sélection.');
     if (current.odd !== item.odd)

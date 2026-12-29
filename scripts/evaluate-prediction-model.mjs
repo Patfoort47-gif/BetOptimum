@@ -16,6 +16,7 @@ const source = JSON.parse(await readFile(process.argv[2], 'utf8')),
 if (rows.length < 30) throw new Error('Historique insuffisant');
 for (const r of rows)
   if (
+    ![r.captured, r.kickoff].every(Number.isFinite) ||
     !(r.captured < r.kickoff) ||
     r.match.completed ||
     !['homeScore', 'awayScore'].every((k) => Number.isInteger(r[k]) && r[k] >= 0)
