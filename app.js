@@ -217,15 +217,7 @@ const explicitCalendarDate =
     ? requestedCalendarDate
     : null;
 const linkedCalendarMatch = /^#match-(espn-[0-9]+)$/.test(location.hash);
-const rememberedDate = calendarContext?.date;
-let chosenCalendarDate =
-  rememberedDate === 'week' ||
-  (/^\d{4}-\d{2}-\d{2}$/.test(rememberedDate) &&
-    rememberedDate >= isoDate(0) &&
-    rememberedDate <= isoDate(6))
-    ? rememberedDate
-    : null;
-let findInitialCalendarDate = !explicitCalendarDate && !linkedCalendarMatch && !chosenCalendarDate;
+let findInitialCalendarDate = !explicitCalendarDate && !linkedCalendarMatch;
 
 function rememberCalendarContext() {
   findInitialCalendarDate = false;
@@ -233,7 +225,6 @@ function rememberCalendarContext() {
     localStorage.setItem(
       calendarContextKey,
       JSON.stringify({
-        date: chosenCalendarDate,
         leagues: state.selectedLeagues,
         favorites: state.filter === 'Favoris'
       })
@@ -303,8 +294,7 @@ const state = {
     !linkedCalendarMatch && Array.isArray(calendarContext?.leagues)
       ? calendarContext.leagues.filter((league) => typeof league === 'string')
       : [],
-  dateFilter:
-    explicitCalendarDate ?? (linkedCalendarMatch ? null : chosenCalendarDate) ?? isoDate(0),
+  dateFilter: explicitCalendarDate ?? isoDate(0),
   live: {},
   liveErrors: {},
   goal: null,
@@ -453,7 +443,7 @@ function loadDetailStyles() {
   return (detailStyles ??= new Promise((resolve, reject) => {
     const link = document.createElement('link');
     link.rel = 'stylesheet';
-    link.href = 'styles/details.css?v=lineup1';
+    link.href = 'styles/details.css?v=lineup2';
     link.addEventListener('load', resolve, { once: true });
     link.addEventListener(
       'error',
@@ -1228,12 +1218,19 @@ function nextVisibleMatch(today, favorites = state.filter === 'Favoris') {
 }
 function chooseInitialCalendarDate() {
   if (!findInitialCalendarDate) return false;
-  const today = isoDate(0);
-  const hasMatchesToday = calendarMatches().some((match) => match.date === today);
-  const date = hasMatchesToday ? today : (nextVisibleMatch(isoDate(1))?.date ?? today);
-  if (date === state.dateFilter) return false;
-  state.dateFilter = date;
-  return true;
+  const matches = calendarMatches();
+  const dates = new Set(matches.map((match) => match.date));
+  const previous = state.dateFilter;
+  state.dateFilter =
+    Array.from({ length: 7 }, (_, i) => isoDate(i)).find((date) => dates.has(date)) ?? isoDate(0);
+
+  // Un filtre mémorisé ne doit pas masquer toute la journée à l’ouverture.
+  if (dates.has(state.dateFilter) && !matches.some((match) => matchesCurrentFilters(match))) {
+    state.filter = 'Tous';
+    state.selectedLeagues = [];
+    return true;
+  }
+  return previous !== state.dateFilter;
 }
 function visibleMatches() {
   const matches = calendarMatches().filter((match) => matchesCurrentFilters(match));
@@ -3595,7 +3592,7 @@ $('#search-other-date')?.addEventListener('click', (event) => {
   const date = event.currentTarget.dataset.date;
   if (!date) return;
   findInitialCalendarDate = false;
-  state.dateFilter = chosenCalendarDate = date;
+  state.dateFilter = date;
   rememberCalendarContext();
   renderDateNavigator();
   renderFilters();
@@ -4649,7 +4646,7 @@ $('#date-navigator').addEventListener('click', (e) => {
   if (!b) return;
   findInitialCalendarDate = false;
   if (state.dateFilter !== b.dataset.date) visibleWeekLimit = WEEK_MATCH_BATCH;
-  state.dateFilter = chosenCalendarDate = b.dataset.date;
+  state.dateFilter = b.dataset.date;
   rememberCalendarContext();
   renderDateNavigator();
   renderFilters();
@@ -6082,7 +6079,7 @@ if (typeof window !== 'undefined')
   document.addEventListener('click', (event) => {
     if (event.target.closest('[data-empty-matches]')) {
       setBuilderDrawer(false);
-      state.dateFilter = chosenCalendarDate = isoDate(0);
+      state.dateFilter = isoDate(0);
       state.selectedLeagues = [];
       state.filter = 'Tous';
       rememberCalendarContext();
@@ -6090,7 +6087,7 @@ if (typeof window !== 'undefined')
       renderActiveTab();
     }
     if (event.target.closest('[data-empty-upcoming-matches]')) {
-      state.dateFilter = chosenCalendarDate = 'week';
+      state.dateFilter = 'week';
       state.selectedLeagues = [];
       state.filter = 'Tous';
       rememberCalendarContext();

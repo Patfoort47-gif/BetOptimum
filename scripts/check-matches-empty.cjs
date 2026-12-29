@@ -85,12 +85,20 @@ const date = (offset) =>
     await initial.locator(`[data-date="${date(1)}"]`).click();
     await initial.locator('#match-espn-3.match-card').waitFor();
     await initial.reload();
+    await noOddsCard.waitFor();
+    assert.equal(await initial.locator('[data-date].active').getAttribute('data-date'), date(0));
+    await initial.locator(`[data-date="${date(1)}"]`).click();
     await initial.locator('#match-espn-3.match-card').waitFor();
     assert.equal(await initial.locator('[data-date].active').getAttribute('data-date'), date(1));
     await initial.locator('#explore-today').click();
     await noOddsCard.waitFor();
     assert.equal(await initial.locator('[data-date].active').getAttribute('data-date'), date(0));
     await initial.close();
+
+    const nextDay = await page(b, { data: { ...fixtures, matches: [future] } });
+    await nextDay.locator('#match-espn-3.match-card').waitFor();
+    assert.equal(await nextDay.locator('[data-date].active').getAttribute('data-date'), date(1));
+    await nextDay.close();
 
     const badLink = await page(b, { query: '/#joueur-%ZZ' });
     await badLink.locator('.match-card').first().waitFor();
