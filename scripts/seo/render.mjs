@@ -60,7 +60,7 @@ export function renderPage({
 <title>${fullTitle}</title>
 <meta name="description" content="${desc}">
 ${isNotFound ? '' : `<link rel="canonical" href="${canonical}">`}
-${index ? '' : '<meta name="robots" content="noindex,follow">'}
+${index ? '' : path === '/confidentialite/' ? '<meta name="robots" content="noindex">' : '<meta name="robots" content="noindex,follow">'}
 <meta property="og:type" content="${data?.['@type'] === 'Article' ? 'article' : 'website'}">
 <meta property="og:site_name" content="PronoSafe">
 <meta property="og:locale" content="fr_FR">
@@ -86,7 +86,11 @@ ${data ? schema(data) : ''}
 </head>
 <body>
 <a class="skip-link" href="#contenu">Aller au contenu</a>
-<main id="contenu" class="seo-page"${viewEvent ? ` data-measurement-page="${viewEvent}"` : ''}>
+<header class="seo-bar">
+<a href="/"><img src="/icons/favicon.svg" width="32" height="32" alt="">PronoSafe</a>
+<fieldset aria-label="Apparence"><label><input type="radio" name="theme" value="light" data-theme-choice>Clair</label><label><input type="radio" name="theme" value="dark" data-theme-choice>Sombre</label></fieldset>
+</header>
+<main id="contenu" tabindex="-1" class="seo-page"${viewEvent ? ` data-measurement-page="${viewEvent}"` : ''}>
 <nav aria-label="Fil d’Ariane">${trail
     .slice(0, -1)
     .map(([href, name]) => link(href, name))
@@ -96,6 +100,7 @@ ${data ? schema(data) : ''}
 <p>${desc}</p>
 ${body}
 </article>
+<nav class="seo-return" aria-label="Retour à l’application"><a href="/">Calendrier des matchs</a><a href="/#classements">Classements</a><a href="/#bilan-pronos">Résultats du modèle</a></nav>
 <footer>
 <nav aria-label="Explorer PronoSafe">${[
     ['/pronostics-foot/', 'Pronostics'],
@@ -103,11 +108,15 @@ ${body}
     ['/competitions/', 'Compétitions'],
     ['/equipes/', 'Équipes'],
     ['/conseils/', 'Conseils'],
-    ['/performances/', 'Performances']
+    ['/performances/', 'Performances'],
+    ['/methodologie/', 'Méthodologie'],
+    ['/bilan-des-pronostics/', 'Bilan du modèle'],
+    ['/lexique-des-paris/', 'Lexique'],
+    ['/faq/', 'FAQ']
   ]
     .filter(([href]) => href !== path)
     .map(([href, label]) => link(href, label))
-    .join(' · ')}</nav>
+    .join('')}</nav>
 <nav aria-label="Informations et prévention">${[
     ['/etudes/', 'Études'],
     ['/politique-editoriale/', 'Politique éditoriale'],
@@ -118,11 +127,12 @@ ${body}
   ]
     .filter(([href]) => href !== path)
     .map(([href, title]) => link(href, title))
-    .join(' · ')}</nav>
+    .join('')}</nav>
 <p>Paris virtuels · 18+ · Aucune garantie de gain. ${link('/confidentialite/', 'Confidentialité')}</p>
 <button type="button" class="button secondary" data-audience-preferences hidden>Préférences de mesure d’audience</button>
 </footer>
 </main>
+<script type="module" src="/src/core/editorial-theme.js"></script>
 <script type="module" src="/src/core/audience-measurement.js"></script>
 </body>
 </html>`;

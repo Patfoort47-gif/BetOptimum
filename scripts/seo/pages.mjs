@@ -584,10 +584,14 @@ export function seoPages(fixtures, forecasts, history, now = Date.now()) {
     '/competitions/',
     'Compétitions de football',
     'Explorez les calendriers, scores et équipes suivis pour les championnats et coupes de football.',
-    sectionIf(
-      'Compétitions avec résultats et suivi actif',
-      directoryLinks(competitionDirectory.filter((competition) => competition.detailed))
-    ) +
+    sourceDate +
+      paragraph(
+        'Ouvrez une compétition pour retrouver les équipes et les rencontres disponibles. Les scores concernent les matchs terminés. Le classement est daté séparément et peut intégrer des journées antérieures au calendrier affiché.'
+      ) +
+      sectionIf(
+        'Compétitions avec résultats et suivi actif',
+        directoryLinks(competitionDirectory.filter((competition) => competition.detailed))
+      ) +
       sectionIf(
         'Autres compétitions suivies',
         directoryLinks(competitionDirectory.filter((competition) => !competition.detailed))
@@ -645,6 +649,12 @@ export function seoPages(fixtures, forecasts, history, now = Date.now()) {
       name: team.name,
       detailed: played.length >= 3 && Boolean(ranks.length || scheduled.length || analyses.length)
     });
+    const opponents = new Map();
+    for (const match of [...scheduled, ...played]) {
+      const id = String(match.homeId) === team.id ? match.awayId : match.homeId;
+      const opponent = teamPages.get(String(id));
+      if (opponent && opponent.path !== team.path) opponents.set(opponent.path, opponent.name);
+    }
     const coverage = [
       ...(played.length ? ['résultats récents'] : []),
       ...(scheduled.length ? ['prochains matchs'] : []),
@@ -681,6 +691,15 @@ export function seoPages(fixtures, forecasts, history, now = Date.now()) {
               )
         ) +
         sectionIf('Analyses de l’équipe', analyses.length ? matchRows(analyses) : '') +
+        sectionIf(
+          'Comparer avec les adversaires',
+          opponents.size ? links([...opponents].slice(0, 6)) : ''
+        ) +
+        (!played.length
+          ? paragraph(
+              'Aucun score final pour cette équipe dans la période publiée. Le classement peut couvrir une période plus longue que ce calendrier.'
+            )
+          : '') +
         sectionLinks([
           ['/#classements', 'Classements sportifs ESPN'],
           ['/statistiques-football/', 'Lire les moyennes de buts']

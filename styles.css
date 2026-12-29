@@ -3030,3 +3030,13 @@ button.club-ranking:hover {
 .muted-text {
   color: var(--muted);
 }
+
+/* Titre de la page accessible même lorsque le guide est fermé. */
+#dashboard > #home-title {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
