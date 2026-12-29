@@ -19,7 +19,7 @@ const schema = (values) =>
   }).replaceAll('<', '\\u003c')}</script>`;
 
 export const editorialHeader = `<header class="seo-bar">
-<a href="/"><img src="/icons/favicon.svg" width="32" height="32" alt="">PronoSafe</a>
+<a href="/"><img src="/icons/favicon.svg?v=blue477" width="32" height="32" alt="">PronoSafe</a>
 <fieldset aria-label="Apparence"><label><input type="radio" name="theme" value="light" data-theme-choice>Clair</label><label><input type="radio" name="theme" value="dark" data-theme-choice>Sombre</label></fieldset>
 </header>`;
 
@@ -81,7 +81,7 @@ ${isNotFound ? '' : `<meta property="og:url" content="${canonical}">`}
 <meta name="twitter:description" content="${desc}">
 <meta name="twitter:image" content="${socialImage}">
 <meta name="twitter:image:alt" content="${socialImageAlt}">
-<link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
+<link rel="icon" type="image/svg+xml" href="/icons/favicon.svg?v=blue477">
 <script src="/theme-bootstrap.js"></script>
 <link rel="stylesheet" href="/styles.css">
 <link rel="stylesheet" href="/styles/seo.css">
