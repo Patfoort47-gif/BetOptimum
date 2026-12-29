@@ -48,6 +48,9 @@ test('le résultat du test final ne change jamais le choix fait sur la validatio
     const invalid = run();
     assert.notEqual(invalid.status, 0);
     assert.match(invalid.stderr, /Snapshot non prématch/);
+    rows[0].captured = null;
+    await writeFile(file, JSON.stringify({ rows }));
+    assert.match(run().stderr, /Snapshot non prématch/);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

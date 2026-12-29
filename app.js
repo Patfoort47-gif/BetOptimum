@@ -108,9 +108,7 @@ import {
   optimizeCombo,
   comboCandidates,
   selectionResult,
-  settleBet,
   systemLines,
-  settleSystemBet,
   settleTicket,
   quotaUsed,
   quotaRemaining,
@@ -3126,15 +3124,13 @@ function settlePendingBets(results) {
   }
   for (const bet of state.history) {
     if (bet.status !== 'pending' || bet.certified) continue;
-    const system = bet.betType === 'multiple' ? settleSystemBet(bet, results) : null,
-      status = system?.status ?? settleBet(bet, results);
-    if (status === 'pending') continue;
+    const { status, payout } = settleTicket(bet, results);
+    if (status === 'pending' || !Number.isFinite(payout)) continue;
     bet.status = status;
     bet.settledAt = new Date().toISOString();
-    bet.returnAmount =
-      system?.returnAmount ??
-      (status === 'won' ? bet.stake * bet.odds : status === 'void' ? bet.stake : 0);
-    if (bet.returnAmount) state.bankroll += bet.returnAmount;
+    bet.returnAmount = payout;
+    if (payout)
+      state.bankroll = (Math.round(state.bankroll * 100) + Math.round(payout * 100)) / 100;
     settled++;
   }
   if (settled) persist();
