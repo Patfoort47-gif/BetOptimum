@@ -22,7 +22,7 @@
   --banner: #141b36;
   --banner-text: #f7fbff;
   --banner-muted: #c8cfe4;
-  --brand: #ffb47d;
+  --brand: #80baff;
   --on-brand: var(--banner);
   --mint: var(--brand);
   --focus: var(--info);
@@ -120,15 +120,9 @@
     box-shadow: none;
   }
   body .brand-mark rect {
-    fill: var(--brand);
-  }
-  body .brand-mark :is(.brand-shield, .brand-line) {
-    stroke: var(--banner);
-  }
-  .topbar .brand-mark rect {
     fill: var(--navigation-blue);
   }
-  .topbar .brand-mark :is(.brand-shield, .brand-line) {
+  body .brand-mark :is(.brand-shield, .brand-line) {
     stroke: #fff;
   }
   .topbar .brand-name span {

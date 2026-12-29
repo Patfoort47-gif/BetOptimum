@@ -691,13 +691,13 @@ dialog.detail-sheet[open] {
 /* Comparaison du match. Les côtés suivent l’ordre des équipes dans le score. */
 #detail-dialog:has(.sheet-match-head) {
   --home-stat: var(--chart-primary, var(--accent-text));
-  --away-stat: #ffb47d;
+  --away-stat: var(--brand);
   --away-label: var(--brand);
   --score-ink: var(--banner-text);
 }
 :root.light #detail-dialog:has(.sheet-match-head) {
-  --away-stat: #c65a1b;
-  --away-label: #954013;
+  --away-stat: #0077aa;
+  --away-label: #005c94;
 }
 #detail-dialog .detail-head:has(.sheet-match-head) {
   background: var(--banner);
