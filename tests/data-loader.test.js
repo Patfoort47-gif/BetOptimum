@@ -86,3 +86,15 @@ test('BET-370 : une requête partagée marque une seule fois la réception et le
   assert.deepEqual(await first, { matches: [] });
   assert.deepEqual(marks, ['requete', 'corps-recu', 'json-parse']);
 });
+test('BET-479 : la copie de cache reprend exactement le JSON reçu après décodage réussi', async () => {
+  const raw = '{"matches": [ ]}';
+  let captured;
+  const load = createJsonLoader(async (url) => new Response(url === 'ok' ? raw : 'incomplet'));
+  const capture = (body) => {
+    captured = body;
+  };
+  await assert.rejects(load('bad', undefined, capture));
+  assert.equal(captured, undefined);
+  assert.deepEqual(await load('ok', undefined, capture), { matches: [] });
+  assert.equal(captured, raw);
+});

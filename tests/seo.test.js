@@ -4,6 +4,7 @@ import { readFile, mkdtemp, rm, access } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { preparePages } from '../scripts/prepare-pages.mjs';
+import { audit } from '../scripts/audit-pages.mjs';
 import { escapeHtml } from '../src/core/html.js';
 const base = 'https://pronosafe.fr/';
 test('SEO PronoSafe présent dans le HTML initial et cohérent avec le canonique', async () => {
@@ -41,6 +42,9 @@ test('publication avec sitemap sans ancres, robots et image sociale', async () =
   const dir = await mkdtemp(tmpdir() + '/bet-seo-');
   try {
     await preparePages(pathToFileURL(dir + '/'));
+    const inventory = audit(dir);
+    assert.deepEqual(inventory.errors, []);
+    assert.deepEqual(inventory.unreachable, ['/404.html']);
     for (const file of ['sitemap.xml', 'robots.txt', 'icons/pronosafe-social.png'])
       await access(dir + '/' + file);
     const html = await readFile(dir + '/index.html', 'utf8');

@@ -710,21 +710,30 @@ const ICONS = {
 };
 // Listes horizontales (dates, compétitions) : flèches, molette de la souris et sélection gardée visible.
 const scrollers = [];
+let scrollFramePending = false;
 function updateScrollers() {
-  for (const el of scrollers) {
+  if (scrollFramePending) return;
+  if (typeof requestAnimationFrame !== 'function') return syncScrollers();
+  scrollFramePending = true;
+  requestAnimationFrame(syncScrollers);
+}
+function syncScrollers() {
+  scrollFramePending = false;
+  // Lire toutes les dimensions avant de modifier les classes.
+  const positions = scrollers.map((el) => ({
+    el,
+    prev: el.scrollLeft > 4,
+    next: el.scrollLeft + el.clientWidth < el.scrollWidth - 4
+  }));
+  for (const { el, prev, next } of positions) {
     const wrap = el.parentElement;
-    wrap.classList.toggle('can-prev', el.scrollLeft > 4);
-    wrap.classList.toggle('can-next', el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+    wrap.classList.toggle('can-prev', prev);
+    wrap.classList.toggle('can-next', next);
     if (el.id === 'date-navigator')
-      wrap
-        .querySelectorAll('[data-scroll]')
-        .forEach(
-          (button) =>
-            (button.disabled =
-              Number(button.dataset.scroll) < 0
-                ? el.scrollLeft <= 4
-                : el.scrollLeft + el.clientWidth >= el.scrollWidth - 4)
-        );
+      wrap.querySelectorAll('[data-scroll]').forEach((button) => {
+        const disabled = Number(button.dataset.scroll) < 0 ? !prev : !next;
+        if (button.disabled !== disabled) button.disabled = disabled;
+      });
   }
 }
 function revealActive(el, smooth = true) {
@@ -1121,7 +1130,7 @@ function renderFilters() {
         : 'Toutes les compétitions';
   $('#filters').innerHTML =
     `<button class="filter filter-menu ${state.selectedLeagues.length ? 'has-filter' : ''}" data-league-menu aria-haspopup="dialog"><span class="filter-all">${ICONS.all}</span>${competitionLabel}${ICONS.chevron}</button><button class="filter favorite-filter ${state.filter === 'Favoris' ? 'active' : ''}" data-filter="Favoris" aria-pressed="${state.filter === 'Favoris'}" title="Favoris parmi les compétitions sélectionnées">★ Favoris<em>${calendarMatches().filter((m) => inPeriod(m) && selectedCompetition(m) && followsMatch(m)).length}</em></button>${leagues.map((x) => `<span class="filter-wrap"><button class="filter ${state.selectedLeagues.includes(x.name) ? 'active' : ''}" data-filter="${html(x.name)}" aria-pressed="${state.selectedLeagues.includes(x.name)}">${logoTag('league-logo', leagueLogoUrl(x.name), x.name)}${html(x.name)}<em>${x.count}</em></button><button class="favorite-toggle ${state.favoriteLeagues.includes(x.name) ? 'active' : ''}" data-favorite-league="${html(x.name)}" aria-label="${state.favoriteLeagues.includes(x.name) ? 'Retirer' : 'Ajouter'} ${html(x.name)} des favoris">★</button></span>`).join('')}`;
-  renderLeagueMenu();
+  if (leagueDraft) renderLeagueMenu();
   updateScrollers();
 }
 let leagueDraft = null;
@@ -1132,7 +1141,7 @@ function renderLeagueMenu() {
     option = (filter, logo, name, count, label) =>
       `<button class="league-option ${(filter === 'Tous' ? !selected.length : selected.includes(filter)) ? 'active' : ''}" data-filter="${html(filter)}" aria-pressed="${filter === 'Tous' ? !selected.length : selected.includes(filter)}">${logo}<span class="league-text"><strong>${html(name)}</strong><small>${label ?? (count ? `${count} match${count > 1 ? 's' : ''} sur la période` : 'Aucun match sur la période')}</small></span>${(filter === 'Tous' ? !selected.length : selected.includes(filter)) ? ICONS.check : ''}</button>`;
   const options = $('#competition-options');
-  const scrollTop = options.scrollTop;
+  const scrollTop = $('#league-dialog').open ? options.scrollTop : 0;
   if (leagueDraft) {
     const visible = calendarMatches().filter((match) =>
       matchesCurrentFilters(match, selected)
@@ -1156,16 +1165,18 @@ function renderLeagueMenu() {
         ? `<p class="league-group">${title}</p>${items.map((x) => option(x.name, logoTag('league-logo', leagueLogoUrl(x.name), x.name), x.name, x.count)).join('')}`
         : '';
     }).join('');
-  options.scrollTop = scrollTop;
+  if (scrollTop) options.scrollTop = scrollTop;
 }
-const shortDay = (date) =>
-  new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }).format(
-    new Date(`${date}T12:00:00`)
-  );
-const longDay = (date) =>
-  new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(
-    new Date(`${date}T12:00:00`)
-  );
+function dayFormatter(length) {
+  const format = new Intl.DateTimeFormat('fr-FR', {
+    weekday: length,
+    day: 'numeric',
+    month: length
+  });
+  return (date) => format.format(new Date(`${date}T12:00:00`));
+}
+const shortDay = dayFormatter('short');
+const longDay = dayFormatter('long');
 function renderDateNavigator() {
   const days = Array.from({ length: 10 }, (_, i) => isoDate(i - 3));
   if (state.dateFilter !== 'week' && !days.includes(state.dateFilter)) days.push(state.dateFilter);
@@ -1509,7 +1520,7 @@ function predictionCard(
         ) +
         (offer.status === 'stale' ? ' · offre ancienne' : '') +
         (m.oddsCachedMarkets?.includes(p.key) ? ' · offre conservée' : '');
-      return `<button type="button" class="pc-option" data-match="${id}" data-market="${html(p.key)}" data-market-label="${label} · cote réelle ${price} · probabilité estimée ${percent} % · ${detail}" title="${detail}"><span>${label}</span><span class="pc-values"><b>${price}</b> ${percent} %</span></button>`;
+      return `<button type="button" class="pc-option" data-match="${id}" data-market="${html(p.key)}" data-market-label="${label} ${price} ${percent} % · cote réelle et probabilité estimée · ${detail}" title="${detail}"><span>${label}</span> <span class="pc-values"><b>${price}</b> ${percent} %</span></button>`;
     })
     .join('');
   const summary = prematch ? quickSelection(m, best, available) : betting;
@@ -3264,6 +3275,10 @@ function loadLiveFixtures() {
 function renderFixtureNotice() {
   const notice = $('#fixture-network-notice');
   if (!notice) return;
+  $('#matches')?.classList.toggle(
+    'calendar-loading',
+    !fixtureDataLoaded && fixturesStatus === 'loading'
+  );
   const warning = calendarStatus(state.feedDates, fixturesStatus);
   const odds = state.feedDates?.oddsFailure
     ? 'Erreur du fournisseur de cotes.'
@@ -3335,11 +3350,19 @@ async function refreshFixtures() {
       fixturesStatus = 'loading';
       renderMatches();
     }
-    const data = await loadJson('data/fixtures.json', markFixtureNetwork ?? undefined);
+    let fixtureSource;
+    const data = await loadJson('data/fixtures.json', markFixtureNetwork ?? undefined, (body) => {
+      fixtureSource = body;
+    });
     validateFeed(data, state.feedDates?.calendar);
     const version = fixtureVersion(data);
     if (version !== lastFixtureVersion) {
-      if (!fixtureDataLoaded) {
+      if (
+        !fixtureDataLoaded &&
+        (!fixturePreview ||
+          !data.fixtureVersion ||
+          data.fixtureVersion !== $('#calendar-preview')?.dataset.version)
+      ) {
         fixturePreview = null;
         await showFixturePreview(data.matches);
       }
@@ -3347,7 +3370,7 @@ async function refreshFixtures() {
       await prepareFixtureAnalyses(data, version);
       markFixtureNetwork?.('analyse-fin');
       applyFixtureData(data);
-      writeFixtureCache(data);
+      writeFixtureCache(data, fixtureSource);
       restoreSharedTicket();
       lastFixtureVersion = version;
     } else {

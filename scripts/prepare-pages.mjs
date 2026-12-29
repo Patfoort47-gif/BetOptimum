@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { seoPages } from './seo/pages.mjs';
-import { link, list, writePages } from './seo/render.mjs';
+import { editorialHeader, link, list, renderPage, writePages } from './seo/render.mjs';
 import { readForecasts } from './seo/snapshots.mjs';
 import { prerenderModelOverview, prerenderSeo } from './prerender-seo.mjs';
 import { renderPublicPredictionResults } from './prerender-prediction-results.mjs';
@@ -25,6 +25,8 @@ export async function preparePages(out = new URL('../_site/', import.meta.url)) 
       new URL('app.js', root),
       new URL('notification-sw.js', root),
       new URL('src/matches/serie-a-kits.js', root),
+      new URL('src/core/editorial-theme.js', root),
+      new URL('src/core/editorial-ads.js', root),
       new URL('src/core/audience-measurement.js', root)
     ],
     seen = new Set();
@@ -72,6 +74,11 @@ export async function preparePages(out = new URL('../_site/', import.meta.url)) 
     'lexique-des-paris'
   ])
     await cp(new URL(name, root), new URL(name, out), { recursive: true });
+  for (const name of ['bilan-des-pronostics', 'lexique-des-paris']) {
+    const file = new URL(name + '/index.html', out);
+    const template = await readFile(file, 'utf8');
+    await writeFile(file, template.replace('<!-- editorial-header -->', editorialHeader));
+  }
   const publicBilan = new URL('bilan-des-pronostics/index.html', out);
   const predictionHistory = JSON.parse(
     await readFile(new URL('data/predictions-history.json', out), 'utf8')
@@ -138,12 +145,13 @@ export async function preparePages(out = new URL('../_site/', import.meta.url)) 
     const saved = prematchProjection(match, null, null, fixtures.generatedAt);
     if (saved) match.prematchGoals = saved;
   }
+  const fixtureVersion = createHash('sha256').update(JSON.stringify(fixtures)).digest('hex');
   await writeFile(
     new URL('data/fixtures.json', out),
     JSON.stringify({
       ...fixtures,
       matchOffersSchema: 1,
-      fixtureVersion: createHash('sha256').update(JSON.stringify(fixtures)).digest('hex')
+      fixtureVersion
     })
   );
   const preview = fixtures.matches.map(
@@ -181,29 +189,14 @@ export async function preparePages(out = new URL('../_site/', import.meta.url)) 
   await mkdir(privacyDirectory, { recursive: true });
   await writeFile(
     new URL('index.html', privacyDirectory),
-    `<!doctype html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Politique de confidentialité | PronoSafe</title>
-  <meta name="description" content="Découvrez quelles données PronoSafe utilise, comment elles sont conservées et comment exercer vos droits.">
-  <meta name="robots" content="noindex">
-  <link rel="canonical" href="https://pronosafe.fr/confidentialite/">
-  <link rel="icon" href="../icons/favicon.svg?v=blue477" type="image/svg+xml">
-  <link rel="stylesheet" href="../styles.css">
-  <link rel="stylesheet" href="../styles/components.css">
-</head>
-<body>
-  <main class="section-block">
-    <article class="card page-content">
-      <nav aria-label="Navigation"><a href="../">PronoSafe · Accueil</a></nav>
-      <h1>Politique de confidentialité</h1>${privacySections}
-    </article>
-  </main>
-</body>
-</html>
-`
+    renderPage({
+      path: '/confidentialite/',
+      title: 'Politique de confidentialité',
+      description:
+        'Découvrez quelles données PronoSafe utilise, comment elles sont conservées et comment exercer vos droits.',
+      body: privacySections,
+      index: false
+    })
   );
   const pages = seoPages(fixtures, await readForecasts(), predictionHistory);
   // Les fenêtres de l’application et les pages publiques partagent les mêmes textes.
@@ -270,7 +263,7 @@ export async function preparePages(out = new URL('../_site/', import.meta.url)) 
     index.replace(
       '</body>',
       () =>
-        `<script type="application/json" data-generated="${new Date(fixtures.generatedAt).toISOString()}" id="calendar-preview">${JSON.stringify(preview).replaceAll('<', '\\u003c')}</script>\n</body>`
+        `<script type="application/json" data-generated="${new Date(fixtures.generatedAt).toISOString()}" data-version="${fixtureVersion}" id="calendar-preview">${JSON.stringify(preview).replaceAll('<', '\\u003c')}</script>\n</body>`
     )
   );
   await (

@@ -36,3 +36,30 @@
     inset-block-end: calc(78px + env(safe-area-inset-bottom));
   }
 }
+
+.audience-consent {
+  max-height: calc(100dvh - 7rem - env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.audience-consent-actions {
+  flex-wrap: wrap;
+}
+.audience-consent-actions button {
+  min-width: 7rem;
+}
+.page-content #ad-choice {
+  margin-block: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+.page-content #ad-choice summary {
+  padding-block: 1rem;
+  cursor: pointer;
+  font-weight: 700;
+}
+.page-content #ad-choice div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 1rem;
+}

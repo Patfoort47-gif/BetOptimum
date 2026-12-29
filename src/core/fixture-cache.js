@@ -9,13 +9,15 @@ export async function readFixtureCache() {
     return null;
   }
 }
-export async function writeFixtureCache(data) {
+export async function writeFixtureCache(data, source) {
   if (typeof caches === 'undefined' || !data?.matches) return false;
   try {
     const cache = await caches.open(CACHE_NAME);
     await cache.put(
       CACHE_URL,
-      new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json' } })
+      new Response(source ?? JSON.stringify(data), {
+        headers: { 'Content-Type': 'application/json' }
+      })
     );
     return true;
   } catch {

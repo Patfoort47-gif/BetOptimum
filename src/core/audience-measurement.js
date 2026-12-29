@@ -94,9 +94,11 @@ banner.innerHTML = `
   </div>`;
 document.body.append(banner);
 
+let opener;
 for (const trigger of document.querySelectorAll('[data-audience-preferences]')) {
   trigger.hidden = false;
   trigger.addEventListener('click', () => {
+    opener = trigger;
     banner.hidden = false;
     banner.querySelector('button').focus();
   });
@@ -115,6 +117,8 @@ banner.addEventListener('click', (event) => {
     // Le choix s'applique à la page même quand le stockage est indisponible.
   }
   banner.hidden = true;
+  opener?.focus();
+  opener = null;
   if (currentChoice === 'allow') startMeasurement();
   else stopMeasurement();
 });
