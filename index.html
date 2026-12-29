@@ -35,13 +35,14 @@
   <link rel="preconnect" href="https://a.espncdn.com">
   <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg?v=ink1">
   <script src="theme-bootstrap.js?v=ink1"></script>
+  <link rel="modulepreload" href="./src/core/audience-measurement.js?v=product">
   <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css?v=bet430">
   <link id="components-style" rel="stylesheet" href="styles/components.css?v=bet466">
   <link rel="stylesheet" href="style.css?v=ink1">
   <link rel="stylesheet" href="styles/audience-consent.css">
-  <link rel="stylesheet" href="styles/design-system.css?v=blue1">
+  <link rel="stylesheet" href="styles/design-system.css?v=bet478">
 <link rel="manifest" href="./manifest.webmanifest?v=ink1"><link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=bet465">  <meta name="advertising-script" content="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7089768419314636">
 </head>
 <body><a class="skip-link" href="#dashboard">Aller au contenu</a>
@@ -90,7 +91,7 @@
     </nav>
     <div class="workspace">
       <nav id="match-rail" class="match-rail" data-view="matches" aria-label="Fil des matchs"></nav>
-      <section id="matches" class="section-block" data-view="matches" tabindex="-1" aria-labelledby="match-period-title">
+      <section id="matches" class="section-block calendar-loading" data-view="matches" tabindex="-1" aria-labelledby="match-period-title">
         <div class="section-heading">
           <div>
             <p class="eyebrow">CALENDRIER</p>
@@ -552,12 +553,12 @@
 
   <dialog id="theme-dialog" aria-labelledby="theme-title" aria-describedby="theme-description">
     <div class="modal-head"><h2 id="theme-title">Apparence</h2><button class="icon-button" type="button" data-close-dialog aria-label="Fermer">×</button></div>
-    <p id="theme-description" class="muted">Choisissez le thème de l’application.</p>
+    <p id="theme-description" class="muted">Le changement est immédiat.</p>
     <fieldset class="theme-options"><legend>Thème de l’interface</legend>
       <label class="theme-option"><input type="radio" name="theme-choice" value="light" data-theme-choice><span class="theme-card"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><span>Clair</span></span></label>
       <label class="theme-option"><input type="radio" name="theme-choice" value="dark" data-theme-choice><span class="theme-card"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20.5 13A9 9 0 0 1 11 3.5 9 9 0 1 0 20.5 13Z"/></svg><span>Sombre</span></span></label>
     </fieldset>
-    <p class="muted theme-hint">Le thème sombre sportif est appliqué par défaut. Votre choix est conservé sur ce navigateur.</p>
+    <p class="muted theme-hint">Thème sombre par défaut. Votre choix est enregistré sur ce navigateur.</p>
   </dialog>
   <dialog id="install-guide" class="install-guide" aria-labelledby="install-guide-title" aria-describedby="install-guide-intro"><div class="modal-head"><div><p class="eyebrow">VOTRE RACCOURCI</p><h2 id="install-guide-title">Installer PronoSafe</h2></div><button type="button" class="icon-button" data-close-install-guide aria-label="Fermer le guide d’installation" autofocus>×</button></div><p id="install-guide-intro" data-install-intro></p><ol class="install-steps" data-install-steps></ol><p class="install-guide-note">L’ajout se termine dans votre navigateur. Vous gardez le choix de confirmer.</p><button type="button" class="button primary full" data-close-install-guide>J’ai compris</button></dialog>
   <dialog id="detail-dialog" class="sheet detail-sheet" aria-labelledby="detail-title"><div class="detail-head" id="detail-head"></div><div class="detail-tabs" id="detail-tabs" role="tablist" aria-label="Fiche du match"></div><div class="detail-body" id="detail-body" tabindex="0" role="region" aria-label="Détails du match"></div></dialog>
@@ -578,6 +579,6 @@
   <p id="pipeline-health" role="status" class="section-subtitle" hidden></p>
   <div id="toast" role="status" aria-live="polite"></div>
   <script type="module" src="./src/core/audience-measurement.js?v=product"></script>
-  <script type="module" src="app.js?v=matches4"></script>
+  <script type="module" src="app.js?v=bet479"></script>
 </body>
 </html>

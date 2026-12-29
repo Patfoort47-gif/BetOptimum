@@ -1,4 +1,4 @@
-const CACHE = 'betoptimum-shell-pronosafe-v3';
+const CACHE = 'betoptimum-shell-pronosafe-v4';
 self.addEventListener('install', (event) =>
   event.waitUntil(
     (async () => {

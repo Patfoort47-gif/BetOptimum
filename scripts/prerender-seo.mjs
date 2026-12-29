@@ -49,7 +49,7 @@ export function prerenderSeo(html, data, now = Date.now()) {
     throw new Error('Conteneur du calendrier introuvable pour le pré-rendu SEO');
   return html.replace(
     container,
-    `<div id="match-list" class="match-list" aria-live="polite">${prerenderMatches(data, now)}</div>`
+    `<div id="match-list" class="match-list pc-feed" aria-live="polite">${prerenderMatches(data, now)}</div>`
   );
 }
 

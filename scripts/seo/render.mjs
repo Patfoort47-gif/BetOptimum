@@ -18,6 +18,11 @@ const schema = (values) =>
     ...values
   }).replaceAll('<', '\\u003c')}</script>`;
 
+export const editorialHeader = `<header class="seo-bar">
+<a href="/"><img src="/icons/favicon.svg" width="32" height="32" alt="">PronoSafe</a>
+<fieldset aria-label="Apparence"><label><input type="radio" name="theme" value="light" data-theme-choice>Clair</label><label><input type="radio" name="theme" value="dark" data-theme-choice>Sombre</label></fieldset>
+</header>`;
+
 export function renderPage({
   path,
   title,
@@ -86,10 +91,7 @@ ${data ? schema(data) : ''}
 </head>
 <body>
 <a class="skip-link" href="#contenu">Aller au contenu</a>
-<header class="seo-bar">
-<a href="/"><img src="/icons/favicon.svg" width="32" height="32" alt="">PronoSafe</a>
-<fieldset aria-label="Apparence"><label><input type="radio" name="theme" value="light" data-theme-choice>Clair</label><label><input type="radio" name="theme" value="dark" data-theme-choice>Sombre</label></fieldset>
-</header>
+${editorialHeader}
 <main id="contenu" tabindex="-1" class="seo-page"${viewEvent ? ` data-measurement-page="${viewEvent}"` : ''}>
 <nav aria-label="Fil d’Ariane">${trail
     .slice(0, -1)

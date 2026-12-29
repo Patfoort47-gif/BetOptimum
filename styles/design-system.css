@@ -1564,3 +1564,86 @@
     }
   }
 }
+
+/* Espace de lecture entre les deux barres de navigation. */
+:root:has(.topbar) {
+  scroll-padding-block: 5.5rem calc(6rem + env(safe-area-inset-bottom));
+}
+body:has(.topbar) :is(dialog, .card, .section-block) {
+  overflow-wrap: anywhere;
+}
+body dialog[open] {
+  overscroll-behavior: contain;
+  scroll-padding-block: 5rem 1rem;
+}
+#theme-dialog .modal-head {
+  margin-inline: 0;
+  padding-inline: 0;
+  width: 100%;
+}
+#theme-dialog .theme-options {
+  min-inline-size: 0;
+}
+body dialog [data-close-dialog],
+body .section-navigation button,
+body .footer-col :is(button, a),
+body .menu-links button {
+  min-block-size: 44px;
+}
+body .footer-col a {
+  display: inline-flex;
+  align-items: center;
+}
+body:has(.topbar) :is(a, button, input, summary, select, textarea):focus-visible {
+  outline: 3px solid var(--accent-text);
+  outline-offset: 2px;
+}
+#matches .fixture-network-notice {
+  border-inline-start: 4px solid var(--warn);
+  background: var(--surface);
+}
+#matches .fixture-network-notice summary {
+  display: list-item;
+  padding-block: 0.7rem;
+  cursor: pointer;
+  font-weight: 700;
+}
+#matches .fixture-network-details {
+  line-height: 1.55;
+}
+#matches :is(.today-empty, .match-list-error, .empty) {
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  text-align: center;
+}
+#matches .pc-card:focus-within {
+  border-color: var(--accent-text);
+}
+#matches .pc-values,
+.tickets-notice,
+.section-meta {
+  font-variant-numeric: tabular-nums;
+}
+body .section-navigation .active {
+  color: var(--accent-text);
+  font-weight: 750;
+}
+body :is(.modal-head, .section-heading, .onboarding) :is(h1, h2, strong) {
+  text-wrap: balance;
+}
+@media (max-width: 760px) {
+  body #dashboard {
+    padding-block-end: calc(1rem + env(safe-area-inset-bottom));
+  }
+  #matches .pc-card .pc-option {
+    min-height: 44px;
+  }
+  body dialog input:not([type='radio'], [type='checkbox']) {
+    font-size: max(1rem, 16px);
+  }
+  body .footer-col {
+    gap: 0.25rem;
+  }
+}

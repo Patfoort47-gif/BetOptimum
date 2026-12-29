@@ -2960,3 +2960,55 @@ body .brand-mark :is(.brand-shield, .brand-line) {
   ) {
   color: var(--gain, #006840);
 }
+
+/* Le calendrier conserve ses repères pendant le passage de l’aperçu au direct. */
+#matches .date-scroller {
+  min-height: 68px;
+}
+#matches .scroller:has(#filters) {
+  min-height: 44px;
+}
+@media (scripting: enabled) {
+  #matches.calendar-loading::before {
+    content: 'Synchronisation du calendrier…';
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: 46px;
+    margin-block: 8px;
+    padding-inline: 1rem;
+    font-size: 0.875rem;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+}
+#matches #match-list.pc-feed {
+  min-height: min(55vh, 32rem);
+}
+#matches #match-list.pc-feed:not(:has(.match-preview-card)):not(:empty) {
+  min-height: 0;
+}
+#match-list.pc-feed > .match-preview-card {
+  min-block-size: 18rem;
+  display: grid;
+  align-content: center;
+  gap: 0.75rem;
+  padding: clamp(1rem, 3vw, 2rem);
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 18rem;
+}
+#match-list.pc-feed > .analysis-note {
+  grid-column: 1/-1;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:focus-within,
+  body *,
+  body *::before,
+  body *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0s !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

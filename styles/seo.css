@@ -201,3 +201,54 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Couleurs du tableau de bord, sans charger ses composants interactifs. */
+:root {
+  --bg: #101425;
+  --surface: #1b2239;
+  --surface-2: #242d47;
+  --text: #f7f8ff;
+  --muted: #c0c9df;
+  --line: #394461;
+  --line-strong: #8997b6;
+  --accent: #abbaff;
+  --accent-text: var(--accent);
+  --on-accent: #131937;
+}
+:root.light {
+  --bg: #f5f6fb;
+  --surface: #fff;
+  --surface-2: #eff1f9;
+  --text: #161f39;
+  --muted: #505d77;
+  --line: #dce1ee;
+  --line-strong: #717d96;
+  --accent: #394bb6;
+  --accent-text: var(--accent);
+  --on-accent: #fff;
+}
+body {
+  background: var(--bg);
+}
+.seo-page .button.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+  white-space: normal;
+}
+.editorial-page .page-content {
+  gap: 0.625rem;
+  min-width: 0;
+}
+.editorial-page .page-content :is(p, ul) {
+  margin-block: 0.25rem;
+}
+.editorial-page .page-content h2 {
+  margin-top: 1rem;
+}
+.seo-page .button {
+  min-height: 44px;
+}
+.seo-bar a:focus-visible,
+.skip-link:focus {
+  z-index: 2;
+}

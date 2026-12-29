@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { seoPages } from './seo/pages.mjs';
-import { link, list, renderPage, writePages } from './seo/render.mjs';
+import { editorialHeader, link, list, renderPage, writePages } from './seo/render.mjs';
 import { readForecasts } from './seo/snapshots.mjs';
 import { prerenderModelOverview, prerenderSeo } from './prerender-seo.mjs';
 import { renderPublicPredictionResults } from './prerender-prediction-results.mjs';
@@ -26,6 +26,7 @@ export async function preparePages(out = new URL('../_site/', import.meta.url)) 
       new URL('notification-sw.js', root),
       new URL('src/matches/serie-a-kits.js', root),
       new URL('src/core/editorial-theme.js', root),
+      new URL('src/core/editorial-ads.js', root),
       new URL('src/core/audience-measurement.js', root)
     ],
     seen = new Set();
@@ -73,6 +74,11 @@ export async function preparePages(out = new URL('../_site/', import.meta.url)) 
     'lexique-des-paris'
   ])
     await cp(new URL(name, root), new URL(name, out), { recursive: true });
+  for (const name of ['bilan-des-pronostics', 'lexique-des-paris']) {
+    const file = new URL(name + '/index.html', out);
+    const template = await readFile(file, 'utf8');
+    await writeFile(file, template.replace('<!-- editorial-header -->', editorialHeader));
+  }
   const publicBilan = new URL('bilan-des-pronostics/index.html', out);
   const predictionHistory = JSON.parse(
     await readFile(new URL('data/predictions-history.json', out), 'utf8')
@@ -139,12 +145,13 @@ export async function preparePages(out = new URL('../_site/', import.meta.url)) 
     const saved = prematchProjection(match, null, null, fixtures.generatedAt);
     if (saved) match.prematchGoals = saved;
   }
+  const fixtureVersion = createHash('sha256').update(JSON.stringify(fixtures)).digest('hex');
   await writeFile(
     new URL('data/fixtures.json', out),
     JSON.stringify({
       ...fixtures,
       matchOffersSchema: 1,
-      fixtureVersion: createHash('sha256').update(JSON.stringify(fixtures)).digest('hex')
+      fixtureVersion
     })
   );
   const preview = fixtures.matches.map(
@@ -256,7 +263,7 @@ export async function preparePages(out = new URL('../_site/', import.meta.url)) 
     index.replace(
       '</body>',
       () =>
-        `<script type="application/json" data-generated="${new Date(fixtures.generatedAt).toISOString()}" id="calendar-preview">${JSON.stringify(preview).replaceAll('<', '\\u003c')}</script>\n</body>`
+        `<script type="application/json" data-generated="${new Date(fixtures.generatedAt).toISOString()}" data-version="${fixtureVersion}" id="calendar-preview">${JSON.stringify(preview).replaceAll('<', '\\u003c')}</script>\n</body>`
     )
   );
   await (

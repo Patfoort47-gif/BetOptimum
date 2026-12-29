@@ -29,12 +29,16 @@
   <link rel="stylesheet" href="../styles/components.css?v=bet430">
   <link rel="stylesheet" href="../style.css?v=bet465">
   <link rel="stylesheet" href="../styles/audience-consent.css">
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7089768419314636" crossorigin="anonymous"></script>
+  <meta name="advertising-script" content="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7089768419314636">
+  <link rel="stylesheet" href="../styles/seo.css">
+  <script type="module" src="../src/core/editorial-theme.js"></script>
 </head>
 <body>
-  <main class="section-block editorial-page">
-    <article class="card page-content">
-      <nav aria-label="Navigation"><a href="../">PronoSafe · Accueil</a></nav>
+  <a class="skip-link" href="#contenu">Aller au contenu</a>
+  <!-- editorial-header -->
+  <main id="contenu" tabindex="-1" class="section-block editorial-page seo-page">
+    <article class="card page-content seo-content">
+      <nav aria-label="Navigation"><a href="../">Calendrier</a><a href="/methodologie/">Méthodologie</a><a href="/performances/">Performances</a></nav>
       <h1>Résultats des pronostics foot</h1>
       <p>La cote moyenne regroupe les offres réelles pour une même sélection. Il faut 10 bookmakers distincts au minimum et une cote supérieure à 1,15 pour un conseil. Une cote estimée par le modèle reste théorique. Une cote expire exactement 48 h après le relevé le plus ancien de sa moyenne. Sans date vérifiable, elle reste indisponible. Les tickets passés conservent leurs cotes enregistrées.</p>
       <p>Consultez les pronostics foot archivés par PronoSafe depuis le 1er novembre 2026 et découvrez quelles cotes et mises entrent dans le calcul du ROI simulé.</p>
@@ -64,6 +68,13 @@
       <p><a href="../lexique-des-paris/">Comprendre les cotes et la value</a></p>
       <p class="muted">Simulation sans argent réel · Paris virtuels · 18+ · Aucune garantie de gain.</p>
       <button type="button" class="button secondary" data-audience-preferences hidden>Préférences de mesure d’audience</button>
+    <details id="ad-choice">
+        <summary>Préférences publicitaires</summary>
+        <p role="status"></p>
+        <span>Avec votre accord, Google AdSense peut utiliser des cookies publicitaires. <a href="/confidentialite/#stockage">En savoir plus</a></span>
+        <div><button class="button secondary" type="button" data-ads="yes">Autoriser AdSense</button>
+        <button class="button secondary" type="button" data-ads="no">Refuser ou retirer</button></div>
+      </details>
     </article>
   </main>
   <!-- Horizontal -->
@@ -73,6 +84,7 @@
        data-ad-slot="2485191247"
        data-ad-format="auto"
        data-full-width-responsive="true"></ins>
+  <script type="module" src="../src/core/editorial-ads.js"></script>
   <script src="../horizontal-ad.js"></script>
   <script type="module" src="../src/core/audience-measurement.js"></script>
 </body>
