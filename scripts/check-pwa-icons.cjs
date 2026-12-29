@@ -6,8 +6,8 @@ const assert = require('node:assert/strict'),
   for (const icon of manifest.icons) assert.ok(fs.existsSync('_site/' + icon.src.split('?')[0]));
   const cached = JSON.parse(fs.readFileSync('_site/offline-assets.json', 'utf8'));
   for (const name of [
-    'icons/favicon.svg?v=bet465',
-    'icons/apple-touch-icon.png?v=bet465',
+    'icons/favicon.svg?v=blue477',
+    'icons/apple-touch-icon.png?v=blue477',
     ...manifest.icons.map((i) => i.src)
   ])
     assert.ok(cached.includes(name), name);

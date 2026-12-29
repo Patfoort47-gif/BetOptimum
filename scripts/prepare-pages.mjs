@@ -190,7 +190,7 @@ export async function preparePages(out = new URL('../_site/', import.meta.url)) 
   <meta name="description" content="Découvrez quelles données PronoSafe utilise, comment elles sont conservées et comment exercer vos droits.">
   <meta name="robots" content="noindex">
   <link rel="canonical" href="https://pronosafe.fr/confidentialite/">
-  <link rel="icon" href="../icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../icons/favicon.svg?v=blue477" type="image/svg+xml">
   <link rel="stylesheet" href="../styles.css">
   <link rel="stylesheet" href="../styles/components.css">
 </head>
@@ -285,12 +285,12 @@ export async function preparePages(out = new URL('../_site/', import.meta.url)) 
       'styles/components.css',
       'styles/audience-consent.css',
       'styles/design-system.css',
-      'manifest.webmanifest?v=ink1',
-      'icons/favicon.svg?v=ink1',
-      'icons/icon-192x192.png?v=bet465',
-      'icons/icon-512x512.png?v=bet465',
-      'icons/icon-maskable.png?v=bet465',
-      'icons/apple-touch-icon.png?v=bet465',
+      'manifest.webmanifest?v=blue477',
+      'icons/favicon.svg?v=blue477',
+      'icons/icon-192x192.png?v=blue477',
+      'icons/icon-512x512.png?v=blue477',
+      'icons/icon-maskable.png?v=blue477',
+      'icons/apple-touch-icon.png?v=blue477',
       'icons/app-192.png',
       'icons/app-512.png',
       'fonts/plus-jakarta-sans-latin-wght-normal.woff2',
