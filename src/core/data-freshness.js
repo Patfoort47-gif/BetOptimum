@@ -92,3 +92,11 @@ export function currentOffersOnly(offers, keys, now = Date.now()) {
     })
     .filter((row) => keys.some((key) => Number(row[key]) > 1));
 }
+
+export function previewFreshness(calendar, scores, now = Date.now()) {
+  const format = (timestamp, kind) => {
+    const { status, label } = sourceFreshness(timestamp, kind, now);
+    return status === 'stale' ? 'mise à jour en retard · ' + label : label;
+  };
+  return `Calendrier · ${format(calendar, 'calendar')} · Scores · ${format(scores, 'scores')}`;
+}

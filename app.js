@@ -99,8 +99,13 @@ import {
   publicPredictionHistory
 } from './src/history/prediction-report.js?v=edge-stakes';
 import { calendarStatus, validateFeed } from './src/core/calendar-status.js';
-import { freshness, selectionFreshness, sourceFreshness } from './src/core/data-freshness.js';
-import { initAnalytics } from './src/history/analytics.js?v=bet463b';
+import {
+  freshness,
+  previewFreshness,
+  selectionFreshness,
+  sourceFreshness
+} from './src/core/data-freshness.js';
+
 import {
   analyseMatch,
   recommendedMarket,
@@ -361,6 +366,7 @@ const loadJson = createJsonLoader(),
 const WEEK_MATCH_BATCH = 8;
 let lastFixtureVersion = null,
   fixturePreview = null,
+  previewSource = '',
   fixtureAnalyses = new Map(),
   visibleWeekLimit = WEEK_MATCH_BATCH,
   fixtureRefresh = null,
@@ -1178,21 +1184,19 @@ const longDay = dayFormatter('long');
 function renderDateNavigator() {
   const days = Array.from({ length: 10 }, (_, i) => isoDate(i - 3));
   if (state.dateFilter !== 'week' && !days.includes(state.dateFilter)) days.push(state.dateFilter);
-  $('#date-navigator').innerHTML =
-    `<button class="date-chip week ${state.dateFilter === 'week' ? 'active' : ''}" data-date="week" aria-pressed="${state.dateFilter === 'week'}"><strong>7 jours</strong><span>À venir</span></button>${days
-      .map((date, i) => {
-        const offset = i < 10 ? i - 3 : null,
-          label =
-            offset === 0
-              ? "Aujourd'hui"
-              : offset === -1
-                ? 'Hier'
-                : offset === 1
-                  ? 'Demain'
-                  : shortDay(date).split(' ')[0];
-        return `<button class="date-chip ${state.dateFilter === date ? 'active' : ''}" data-date="${date}" aria-pressed="${state.dateFilter === date}"><strong aria-label="${label}">${shortDay(date).split(' ')[0]}</strong><span>${shortDay(date).split(' ').slice(1).join(' ')}</span></button>`;
-      })
-      .join('')}`;
+  const navigator = $('#date-navigator');
+  const signature = days.join(',') + ':' + state.dateFilter;
+  if (navigator.dataset?.calendar === signature) return;
+  if (navigator.dataset) navigator.dataset.calendar = signature;
+  navigator.innerHTML = `<button class="date-chip week ${state.dateFilter === 'week' ? 'active' : ''}" data-date="week" aria-pressed="${state.dateFilter === 'week'}"><strong>7 jours</strong><span>À venir</span></button>${days
+    .map((date, i) => {
+      const [weekday, ...rest] = shortDay(date).split(' '),
+        offset = i < 10 ? i - 3 : null,
+        label =
+          offset === 0 ? "Aujourd'hui" : offset === -1 ? 'Hier' : offset === 1 ? 'Demain' : weekday;
+      return `<button class="date-chip ${state.dateFilter === date ? 'active' : ''}" data-date="${date}" aria-pressed="${state.dateFilter === date}"><strong aria-label="${label}">${weekday}</strong><span>${rest.join(' ')}</span></button>`;
+    })
+    .join('')}`;
 }
 const followsMatch = (match) =>
   state.favoriteLeagues.includes(match.league) ||
@@ -1403,7 +1407,7 @@ function reconcileMatchCards(markup) {
   template.innerHTML = markup;
   const next = [...template.content.children];
   if (!next.every((node) => node.matches('.match-card'))) {
-    box.innerHTML = markup;
+    box.replaceChildren(template.content);
     cardMarkup.clear();
     return;
   }
@@ -1658,7 +1662,7 @@ function renderMatches() {
             : match.completed
               ? `Score final · ${match.homeScore} : ${match.awayScore}`
               : match.time;
-          return `<article id="match-${html(match.id)}" data-id="${html(match.id)}" class="card match-preview-card"><p>${html(match.league)} · ${longDay(match.date)}</p><h3>${html(match.home)} – ${html(match.away)}</h3><p>${html(status)}</p><small>Analyses en cours de chargement…</small></article>`;
+          return `<article id="match-${html(match.id)}" data-id="${html(match.id)}" class="card match-preview-card"><p>${html(match.league)} · ${longDay(match.date)}</p><h3>${html(match.home)} – ${html(match.away)}</h3><p>${html(status)}</p><small>Aperçu en cours de vérification · ${html(previewSource)}</small></article>`;
         })
         .join('') || (showTodayEmpty ? '' : matchListEmpty())
     );
@@ -1936,14 +1940,30 @@ function renderPerformance() {
 $('#retry-predictions')?.addEventListener('click', () => {
   loadPredictionArchive(true);
 });
-const analytics = initAnalytics($('#prediction-analytics'), {
-  onPeriod: () => {
-    state.predictionPage = 1;
-    renderPredictionStats();
-  }
-});
+let analytics, analyticsLoading;
+function loadAnalytics() {
+  if (analytics || analyticsLoading) return;
+  analyticsLoading = import('./src/history/analytics.js?v=bet463b')
+    .then(({ initAnalytics }) => {
+      analytics = initAnalytics($('#prediction-analytics'), {
+        onPeriod: () => {
+          state.predictionPage = 1;
+          renderPredictionStats();
+        }
+      });
+
+      if (activeTab === 'predictions' && archiveLoadedAt)
+        analytics.render({ ...state, predictionHistory: publicForecastArchive });
+    })
+    .catch(() => {
+      analyticsLoading = null;
+      const box = $('#prediction-analytics');
+      if (box) box.textContent = 'Graphiques indisponibles. Rechargez la page pour réessayer.';
+    });
+}
 function renderPredictionStats() {
   if (activeTab !== 'predictions') return;
+  loadAnalytics();
   const status = $('#prediction-load-status');
   const retry = $('#retry-predictions');
   if (retry) retry.disabled = archiveStatus === 'loading';
@@ -1979,7 +1999,7 @@ function renderPredictionStats() {
   const content = $('#prediction-content');
   if (content) content.hidden = !archiveLoadedAt;
   if (!archiveLoadedAt) return;
-  analytics.render({ ...state, predictionHistory: publicForecastArchive });
+  analytics?.render({ ...state, predictionHistory: publicForecastArchive });
   const allItems = publicPredictionHistory(publicForecastArchive).filter((item) =>
       ['won', 'lost'].includes(item.status)
     ),
@@ -3303,8 +3323,9 @@ function renderFixtureNotice() {
 function resumeFixtures() {
   if (!document.hidden && Date.now() - lastFixtureRequestAt >= 60000) loadLiveFixtures();
 }
-async function showFixturePreview(matches) {
+async function showFixturePreview(matches, generatedAt, scoresAt) {
   if (fixtureDataLoaded || fixturePreview) return;
+  previewSource = previewFreshness(generatedAt, scoresAt);
   fixturePreview = matches;
   const calendarDateChanged = chooseInitialCalendarDate();
   if (activeTab !== 'matches') return;
@@ -3353,6 +3374,7 @@ async function refreshFixtures() {
     validateFeed(data, state.feedDates?.calendar);
     const version = fixtureVersion(data);
     if (version !== lastFixtureVersion) {
+      let previewPaint;
       if (
         !fixtureDataLoaded &&
         (!fixturePreview ||
@@ -3360,10 +3382,12 @@ async function refreshFixtures() {
           data.fixtureVersion !== $('#calendar-preview')?.dataset.version)
       ) {
         fixturePreview = null;
-        await showFixturePreview(data.matches);
+        // La date est choisie avant la première attente. Le worker peut démarrer pendant le rendu.
+        previewPaint = showFixturePreview(data.matches, data.generatedAt, data.scoresUpdatedAt);
+        if (typeof Worker === 'undefined') await previewPaint;
       }
       markFixtureNetwork?.('analyse-debut');
-      await prepareFixtureAnalyses(data, version);
+      await Promise.all([previewPaint, prepareFixtureAnalyses(data, version)]);
       markFixtureNetwork?.('analyse-fin');
       applyFixtureData(data);
       writeFixtureCache(data, fixtureSource);
@@ -5654,7 +5678,7 @@ readFixtureCache()
     if (!Array.isArray(cached?.matches) || fixtureDataLoaded) return;
     validateFeed(cached);
     mobileDiagnostics?.mark('cache-lu');
-    await showFixturePreview(cached.matches);
+    await showFixturePreview(cached.matches, cached.generatedAt, cached.scoresUpdatedAt);
     mobileDiagnostics?.mark('cache-analyse-debut');
     await prepareFixtureAnalyses(cached, fixtureVersion(cached));
     mobileDiagnostics?.mark('cache-analyse-fin');
@@ -5755,7 +5779,7 @@ if (typeof window !== 'undefined') {
     try {
       const matches = JSON.parse(preview.textContent);
       if (Array.isArray(matches) && sourceFreshness(preview.dataset.generated).status === 'fresh')
-        showFixturePreview(matches);
+        showFixturePreview(matches, preview.dataset.generated);
     } catch {
       // Le calendrier complet reste la source de repli.
     }

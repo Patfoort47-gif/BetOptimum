@@ -1,6 +1,6 @@
 /* Thème PronoSafe. Le sélecteur d’activation est indépendant des composants.
    Réutilise les dimensions, polices et durées de style.css. */
-:root:has(.topbar) {
+:root.pronosafe-app {
   --navigation-blue: #1755c9;
   --bg: #101425;
   --surface: #1b2239;
@@ -629,7 +629,7 @@
 }
 
 /* BET-467 · La même ancre précède les filtres au clavier et au toucher. */
-:root:has(.topbar) {
+:root.pronosafe-app {
   body #matches > #analyses {
     order: 4;
     margin-block: var(--space-2);
@@ -845,7 +845,7 @@
 }
 
 /* Cartes partagées par Matchs et Pronostics. */
-:root:has(.topbar) #matches #match-list.pc-feed {
+:root.pronosafe-app #matches #match-list.pc-feed {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 385px), 1fr));
   align-items: start;
@@ -1055,7 +1055,7 @@
     }
   }
 }
-:root:has(.topbar) #matches #match-list.pc-feed {
+:root.pronosafe-app #matches #match-list.pc-feed {
   .pc-card {
     padding: 0;
     gap: 0;
@@ -1090,7 +1090,7 @@
   }
 }
 
-:root:has(.topbar) #matches #match-list.pc-feed {
+:root.pronosafe-app #matches #match-list.pc-feed {
   .pc-odds > summary {
     justify-content: flex-end;
   }
@@ -1118,7 +1118,7 @@
     line-height: 1.4;
   }
 }
-:root:has(.topbar) #matches #match-list.pc-feed {
+:root.pronosafe-app #matches #match-list.pc-feed {
   row-gap: 22px;
   margin-top: 12px;
   .pc-photo .crest.no-logo::after {
@@ -1164,7 +1164,7 @@
 }
 
 /* Mes tickets */
-:root:has(.topbar) #bankroll {
+:root.pronosafe-app #bankroll {
   max-width: none;
   margin-inline: auto;
   width: 100%;
@@ -1566,10 +1566,10 @@
 }
 
 /* Espace de lecture entre les deux barres de navigation. */
-:root:has(.topbar) {
+:root.pronosafe-app {
   scroll-padding-block: 5.5rem calc(6rem + env(safe-area-inset-bottom));
 }
-body:has(.topbar) :is(dialog, .card, .section-block) {
+body.pronosafe-app :is(dialog, .card, .section-block) {
   overflow-wrap: anywhere;
 }
 body dialog[open] {
@@ -1594,7 +1594,7 @@ body .footer-col a {
   display: inline-flex;
   align-items: center;
 }
-body:has(.topbar) :is(a, button, input, summary, select, textarea):focus-visible {
+body.pronosafe-app :is(a, button, input, summary, select, textarea):focus-visible {
   outline: 3px solid var(--accent-text);
   outline-offset: 2px;
 }
@@ -1645,5 +1645,12 @@ body :is(.modal-head, .section-heading, .onboarding) :is(h1, h2, strong) {
   }
   body .footer-col {
     gap: 0.25rem;
+  }
+}
+
+/* Réserver les deux cartes de chargement dès le HTML, même si le flux est ancien. */
+@media (scripting: enabled) and (max-width: 767px) {
+  :root.pronosafe-app #matches.calendar-loading #match-list.pc-feed {
+    min-height: 540px;
   }
 }

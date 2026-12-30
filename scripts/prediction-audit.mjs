@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { forecastMatch } from '../src/model/prediction-model.js';
 import { teamForm } from '../src/matches/team-form.js';
+import { selectionBookmakerCount } from '../src/model/quote-policy.js';
 import { selectionSnapshot } from '../src/model/selection-snapshot.js';
 
 const directory = 'prediction-audit';
@@ -99,6 +100,7 @@ export function capturePrediction(match, schedule, history, now, revision) {
   );
   const pick = selectionSnapshot(inputs, null, now);
   if (!pick) return null;
+  const prices = offers.filter((o) => Number(o[pick.key]) > 1);
   const forecast = forecastMatch(inputs, { includeExtended: true });
   return packaged({
     matchId: match.id,
@@ -122,10 +124,34 @@ export function capturePrediction(match, schedule, history, now, revision) {
         }))
       ])
     ),
+    quoteEvidence: {
+      key: pick.key,
+      bookmakerCount: selectionBookmakerCount(inputs, pick.key),
+      sources: [...new Set(prices.map((o) => o[pick.key + 'Source']).filter(Boolean))],
+      oldestAt: iso(Math.min(...prices.map((o) => time(o[pick.key + 'UpdatedAt']))))
+    },
     oddsObservedBy: iso(now),
     inputs,
     pick
   });
+}
+
+// Le journal hors Pages conserve le vecteur intégral et les offres individuelles.
+export function publishedEvidence(journal) {
+  const { snapshot: s, snapshotHash } = journal;
+  if (!s.quoteEvidence) return s.probabilities;
+  return {
+    ...s.probabilities,
+    evidence: {
+      snapshotHash,
+      ...predictionChronology(null, journal),
+      ...s.quoteEvidence,
+      capturedAt: s.createdAt,
+      kickoff: s.kickoff,
+      odd: s.pick.odd,
+      probability: s.pick.probability
+    }
+  };
 }
 
 export function replayPrediction(snapshot) {

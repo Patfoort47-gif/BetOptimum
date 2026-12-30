@@ -10,6 +10,7 @@ import { teamForm, teamFormGames } from '../src/matches/team-form.js';
 import { enrichHalfTimeResults } from './h1-results.mjs';
 import { execFileSync } from 'node:child_process';
 import {
+  publishedEvidence,
   espnSchedule,
   recordMatchPrediction,
   retainLegacyPrediction
@@ -464,8 +465,7 @@ for (const match of unique) {
     !journal.events.some((event) => event.type === 'publication')
   )
     awaitedPublications.add(match.id);
-  else if (journal && !journal.snapshot.legacy)
-    published.set(match.id, journal.snapshot.probabilities);
+  else if (journal && !journal.snapshot.legacy) published.set(match.id, publishedEvidence(journal));
   match.preview = buildMatchPreview(match);
   match.quoteTracking = trackClosingOdds(match, previous);
   enriched.push(match);

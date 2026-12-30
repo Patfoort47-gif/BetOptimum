@@ -127,6 +127,16 @@ export function reconcilePredictions(history, matches, results, at, published = 
     const probabilities = published.get(match.id);
     if (!match.id || ids.has(match.id) || !pick?.key || (!byId.has(match.id) && !probabilities))
       continue;
+    const evidence = probabilities?.evidence;
+    if (
+      evidence &&
+      (evidence.key !== pick.key ||
+        evidence.capturedAt !== pick.capturedAt ||
+        evidence.odd !== pick.odd ||
+        evidence.probability !== pick.probability ||
+        evidence.snapshotHash !== match.predictionHash)
+    )
+      throw Error('Sélection publiée incohérente ' + match.id);
     ids.add(match.id);
     archive.push({
       id: match.id,
@@ -148,7 +158,9 @@ export function reconcilePredictions(history, matches, results, at, published = 
         : {}),
       status: 'pending',
       ...predictionProvenance(pick, match),
-      quoteTracking: match.quoteTracking ?? null
+      ...(evidence ? { publication: evidence, trackedKey: match.quoteTracking?.key ?? null } : {}),
+      quoteTracking:
+        evidence && match.quoteTracking?.key !== pick.key ? null : (match.quoteTracking ?? null)
     });
   }
   return archive
