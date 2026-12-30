@@ -47,3 +47,17 @@ test('offres : date manquante ne devient pas fraîche après téléchargement', 
     'stale'
   );
 });
+
+test('BET-483 : distinguer un calendrier récent des scores périmés en aperçu', async () => {
+  const { previewFreshness } = await import('../src/core/data-freshness.js');
+  const now = Date.parse('2026-10-30T12:00:00Z');
+  const at = '2026-10-30T10:00:00Z';
+  assert.match(
+    previewFreshness(at, at, now),
+    /Calendrier · [^·]+ · [^·]+ · Scores · mise à jour en retard/
+  );
+  assert.match(
+    previewFreshness(null, null, now),
+    /Calendrier · date inconnue · Scores · date inconnue/
+  );
+});

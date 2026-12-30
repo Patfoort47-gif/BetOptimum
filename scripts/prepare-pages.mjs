@@ -18,6 +18,10 @@ import {
 import { validateFixtureIndex } from './fixture-files.mjs';
 import { prematchProjection } from '../src/matches/match-insights.js';
 const root = new URL('../', import.meta.url);
+// Les lignes continuées peuvent contenir une chaîne dont les espaces sont significatifs.
+export function compactStyles(css) {
+  return /\\[\r\n]/.test(css) ? css : css.replace(/^[ \t]+/gm, '');
+}
 export async function preparePages(out = new URL('../_site/', import.meta.url)) {
   await rm(out, { recursive: true, force: true });
   await mkdir(out, { recursive: true });
@@ -74,6 +78,15 @@ export async function preparePages(out = new URL('../_site/', import.meta.url)) 
     'lexique-des-paris'
   ])
     await cp(new URL(name, root), new URL(name, out), { recursive: true });
+  for (const name of [
+    'styles.css',
+    'style.css',
+    'styles/components.css',
+    'styles/design-system.css'
+  ]) {
+    const file = new URL(name, out);
+    await writeFile(file, compactStyles(await readFile(file, 'utf8')));
+  }
   for (const name of ['bilan-des-pronostics', 'lexique-des-paris']) {
     const file = new URL(name + '/index.html', out);
     const template = await readFile(file, 'utf8');

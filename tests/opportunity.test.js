@@ -106,3 +106,24 @@ test('échec du Worker : repli coopératif sans bloquer le chargement', async ()
     { WorkerClass: BrokenWorker }
   );
 });
+test('BET-483 : une seule affiche riche passe au worker et conserve son résultat', async () => {
+  const m = {
+    ...match(),
+    id: 'rich',
+    odds: {
+      ...match().odds,
+      ...Object.fromEntries(Array.from({ length: 50 }, (_, i) => ['extra' + i, 2]))
+    }
+  };
+  let calls = 0;
+  class Worker {
+    postMessage([input]) {
+      calls++;
+      this.onmessage({ data: { results: [analyseMatch(structuredClone(input))] } });
+    }
+    terminate() {}
+  }
+  await prepareAnalyses([m], { WorkerClass: Worker });
+  assert.equal(calls, 1);
+  assert.deepEqual(analyseMatch(m), analyseMatch(m, Date.now()));
+});

@@ -1,5 +1,6 @@
 import { updateForecasts } from './seo/snapshots.mjs';
 import {
+  publishedEvidence,
   espnSchedule,
   recordMatchPrediction,
   retainLegacyPrediction
@@ -85,7 +86,7 @@ for (const match of data.matches ?? []) {
     !journal.snapshot.legacy &&
     journal.events.some((event) => event.type === 'publication')
   )
-    published.set(match.id, journal.snapshot.probabilities);
+    published.set(match.id, publishedEvidence(journal));
   if (
     !journal ||
     journal.snapshot.legacy ||

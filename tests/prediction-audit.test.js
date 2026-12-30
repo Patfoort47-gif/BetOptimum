@@ -219,3 +219,42 @@ test('une sélection héritée réapparaît sans nouvelle capture ni datation de
   assert.equal((await readPredictionJournal(match.id, dir)).events.length, 0);
   assert.equal(predictionChronology(null, old).status, 'legacy-recorded-before-kickoff');
 });
+test('BET-485 : preuve de cote figée, publication et identité du marché', async (t) => {
+  const { publishedEvidence } = await import('../scripts/prediction-audit.mjs');
+  const { reconcilePredictions } = await import('../scripts/historical-settlement.mjs');
+  const { match, journal, dir } = await setup(t);
+  const proof = journal.snapshot.quoteEvidence;
+  assert.equal(proof.key, match.suggestedPick.key);
+  assert.ok(proof.bookmakerCount >= 10);
+  assert.ok(Date.parse(proof.oldestAt) <= now);
+  await confirmPredictions([match], { at: iso(now + 500), artifactId: 'run-test' }, dir);
+  const data = publishedEvidence(await readPredictionJournal(match.id, dir));
+  const record = () =>
+    reconcilePredictions([], [match], [], iso(now + 1000), new Map([[match.id, data]]));
+  assert.equal(record()[0].publication.firstPublishedAt, iso(now + 500));
+  match.suggestedPick = { ...match.suggestedPick, key: 'wrong' };
+  assert.throws(record, /incohérente/);
+});
+test('BET-485 : signaler toutes les anomalies, exclure les deux doublons', async () => {
+  const { quality } = await import('../scripts/forecast-quality.mjs');
+  const row = {
+    id: 'a',
+    key: 'invalid',
+    probability: 2,
+    quoteTracking: { key: 'away' },
+    capturedAt: iso(end),
+    kickoff: iso(end)
+  };
+  const report = await quality([row, { ...row, capturedAt: null }], async () => null);
+  for (const k of [
+    'duplicate',
+    'marketOrScore',
+    'trackingMismatch',
+    'probability',
+    'timing',
+    'missingVector'
+  ])
+    assert.equal(report.counts[k], 2);
+  assert.equal(report.counts.missingCapture, 1);
+  assert.deepEqual(report.verified, []);
+});

@@ -92,3 +92,10 @@ test('BET-363 : les trois publications partagent la protection et le calendrier 
   );
   assert.match(action, /steps\.upload\.outputs\.artifact_id/);
 });
+test('BET-483 : conserver chaînes, espaces internes et lignes CSS continuées', async () => {
+  const { compactStyles } = await import('../scripts/prepare-pages.mjs');
+  const css = '  a b {\n    content: "a  b";\n  }';
+  assert.equal(compactStyles(css), 'a b {\ncontent: "a  b";\n}');
+  const continued = 'a { content: "a' + '\\' + '\n   b"; }';
+  assert.equal(compactStyles(continued), continued);
+});
