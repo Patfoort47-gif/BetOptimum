@@ -63,3 +63,8 @@
   gap: 0.5rem;
   margin-block: 1rem;
 }
+
+/* Présenter les deux choix séparément, quel que soit l’ordre des modules. */
+body:has(.audience-consent:not(.ad-consent, [hidden])) .ad-consent {
+  display: none;
+}
