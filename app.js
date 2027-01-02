@@ -107,6 +107,7 @@ import { calendarStatus, validateFeed } from './src/core/calendar-status.js';
 import {
   freshness,
   previewFreshness,
+  scoreUpdateLabel,
   selectionFreshness,
   sourceFreshness
 } from './src/core/data-freshness.js';
@@ -3331,10 +3332,9 @@ function applyFixtureData(data, cached = false) {
 }
 function renderFixtureSource(data, cached = false) {
   const updated = sourceFreshness(data.generatedAt, 'calendar'),
-    scoresUpdated = sourceFreshness(data.scoresUpdatedAt, 'scores'),
     coverage = data.coverage ?? {};
   $('#data-source').innerHTML =
-    `<span class="source-dot ${cached ? 'loading' : 'live'}"></span> ${cached ? 'Cache local instantané' : 'Données réelles'} · ${coverage.statsMatches ?? 0} matchs analysés · ${data.oddsHealth ? html(oddsHealthLabel(data.oddsHealth)) : `${coverage.oddsMatches ?? 0} avec cotes`} · calendrier ${html(updated.label)}${updated.status === 'stale' ? ' · ancien' : ''} · scores ${html(scoresUpdated.label)}${scoresUpdated.status === 'stale' ? ' · anciens' : ''}`;
+    `<span class="source-dot ${cached ? 'loading' : 'live'}"></span> ${cached ? 'Cache local instantané' : 'Données réelles'} · ${coverage.statsMatches ?? 0} matchs analysés · ${data.oddsHealth ? html(oddsHealthLabel(data.oddsHealth)) : `${coverage.oddsMatches ?? 0} avec cotes`} · calendrier ${html(updated.label)}${updated.status === 'stale' ? ' · ancien' : ''} · ${html(scoreUpdateLabel(data.scoresUpdatedAt))}`;
 }
 async function loadPredictionArchive(force = false) {
   if (!force && archiveLoadedAt && Date.now() - archiveLoadedAt < 5 * 60 * 1000) return;
@@ -3389,7 +3389,9 @@ function renderFixtureNotice() {
       ? 'Flux de cotes périmé.'
       : '';
   const scores =
-    sourceFreshness(state.feedDates?.scores, 'scores').status === 'stale' ? 'Scores périmés.' : '';
+    sourceFreshness(state.feedDates?.scores, 'scores').status === 'stale'
+      ? 'Actualisation des scores en retard.'
+      : '';
   notice.hidden = !fixtureDataLoaded || !(warning || odds || scores);
   if (notice.hidden) return;
   notice.querySelector('summary span').textContent = [warning, odds, scores]

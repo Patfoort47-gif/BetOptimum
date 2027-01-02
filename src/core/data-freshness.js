@@ -100,3 +100,10 @@ export function previewFreshness(calendar, scores, now = Date.now()) {
   };
   return `Calendrier · ${format(calendar, 'calendar')} · Scores · ${format(scores, 'scores')}`;
 }
+
+export function scoreUpdateLabel(timestamp, now = Date.now()) {
+  const { status, label } = sourceFreshness(timestamp, 'scores', now);
+  if (status === 'unknown') return 'Scores · date de mise à jour inconnue';
+  const delay = status === 'stale' ? ' · actualisation en retard' : '';
+  return `Scores mis à jour le ${label}${delay}`;
+}
