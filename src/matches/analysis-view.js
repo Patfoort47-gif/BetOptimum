@@ -20,7 +20,10 @@ export function observedStats(match) {
         .split('')
         .reverse()
         .filter((result) => results[result])
-        .map((result) => `<span class="form-result form-${result}" role="img" aria-label="${results[result]}">${result}</span>`);
+        .map(
+          (result) =>
+            `<span class="form-result form-${result}" role="img" aria-label="${results[result]}">${result}</span>`
+        );
       return `<div><h4>${html(match[side])}</h4><p>${form.length ? `Forme récente · ${form.join(' ')}` : 'Forme récente indisponible.'}</p>${
         stats?.sample > 0
           ? `<p>${stats.sample} match${stats.sample === 1 ? '' : 's'} dans les compétitions suivies</p>${values(

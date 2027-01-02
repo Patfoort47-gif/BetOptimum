@@ -21,3 +21,32 @@ export function byConfidence(items, probability = (x) => x.probability) {
     return (Number.isFinite(bv) ? bv : -Infinity) - (Number.isFinite(av) ? av : -Infinity);
   });
 }
+
+// Les égalités conservent l'ordre recommandé, sans modifier la liste du générateur.
+export function calendarView(matches, { sort, group, status, kickoff, isLive, pick, now }) {
+  const rows = [];
+  for (const match of matches) {
+    const phase = match.voided
+      ? 'void'
+      : match.completed
+        ? 'done'
+        : isLive(match)
+          ? 'live'
+          : kickoff(match) > now
+            ? 'next'
+            : 'started';
+    if (status && phase !== status) continue;
+    const metric = sort === 'low' || sort === 'high' ? 'odd' : sort;
+    const selection =
+      phase === 'next' && ['odd', 'probability', 'value'].includes(metric) ? pick(match) : null;
+    const score =
+      sort === 'time' ? kickoff(match) : selection?.available ? selection[metric] : null;
+    rows.push({
+      match,
+      key: group ? match[group] : '',
+      rank: Number.isFinite(score) ? (sort === 'low' || sort === 'time' ? score : -score) : Infinity
+    });
+  }
+  rows.sort((a, b) => a.key.localeCompare(b.key, 'fr') || a.rank - b.rank);
+  return rows.map((row) => row.match);
+}

@@ -3012,3 +3012,67 @@ body .brand-mark :is(.brand-shield, .brand-line) {
     animation-iteration-count: 1 !important;
   }
 }
+#calendar-view {
+  display: grid;
+  grid-template-columns: 1.25fr 1.1fr 1fr;
+  gap: 8px;
+  margin: 12px 0;
+  color: var(--muted);
+}
+#calendar-view label {
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 700;
+}
+#calendar-view select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin-top: 5px;
+  border-radius: 12px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  padding: 0 6px;
+}
+#view-note,
+.calendar-group {
+  grid-column: 1/-1;
+}
+.calendar-group {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  border: 0;
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-weight: 800;
+}
+.calendar-group::after {
+  content: '−';
+  font-size: 20px;
+}
+.calendar-group[aria-expanded='false']::after {
+  content: '+';
+}
+#match-list article[hidden] {
+  display: none !important;
+}
+@media (max-width: 480px) {
+  #calendar-view {
+    grid-template-columns: 1fr 1fr;
+  }
+  #calendar-view label:first-child {
+    grid-column: 1/-1;
+  }
+}
+#matches > #calendar-view {
+  order: 5;
+  grid-column: 1/-1;
+}
