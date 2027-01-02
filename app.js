@@ -25,7 +25,6 @@ import { escapeHtml as html } from './src/core/html.js';
 import { installImageFallbacks } from './src/core/image-fallback.js';
 import { renderCalibration } from './src/history/prediction-calibration.js';
 import { predictionProvenance } from './src/history/prediction-provenance.js';
-import { analysisGlossary } from './src/matches/analysis-display.js';
 import { observedStats, estimatedMarkets, analysisLimits } from './src/matches/analysis-view.js';
 import { loadXgFeed, matchGoalStats } from './src/matches/xg-view.js';
 import { opportunityMarkup, valueBetMarkup, dataBasisMarkup } from './src/matches/opportunity.js';
@@ -1662,7 +1661,6 @@ function renderMatches() {
     return;
   }
   if ($('#generator-panel')?.hidden === false) renderSafePicks(matches);
-  const glossary = analysisGlossary();
   let previewMarkup = '';
   const schedule = showingAnalyses ? shown : calendarGroups(shown);
   reconcileMatchCards(
@@ -1734,7 +1732,6 @@ function renderMatches() {
           <section class="analysis-section"><h3>Limites</h3>${analysisLimits(m, prematch && !a.available)}
             ${prematch ? valueBetMarkup(a) + opportunityMarkup(a, best, { showDataBasis: false }) + bookmakerComparison(m) : ''}
           </section>
-          ${glossary}
           ${prematch && a.available ? matchPreviewMarkup(m) : ''}
           <div class="match-follow-actions" role="group" aria-label="Suivre les équipes du match">${fav(m.home)}${fav(m.away)}</div>
           <div class="analysis-actions"><a class="button secondary" href="${html(archiveScopeHash('competition', m.league))}">Analyses de la compétition</a>${archiveLink}</div>

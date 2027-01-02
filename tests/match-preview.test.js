@@ -40,6 +40,8 @@ test('BET-320 : aucun texte après coup d’envoi et données échappées', () =
     ...base,
     preview: { version: 1, lines: ['<img onerror=bad()>', 'Estimation, aucune garantie'] }
   });
+  assert.ok(html.includes('<section class="analysis-section"'));
+  assert.ok(html.includes('<h3>Pourquoi ce prono ?</h3>'));
   assert.doesNotMatch(html, /<img/);
   assert.match(html, /&lt;img/);
   assert.equal(matchPreviewMarkup(base), '');

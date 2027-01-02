@@ -35,5 +35,5 @@ export function matchPreviewMarkup(match) {
   const preview = match.preview;
   if (preview?.version !== 1 || !Array.isArray(preview.lines) || preview.lines.length !== 2)
     return '';
-  return `<section class="match-explanation" aria-label="Pourquoi ce pronostic ?"><small>POURQUOI CE PRONO ?</small>${preview.lines.map((line) => `<p>${escapeHtml(line)}</p>`).join('')}</section>`;
+  return `<section class="analysis-section" aria-label="Pourquoi ce pronostic ?"><h3>Pourquoi ce prono ?</h3>${preview.lines.map((line) => `<p>${escapeHtml(line)}</p>`).join('')}</section>`;
 }
