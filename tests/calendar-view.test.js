@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calendarView } from '../src/model/calendar-model.js';
+import { headlineMatch, calendarView } from '../src/model/calendar-model.js';
 
 test('Tri du calendrier sans mutation et données absentes en dernier', () => {
   const matches = [
@@ -26,4 +26,17 @@ test('Tri du calendrier sans mutation et données absentes en dernier', () => {
   assert.deepEqual(ids('value'), [1, 3, 2, 4]);
   assert.deepEqual(ids('time', 'league', 'next'), [2, 3, 1]);
   assert.deepEqual(ids(), [1, 2, 3, 4]);
+});
+
+test('Affiche stable après le coup d’envoi, sans cote et sans rencontre reportée', () => {
+  const match = { date: '2027-01-02', id: 'derby', priority: 90, completed: true };
+  const rows = [
+    { ...match, id: 'autre', priority: 50 },
+    { ...match, id: 'demain', priority: 100, date: '2027-01-03' },
+    { ...match, priority: 110, voided: true, id: 'annulé' },
+    { ...match, id: 'report', priority: 120, predictionScheduleStatus: 'postponed' },
+    match
+  ];
+  assert.equal(headlineMatch(rows, match.date), match);
+  assert.equal(headlineMatch(rows, '2027-01-01'), undefined);
 });

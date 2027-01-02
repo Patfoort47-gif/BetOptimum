@@ -73,11 +73,12 @@ import {
   clearLegacyFixtureCache
 } from './src/core/fixture-cache.js';
 import {
+  headlineMatch,
   calendarView,
   calendarDate,
   orderCalendar,
   byConfidence
-} from './src/model/calendar-model.js?v=bet487';
+} from './src/model/calendar-model.js?v=bet488';
 const motionBehavior = () =>
   typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
     ? 'auto'
@@ -1494,9 +1495,11 @@ function calendarGroups(matches) {
   }
   return [...groups.values()].flatMap((group) => group.sort((a, b) => kickoffAt(a) - kickoffAt(b)));
 }
+const headlineBadge =
+  '<div class="headline-badge"><span aria-hidden="true">★</span> Affiche du jour</div>';
 function predictionCard(
   m,
-  { index, dailyPick, model, prematch, center, analysis, betting, probs, best, available }
+  { index, headline, dailyPick, model, prematch, center, analysis, betting, probs, best, available }
 ) {
   const id = html(m.id),
     league = html(m.league),
@@ -1530,7 +1533,7 @@ function predictionCard(
     ? quickSelection(m, picks.find((pick) => pick.key === best?.key) ?? best, available)
     : betting;
   const resource = id + '-resources';
-  return `<article id="match-${id}" data-id="${id}" class="match-card pc-card">
+  return `<article id="match-${id}" data-id="${id}" class="match-card pc-card${headline ? ' pc-headline' : ''}">${headline ? headlineBadge : ''}
  <div class="pc-meta"><span>${country ? html(country) + ' · ' : ''}<strong>${league}</strong></span>
  <button type="button" data-match-stats="${id}" aria-haspopup="dialog" aria-controls="detail-dialog" aria-label="Statistiques de ${html(m.home)} contre ${html(m.away)}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20h16M6 16v-5m6 5V4m6 12V8"/></svg></button>
  <button type="button" data-schedule-league="${league}" aria-pressed="${favorite}" aria-label="Compétition favorite · ${league}">${favorite ? '★' : '☆'}</button></div>
@@ -1574,8 +1577,8 @@ $('#calendar-view')?.addEventListener('change', () => {
   renderMatches();
 });
 
-function displayGroups(shown, group) {
-  const cards = [...$('#match-list').children];
+function displayGroups(shown, group, offset) {
+  const cards = [...$('#match-list').children].slice(offset);
   const counts = new Map();
   for (const match of shown) counts.set(match[group], (counts.get(match[group]) || 0) + 1);
   let header;
@@ -1712,6 +1715,13 @@ function renderMatches() {
     pick: (m) =>
       fixturePreview ? null : cardMarkets(m, analyseMatch(m).markets, leaders.get(m.id))[0]
   });
+  const headlineId = headlineMatch(
+    calendarMatches(),
+    state.dateFilter === 'week' ? today : state.dateFilter
+  )?.id;
+  const headlineIndex = display.findIndex((m) => m.id === headlineId);
+  const pinned = headlineIndex >= 0;
+  if (pinned) display.unshift(...display.splice(headlineIndex, 1));
   const shown = state.dateFilter === 'week' ? display.slice(0, visibleWeekLimit) : display;
   $('#match-list').classList.add('pc-feed');
 
@@ -1735,7 +1745,7 @@ function renderMatches() {
             : match.completed
               ? `Score final · ${match.homeScore} : ${match.awayScore}`
               : match.time;
-          return `<article id="match-${html(match.id)}" data-id="${html(match.id)}" class="card match-preview-card"><p>${html(match.league)} · ${longDay(match.date)}</p><h3>${html(match.home)} – ${html(match.away)}</h3><p>${html(status)}</p><small>Aperçu en cours de vérification · ${html(previewSource)}</small></article>`;
+          return `<article id="match-${html(match.id)}" data-id="${html(match.id)}" class="card match-preview-card">${match.id === headlineId ? headlineBadge : ''}<p>${html(match.league)} · ${longDay(match.date)}</p><h3>${html(match.home)} – ${html(match.away)}</h3><p>${html(status)}</p><small>Aperçu en cours de vérification · ${html(previewSource)}</small></article>`;
         })
         .join('') || (showTodayEmpty ? '' : matchListEmpty())
     );
@@ -1744,7 +1754,11 @@ function renderMatches() {
   }
   if ($('#generator-panel')?.hidden === false) renderSafePicks(matches);
   let previewMarkup = '';
-  const schedule = showingAnalyses || sort || group ? shown : calendarGroups(shown);
+  const offset = pinned ? 1 : 0;
+  const schedule =
+    showingAnalyses || sort || group
+      ? shown
+      : [...shown.slice(0, offset), ...calendarGroups(shown.slice(offset))];
   reconcileMatchCards(
     schedule
       .map((m, index) => {
@@ -1821,6 +1835,7 @@ function renderMatches() {
         </div>`;
         return predictionCard(m, {
           index,
+          headline: m.id === headlineId,
           dailyPick: leaders.get(m.id),
           model: a,
           prematch,
@@ -1834,7 +1849,7 @@ function renderMatches() {
       })
       .join('') || (showTodayEmpty ? '' : matchListEmpty())
   );
-  if (group && schedule.length) displayGroups(schedule, group);
+  if (group && schedule.length) displayGroups(schedule.slice(offset), group, offset);
   if (probabilityPreview) {
     probabilityPreview.hidden = !previewMarkup;
     if (lastHomeProbabilityMarkup !== previewMarkup) {

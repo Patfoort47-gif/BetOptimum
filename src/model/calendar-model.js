@@ -50,3 +50,17 @@ export function calendarView(matches, { sort, group, status, kickoff, isLive, pi
   rows.sort((a, b) => a.key.localeCompare(b.key, 'fr') || a.rank - b.rank);
   return rows.map((row) => row.match);
 }
+
+// La priorité sportive du calendrier dépend de la compétition et des clubs.
+// Le résultat et la disponibilité des cotes ne changent pas l'affiche.
+export function headlineMatch(matches, day) {
+  return matches
+    .filter((m) => m.date === day && !m.voided && m.predictionScheduleStatus !== 'postponed')
+    .sort(
+      (a, b) =>
+        (Number(b.priority) || 0) - (Number(a.priority) || 0) ||
+        Number(Boolean(b.featured)) - Number(Boolean(a.featured)) ||
+        String(b.time || '').localeCompare(String(a.time || '')) ||
+        String(a.id).localeCompare(String(b.id))
+    )[0];
+}

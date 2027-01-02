@@ -35,7 +35,7 @@ assert.ok(['localhost', '127.0.0.1'].includes(new URL(base).hostname));
     });
   const matches = [
     fixture('different', { home: 2, btts: 1.9, under35: 1.16, under45: 1.14, homeDraw: 1.15 }),
-    fixture('none', { home: 1.15, btts: 1.1 }),
+    fixture('none', { home: 1.15, btts: 1.1 }, { priority: 95 }),
     fixture('extended', { under45: 1.25, score1_0: 6 }),
     fixture(
       'coverage',
@@ -84,16 +84,25 @@ assert.ok(['localhost', '127.0.0.1'].includes(new URL(base).hostname));
     await page.goto(base);
     await page.locator('#match-different').waitFor();
     const choice = page.locator('#match-different .pc-option').first();
+    const headline = page.locator('#match-list > article:first-child .headline-badge');
+    await headline.waitFor();
+    assert.equal(
+      await page.locator('#match-list > article:first-child').getAttribute('id'),
+      'match-none'
+    );
     await choice.click();
     await page.waitForSelector('#match-different .pc-option[aria-pressed="true"]');
     await page.selectOption('#view-sort', 'high');
     await page.selectOption('#view-group', 'league');
     const heading = page.locator('.calendar-group').first();
     await heading.click();
+    assert.ok(await headline.isVisible());
+    assert.equal(await page.locator('#match-none').count(), 1);
     assert.ok(await page.locator('#match-extended').isHidden());
     await heading.click();
     await page.selectOption('#match-status', 'done');
     assert.equal(await page.locator('#match-list article').count(), 1);
+    assert.equal(await page.locator('.headline-badge').count(), 0);
     await page.selectOption('#match-status', 'all');
     await page.selectOption('#view-group', 'date');
     assert.equal(await choice.getAttribute('aria-pressed'), 'true');
