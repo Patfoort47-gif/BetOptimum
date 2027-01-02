@@ -40,7 +40,7 @@
   <link rel="preload" href="fonts/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css?v=bet430">
   <link id="components-style" rel="stylesheet" href="styles/components.css?v=bet466">
-  <link rel="stylesheet" href="style.css?v=ink1">
+  <link rel="stylesheet" href="style.css?v=bet487">
   <link rel="stylesheet" href="styles/audience-consent.css">
   <link rel="stylesheet" href="styles/design-system.css?v=bet483">
 <link rel="manifest" href="./manifest.webmanifest?v=blue477"><link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=blue477">  <meta name="advertising-script" content="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7089768419314636">
@@ -125,6 +125,20 @@
         <div class="scroller"><button class="scroll-btn prev" data-scroll="-1" aria-label="Compétitions précédentes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><div class="filters" id="filters" role="group" aria-label="Filtrer les compétitions"></div><button class="scroll-btn next" data-scroll="1" aria-label="Compétitions suivantes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
         <div class="match-filter-context"><p id="match-filter-summary" role="status"></p><button class="text-button" id="reset-match-filters" hidden>Réinitialiser les filtres</button></div>
         <div id="next-favorite-match" hidden></div>
+        <div id="calendar-view" role="group" aria-label="Affichage du calendrier">
+          <label>Trier par<select id="view-sort">
+            <option value="">Recommandé</option><option value="time">Horaire</option>
+            <option value="probability">Probabilité ↓</option><option value="value">Value ↓</option>
+            <option value="low">Cote ↑</option><option value="high">Cote ↓</option>
+          </select></label>
+          <label>Grouper par<select id="view-group">
+            <option value="">Aucun</option><option value="league">Compétition</option><option value="date">Journée</option>
+          </select></label>
+          <label>Statut<select id="match-status">
+            <option value="all">Tous les matchs</option><option value="next">À venir</option><option value="live">En direct</option><option value="done">Terminés</option><option value="void">Annulés</option><option value="started">Sans résultat</option>
+          </select></label>
+          <small id="view-note" hidden>Tri selon le premier pronostic proposé pour chaque match à venir. Les matchs sans donnée comparable figurent à la fin.</small>
+        </div>
         <nav id="match-strip" class="match-strip" aria-label="Fil des matchs"></nav>
         <div class="schedule-filters" role="group" aria-label="Matchs à afficher">
           <button type="button" data-schedule="all">Tous</button>
@@ -133,9 +147,7 @@
           <button type="button" data-schedule="done">Terminés</button>
         </div>
         <h2 id="analyses" class="match-analysis-heading" tabindex="-1">Pronostics</h2>
-        <div class="match-tools">
-          <label>Afficher <select id="match-status"><option value="all">Tous les matchs</option><option value="live">En direct</option><option value="next">À venir</option><option value="done">Terminés</option></select></label>
-        </div>
+
         <section id="conseils-du-jour" class="card daily-selection" aria-label="Les conseils du jour" tabindex="-1" hidden></section>
         <div class="match-feed-ad" style="order:7">
           <ins class="adsbygoogle"
@@ -548,6 +560,6 @@
   <p id="pipeline-health" role="status" class="section-subtitle" hidden></p>
   <div id="toast" role="status" aria-live="polite"></div>
   <script type="module" src="./src/core/audience-measurement.js?v=product"></script>
-  <script type="module" src="app.js?v=bet483"></script>
+  <script type="module" src="app.js?v=bet487"></script>
 </body>
 </html>

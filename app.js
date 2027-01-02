@@ -72,7 +72,12 @@ import {
   writeFixtureCache,
   clearLegacyFixtureCache
 } from './src/core/fixture-cache.js';
-import { calendarDate, orderCalendar, byConfidence } from './src/model/calendar-model.js';
+import {
+  calendarView,
+  calendarDate,
+  orderCalendar,
+  byConfidence
+} from './src/model/calendar-model.js?v=bet487';
 const motionBehavior = () =>
   typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
     ? 'auto'
@@ -1058,7 +1063,11 @@ function matchesStatus(match) {
     case 'live':
       return isLive(match);
     case 'done':
-      return match.completed;
+      return match.completed && !match.voided;
+    case 'void':
+      return match.voided;
+    case 'started':
+      return !match.completed && !match.voided && !isLive(match) && kickoffAt(match) <= Date.now();
     case 'next':
       return !match.completed && !match.voided && !isLive(match) && kickoffAt(match) > Date.now();
     default:
@@ -1402,6 +1411,7 @@ function reconcileMatchCards(markup) {
     cardMarkup.clear();
     return;
   }
+  for (const card of box.children) if (card.dataset.id) card.hidden = false;
   const existing = new Map(
       [...box.children].filter((node) => node.dataset.id).map((node) => [node.dataset.id, node])
     ),
@@ -1516,7 +1526,9 @@ function predictionCard(
       return `<button type="button" class="pc-option" data-match="${id}" data-market="${html(p.key)}" data-market-label="${label} ${price} ${percent} % · cote réelle et probabilité estimée · ${detail}" title="${detail}"><span>${label}</span> <span class="pc-values"><b>${price}</b> ${percent} %</span></button>`;
     })
     .join('');
-  const summary = prematch ? quickSelection(m, picks.find((pick) => pick.key === best?.key) ?? best, available) : betting;
+  const summary = prematch
+    ? quickSelection(m, picks.find((pick) => pick.key === best?.key) ?? best, available)
+    : betting;
   const resource = id + '-resources';
   return `<article id="match-${id}" data-id="${id}" class="match-card pc-card">
  <div class="pc-meta"><span>${country ? html(country) + ' · ' : ''}<strong>${league}</strong></span>
@@ -1535,6 +1547,64 @@ function predictionCard(
  <details id="match-stats-${id}" class="match-secondary match-explanation pc-analysis" data-stats="${resource}"${expandedMatchStats.has(m.id + '-resources') ? ' open' : ''}>
  <summary>Analyse complète</summary>
  ${options ? summary : ''}${probs}${analysis}</details></article>`;
+}
+
+const viewSort = $('#view-sort'),
+  viewGroup = $('#view-group');
+const foldedGroups = new Set();
+for (const control of [viewSort, viewGroup]) {
+  try {
+    const saved = localStorage.getItem(control.id);
+    if (saved && [...control.options].some((option) => option.value === saved))
+      control.value = saved;
+  } catch {
+    /* Stockage privé indisponible */
+  }
+}
+$('#calendar-view')?.addEventListener('change', () => {
+  foldedGroups.clear();
+  visibleWeekLimit = WEEK_MATCH_BATCH;
+  for (const control of [viewSort, viewGroup]) {
+    try {
+      localStorage.setItem(control.id, control.value);
+    } catch {
+      /* Session uniquement */
+    }
+  }
+  renderMatches();
+});
+
+function displayGroups(shown, group) {
+  const cards = [...$('#match-list').children];
+  const counts = new Map();
+  for (const match of shown) counts.set(match[group], (counts.get(match[group]) || 0) + 1);
+  let header;
+  shown.forEach((match, index) => {
+    const key = match[group];
+    if (!header || header.dataset.group !== key) {
+      header = document.createElement('button');
+      header.type = 'button';
+      header.className = 'calendar-group';
+      header.dataset.group = key;
+      header.textContent = (group === 'date' ? longDay(key) : key) + ' · ' + counts.get(key);
+      header.setAttribute('aria-expanded', String(!foldedGroups.has(key)));
+      header.addEventListener('click', (event) => {
+        const button = event.currentTarget;
+        const collapse = button.getAttribute('aria-expanded') === 'true';
+        if (collapse) foldedGroups.add(key);
+        else foldedGroups.delete(key);
+        button.setAttribute('aria-expanded', String(!collapse));
+        for (
+          let card = button.nextElementSibling;
+          card && !card.classList.contains('calendar-group');
+          card = card.nextElementSibling
+        )
+          card.hidden = collapse;
+      });
+      cards[index].before(header);
+    }
+    cards[index].hidden = foldedGroups.has(key);
+  });
 }
 
 function renderMatches() {
@@ -1630,7 +1700,19 @@ function renderMatches() {
     showingAnalyses && !fixturePreview
       ? predictionOrder(matches, adviceTimezone())
       : { ordered: matches, leaders: new Map() };
-  const shown = state.dateFilter === 'week' ? ordered.slice(0, visibleWeekLimit) : ordered;
+  const sort = viewSort?.value || '',
+    group = viewGroup?.value || '';
+  if ($('#view-note')) $('#view-note').hidden = !sort || sort === 'time';
+  const display = calendarView(ordered, {
+    sort,
+    group,
+    now: Date.now(),
+    kickoff: kickoffAt,
+    isLive,
+    pick: (m) =>
+      fixturePreview ? null : cardMarkets(m, analyseMatch(m).markets, leaders.get(m.id))[0]
+  });
+  const shown = state.dateFilter === 'week' ? display.slice(0, visibleWeekLimit) : display;
   $('#match-list').classList.add('pc-feed');
 
   const more = $('#match-list-more');
@@ -1662,7 +1744,7 @@ function renderMatches() {
   }
   if ($('#generator-panel')?.hidden === false) renderSafePicks(matches);
   let previewMarkup = '';
-  const schedule = showingAnalyses ? shown : calendarGroups(shown);
+  const schedule = showingAnalyses || sort || group ? shown : calendarGroups(shown);
   reconcileMatchCards(
     schedule
       .map((m, index) => {
@@ -1752,6 +1834,7 @@ function renderMatches() {
       })
       .join('') || (showTodayEmpty ? '' : matchListEmpty())
   );
+  if (group && schedule.length) displayGroups(schedule, group);
   if (probabilityPreview) {
     probabilityPreview.hidden = !previewMarkup;
     if (lastHomeProbabilityMarkup !== previewMarkup) {
@@ -1773,10 +1856,18 @@ function renderMatches() {
         const xg = section.querySelector('[data-xg]');
         if (xg) {
           const game = allMatches().find((item) => item.id === xg.dataset.xg);
-          if (game) loadXgFeed().then((feed) => {
-            const stats = matchGoalStats(game, feed, {}, kickoffAt(game), allMatches(), 'analysis-values');
-            xg.innerHTML = stats || '<h3>xG</h3><p>Données indisponibles pour ce match.</p>';
-          });
+          if (game)
+            loadXgFeed().then((feed) => {
+              const stats = matchGoalStats(
+                game,
+                feed,
+                {},
+                kickoffAt(game),
+                allMatches(),
+                'analysis-values'
+              );
+              xg.innerHTML = stats || '<h3>xG</h3><p>Données indisponibles pour ce match.</p>';
+            });
         }
         const target = section.querySelector('.markets'),
           match = allMatches().find((m) => m.id === section.dataset.familyMatch);
@@ -1813,7 +1904,7 @@ function renderMatches() {
     document.querySelectorAll('[data-favorite-team]').forEach((button) => {
       if (button.dataset.favoriteTeam === focusFavorite) button.focus({ preventScroll: true });
     });
-  renderRail(matches);
+  renderRail(schedule);
   observeCards();
   bindStadiumImages($('#match-list'));
 }
