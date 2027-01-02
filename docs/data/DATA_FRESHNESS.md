@@ -3,7 +3,7 @@
 Toutes les dates publiques sont rendues en Europe/Paris ; l’heure de téléchargement du navigateur n’est jamais utilisée comme fraîcheur de source.
 
 - Calendrier : ancien après 26 h ; génération du flux distincte des dates de cotes.
-- Scores consolidés : ancien après 90 min ; date inconnue si scoresUpdatedAt est absent.
+- Scores consolidés : actualisation en retard après 90 min ; date inconnue si scoresUpdatedAt est absent.
 - Cotes (BET-476) : validité glissante de 48 h à partir du relevé fournisseur le plus ancien de la moyenne. À 48 h exactement, la cote expire. Date absente, invalide ou future : offre indisponible. La tolérance de 45 min après 6 h ou 18 h à Paris ne concerne que le rattrapage des collectes. La fraîcheur du calendrier reste signalée séparément.
 - Direct : affichage du temps depuis la réponse ESPN ; rafraîchissement habituel 20 s, échec explicite.
 - Offres bookmaker : date fournisseur propre au marché conservée en cache. Une offre sans métadonnée reste de date inconnue, même si le flux global est récent.

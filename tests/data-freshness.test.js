@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { freshness } from '../src/core/data-freshness.js';
+import { freshness, scoreUpdateLabel } from '../src/core/data-freshness.js';
 test('fraîcheur : dates absentes invalides futures et anciennes', () => {
   const now = Date.parse('2026-10-30T12:00:00Z');
   for (const stamp of [null, 'invalide', '2026-10-31T12:00:00Z'])
@@ -60,4 +60,12 @@ test('BET-483 : distinguer un calendrier récent des scores périmés en aperçu
     previewFreshness(null, null, now),
     /Calendrier · date inconnue · Scores · date inconnue/
   );
+});
+
+test('BET-105 : le retard concerne la mise à jour des scores de 8 h 53 à Paris', () => {
+  const stamp = '2026-11-29T07:53:00Z';
+  const limit = Date.parse(stamp) + 90 * 60000;
+  assert.match(scoreUpdateLabel(stamp, limit), /08:53.*Paris.*1 h 30 min$/);
+  assert.match(scoreUpdateLabel(stamp, limit + 1), /08:53.*actualisation en retard$/);
+  assert.equal(scoreUpdateLabel(null), 'Scores · date de mise à jour inconnue');
 });
