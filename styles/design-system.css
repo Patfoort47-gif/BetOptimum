@@ -686,8 +686,9 @@
     #standings .standings-table :is(td, th) {
       padding-inline: var(--space-1);
     }
-    #standings .table-team .crest {
-      display: none;
+    #standings .table-team {
+      gap: var(--space-1);
+      overflow-wrap: anywhere;
     }
     #bankroll-guest .guest-actions .button {
       flex-basis: 100%;
