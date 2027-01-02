@@ -931,7 +931,9 @@ const MATCH_TABS = {
       ? `<div class="two-cols">${forms}</div><p class="sheet-note">Du plus récent au plus ancien avant le coup d’envoi · ESPN. V signifie victoire, N nul et D défaite.</p>`
       : '';
     const observations =
-      recent + faceToFace(insights.h2h) + matchGoalStats(m, xgFeed, insights, kickoff, ctx.allMatches());
+      recent +
+      faceToFace(insights.h2h) +
+      matchGoalStats(m, xgFeed, insights, kickoff, ctx.allMatches());
     const estimates = projectedGoals(m, kickoff);
     if (!observations && !estimates) return emptyMatchTab(insights.sourceUnavailable);
     return (
