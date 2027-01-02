@@ -1,3 +1,4 @@
+import { standingsLogoSources } from './team-logos.js';
 import { cutouts } from './thesportsdb-photos.js';
 import { apiPhotos } from './api-player-photos.js';
 import { archiveScopeHash } from '../history/archived-analysis.js';
@@ -510,7 +511,8 @@ function standingsTable(data, highlight = [], onlyGroupOf = null, compact = fals
               .sort((a, b) => stat(a, 'rank') - stat(b, 'rank'))
               .indexOf(entry),
             outside = excerpt && (position < excerpt[0] || position >= excerpt[1]);
-          return `<tr class="${highlight.includes(entry.team.id) ? 'highlight' : ''}${outside ? ' outside' : ''}"><td><span class="zone" style="--zone:${note ? zoneColor(note.color) : 'transparent'}"></span>${stat(entry, 'rank')}</td><td><button class="table-team" ${teamAttrs(entry.team.id, entry.team.displayName, entry.team.logos?.[0]?.href, standingsView.league)}>${ctx.logoTag('crest mini', entry.team.logos?.[0]?.href, entry.team.displayName)}<span>${esc(entry.team.displayName)}</span></button></td><td>${stat(entry, 'gamesPlayed')}</td><td class="wide">${stat(entry, 'wins')}</td><td class="wide">${stat(entry, 'ties')}</td><td class="wide">${stat(entry, 'losses')}</td><td>${signed(stat(entry, 'pointDifferential'))}</td><td><strong>${stat(entry, 'points')}</strong></td></tr>`;
+          const { logo, fallback } = standingsLogoSources(entry.team);
+          return `<tr class="${highlight.includes(entry.team.id) ? 'highlight' : ''}${outside ? ' outside' : ''}"><td><span class="zone" style="--zone:${note ? zoneColor(note.color) : 'transparent'}"></span>${stat(entry, 'rank')}</td><td><button class="table-team" ${teamAttrs(entry.team.id, entry.team.displayName, logo, standingsView.league)}>${ctx.logoTag('crest mini', logo, entry.team.displayName, fallback)}<span>${esc(entry.team.displayName)}</span></button></td><td>${stat(entry, 'gamesPlayed')}</td><td class="wide">${stat(entry, 'wins')}</td><td class="wide">${stat(entry, 'ties')}</td><td class="wide">${stat(entry, 'losses')}</td><td>${signed(stat(entry, 'pointDifferential'))}</td><td><strong>${stat(entry, 'points')}</strong></td></tr>`;
         })
         .join('');
       return `${groups.length > 1 && group.name ? `<h4 class="table-title">${esc(group.name)}</h4>` : ''}<div class="table-box" tabindex="0" role="region" aria-label="Tableau du classement"><table class="standings-table${compact ? ' compact' : ''}${excerpt ? ' windowed' : ''}"><thead><tr><th>#</th><th>Équipe</th><th>J</th><th class="wide">G</th><th class="wide">N</th><th class="wide">P</th><th>Diff</th><th>Pts</th></tr></thead><tbody>${rows}</tbody></table></div>${notes.size && !compact ? `<div class="zones">${[...notes].map(([label, color]) => `<span><i style="--zone:${color}"></i>${zoneLabel(label)}</span>`).join('')}</div>` : ''}`;
