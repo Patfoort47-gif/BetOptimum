@@ -4,7 +4,8 @@ import { archiveScopeHash } from '../history/archived-analysis.js';
 import { capturedAtMarkup, prematchGoalDisplay } from './analysis-display.js';
 import { escapeHtml as esc } from '../core/html.js';
 import { decimal } from '../core/number-format.js';
-import { matchInsights, recentXg } from './match-insights.js';
+import { goalValues, loadXgFeed, matchGoalStats } from './xg-view.js';
+import { matchInsights } from './match-insights.js';
 import { liveEntryFromPayload, loadEspnJson } from './live.js?v=bet455';
 const motionBehavior = () =>
   typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -456,22 +457,6 @@ async function loadMatchInsights(data, ids, kickoff) {
     sourceUnavailable: !matchSummary || schedules.some((schedule) => !schedule)
   };
 }
-let xgFeedCache;
-async function loadXgFeed() {
-  if (xgFeedCache && Date.now() - xgFeedCache.at < 300000) return xgFeedCache.data;
-  try {
-    const data = await loadJson(new URL('../../data/match-xg.json', import.meta.url));
-    xgFeedCache = { at: Date.now(), data };
-    return data;
-  } catch {
-    return null;
-  }
-}
-
-function goalValues(match, pair) {
-  return `<dl class="info-list"><div><dt>${esc(match.home)}</dt><dd>${decimal(pair.home)}</dd></div><div><dt>${esc(match.away)}</dt><dd>${decimal(pair.away)}</dd></div></dl>`;
-}
-
 function projectedGoals(match, kickoff) {
   const values = prematchGoalDisplay(match, kickoff);
   if (!values) return '';
@@ -484,38 +469,6 @@ function projectedGoals(match, kickoff) {
   );
 }
 
-function matchGoalStats(match, feed, insights, kickoff) {
-  const started = match.completed || Date.now() >= kickoff;
-  if (!started) {
-    const averages = recentXg(match, ctx.allMatches(), feed, Math.min(Date.now(), kickoff));
-    if (!averages.home && !averages.away) return '';
-    return (
-      '<h4>xG récents des équipes</h4><p class="sheet-note">Les xG mesurent la qualité des occasions de but. Sources selon la rencontre : PitchAPI ou Sportmonks.</p><dl class="info-list">' +
-      ['home', 'away']
-        .map((side) => {
-          const row = averages[side];
-          if (!row) return '';
-          return `<div><dt>${esc(match[side])}</dt><dd>${decimal(row.for)} créés · ${decimal(row.against)} concédés · ${row.count} match${row.count === 1 ? '' : 's'}</dd></div>`;
-        })
-        .join('') +
-      '</dl><p class="sheet-note">Moyennes des cinq derniers matchs au maximum parmi les rencontres couvertes.</p>'
-    );
-  }
-  const finished = match.completed || insights.finished;
-  const published = finished && !match.voided ? feed?.[match.id] : null;
-  const publishedValid =
-    ['PitchAPI', 'Sportmonks'].includes(published?.source) &&
-    ['home', 'away'].every((side) => Number.isFinite(published[side]) && published[side] >= 0);
-  const xg = publishedValid ? published : match.voided ? null : insights.xg;
-  const source = publishedValid ? published.source : 'ESPN';
-  const label = finished ? 'xG observés en fin de match' : 'xG observés en direct';
-  if (!xg) return '';
-  return (
-    `<h4>${label}</h4><p class="analysis-kind analysis-observed">Données fournisseur · estimation de la qualité des tirs</p>` +
-    goalValues(match, xg) +
-    `<p class="sheet-note">Source : ${source}.</p>`
-  );
-}
 function faceToFace(games) {
   if (!games.length) return '';
   return `<h4>Confrontations précédentes</h4><ol class="insight-games">${games.map((g) => `<li><time>${frDate(g.date, { day: 'numeric', month: 'short', year: 'numeric' })}</time><span>${esc(g.home)} - ${esc(g.away)}</span><strong>${esc(g.score)}</strong></li>`).join('')}</ol><p class="sheet-note">Derniers résultats disponibles dans les calendriers ESPN.</p>`;
@@ -978,7 +931,7 @@ const MATCH_TABS = {
       ? `<div class="two-cols">${forms}</div><p class="sheet-note">Du plus récent au plus ancien avant le coup d’envoi · ESPN. V signifie victoire, N nul et D défaite.</p>`
       : '';
     const observations =
-      recent + faceToFace(insights.h2h) + matchGoalStats(m, xgFeed, insights, kickoff);
+      recent + faceToFace(insights.h2h) + matchGoalStats(m, xgFeed, insights, kickoff, ctx.allMatches());
     const estimates = projectedGoals(m, kickoff);
     if (!observations && !estimates) return emptyMatchTab(insights.sourceUnavailable);
     return (
@@ -1084,7 +1037,7 @@ const MATCH_TABS = {
     // La comparaison ne dépend ni des calendriers des équipes ni des xG.
     if (rows.length) publish(main);
     const [insights, xgFeed] = await extras;
-    const observed = matchGoalStats(m, xgFeed, insights, kickoff);
+    const observed = matchGoalStats(m, xgFeed, insights, kickoff, ctx.allMatches());
     const context = faceToFace(insights.h2h);
     const estimates = projectedGoals(m, kickoff);
     if (!main && !observed && !context && !estimates)

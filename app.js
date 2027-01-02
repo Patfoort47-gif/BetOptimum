@@ -27,7 +27,7 @@ import { renderCalibration } from './src/history/prediction-calibration.js';
 import { predictionProvenance } from './src/history/prediction-provenance.js';
 import { analysisGlossary } from './src/matches/analysis-display.js';
 import { observedStats, estimatedMarkets, analysisLimits } from './src/matches/analysis-view.js';
-import { fairOddsMarkup } from './src/matches/fair-odds.js';
+import { loadXgFeed, matchGoalStats } from './src/matches/xg-view.js';
 import { opportunityMarkup, valueBetMarkup, dataBasisMarkup } from './src/matches/opportunity.js';
 import { prepareAnalyses } from './src/model/analysis-loader.js';
 import { initInbox } from './src/club/in-app-notifications.js';
@@ -1324,15 +1324,7 @@ function quickSelection(match, best, hasEstimate) {
     !(Number(best.odd) > 1.15)
   )
     return `<div class="recommended"><strong>${html(best.label)}</strong><small>${Math.round(best.probability * 100)} % de probabilité estimée · cote indisponible, périmée ou hors critères</small></div>`;
-  const coverage = selectionBookmakerCount(match, best.key);
-  const offer = selectionFreshness(match, best.key);
-  const source = match.oddsCachedMarkets?.includes(best.key)
-    ? (match.oddsSource || 'Source inconnue') + ' · offre conservée'
-    : (match.oddsSource ?? 'Cote bookmaker');
-  const captured = match.predictionManaged;
-  const priceLabel = captured ? 'Cote à la capture' : 'Cote moyenne';
-  const current = captured ? `Moyenne actuelle : ${decimal(match.odds[best.key], 2)} · ` : '';
-  return `<section class="selection-summary" aria-label="Sélection du match"><strong class="selection-title">${html(best.label)}</strong><dl><div><dt>Probabilité du modèle</dt><dd class="selection-probability">${Math.round(best.probability * 100)} %</dd></div><div class="selection-price"><dt>${priceLabel}</dt><dd>${decimal(best.odd, 2)}</dd></div></dl><small class="selection-source">${current}${html(source)} · ${coverage} bookmakers<span class="offer-age ${offer.status}">${html(offer.label)}${offer.status === 'stale' ? ' · offre ancienne' : ''}</span></small><button type="button" class="button primary match-selection selection-action" data-match="${html(match.id)}" data-market="${html(best.key)}" data-market-label="Ajouter au ticket : ${html(best.label)}">Ajouter au ticket</button></section>`;
+  return `<section class="selection-summary" aria-label="Sélection du match"><strong class="selection-title">${html(best.label)}</strong><dl><div><dt>Probabilité du modèle</dt><dd class="selection-probability">${Math.round(best.probability * 100)} %</dd></div><div class="selection-price"><dt>Cote moyenne</dt><dd>${decimal(match.odds[best.key], 2)}</dd></div></dl><button type="button" class="button primary match-selection selection-action" data-match="${html(match.id)}" data-market="${html(best.key)}" data-market-label="Ajouter au ticket : ${html(best.label)}">Ajouter au ticket</button></section>`;
 }
 function renderSafePicks(visible = visibleMatches()) {
   const picks = visible
@@ -1525,7 +1517,7 @@ function predictionCard(
       return `<button type="button" class="pc-option" data-match="${id}" data-market="${html(p.key)}" data-market-label="${label} ${price} ${percent} % · cote réelle et probabilité estimée · ${detail}" title="${detail}"><span>${label}</span> <span class="pc-values"><b>${price}</b> ${percent} %</span></button>`;
     })
     .join('');
-  const summary = prematch ? quickSelection(m, best, available) : betting;
+  const summary = prematch ? quickSelection(m, picks.find((pick) => pick.key === best?.key) ?? best, available) : betting;
   const resource = id + '-resources';
   return `<article id="match-${id}" data-id="${id}" class="match-card pc-card">
  <div class="pc-meta"><span>${country ? html(country) + ' · ' : ''}<strong>${league}</strong></span>
@@ -1670,10 +1662,7 @@ function renderMatches() {
     return;
   }
   if ($('#generator-panel')?.hidden === false) renderSafePicks(matches);
-  const calendarFeedDate = html(sourceFreshness(state.feedDates?.calendar, 'calendar').label),
-    scoresFeedDate = html(sourceFreshness(state.feedDates?.scores, 'scores').label),
-    oddsFeed = sourceFreshness(state.oddsUpdatedAt, 'odds'),
-    glossary = analysisGlossary();
+  const glossary = analysisGlossary();
   let previewMarkup = '';
   const schedule = showingAnalyses ? shown : calendarGroups(shown);
   reconcileMatchCards(
@@ -1741,21 +1730,8 @@ function renderMatches() {
         const analysis = `<div class="match-resources match-analysis">
           <section class="analysis-section"><h3>Observations</h3>${observedStats(m)}</section>
           <section class="analysis-section"><h3>Estimations</h3><p class="analysis-note">1 = victoire à domicile, X = match nul, 2 = victoire à l’extérieur. Une cote est un multiplicateur de la mise en cas de réussite, mise comprise.</p>${estimatedMarkets(m, a, prematch, kickoffAt(m))}</section>
+          ${m.voided ? '' : `<section class="analysis-section" data-xg="${html(m.id)}"><h3>xG</h3><p>Chargement…</p></section>`}
           <section class="analysis-section"><h3>Limites</h3>${analysisLimits(m, prematch && !a.available)}
-            ${
-              prematch
-                ? `<h4>Disponibilité et fraîcheur des cotes</h4>
-            <p>${matchHasAvailableQuote(m) ? 'Les cotes réelles affichées proviennent d’au moins 10 bookmakers par sélection.' : 'Aucune cote bookmaker admissible pour ce match. Il faut au moins 10 bookmakers par sélection.'}</p>
-            `
-                : ''
-            }
-            <dl class="analysis-sources">
-              <div><dt>Calendrier ESPN</dt><dd>${calendarFeedDate}</dd></div>
-              <div><dt>Scores consolidés</dt><dd>${scoresFeedDate}</dd></div>
-              <div><dt>Flux de cotes PropLine</dt><dd>${html(oddsFeed.label)}${oddsFeed.status === 'stale' ? ' · mise à jour en retard' : ''}</dd></div>
-            </dl>
-            <p>Une cote conservée peut être plus ancienne que le flux.</p>
-            ${!m.voided ? fairOddsMarkup(a, best) : ''}
             ${prematch ? valueBetMarkup(a) + opportunityMarkup(a, best, { showDataBasis: false }) + bookmakerComparison(m) : ''}
           </section>
           ${glossary}
@@ -1797,6 +1773,14 @@ function renderMatches() {
     section.addEventListener('toggle', () => {
       if (section.open) {
         expandedMatchStats.add(section.dataset.stats);
+        const xg = section.querySelector('[data-xg]');
+        if (xg) {
+          const game = allMatches().find((item) => item.id === xg.dataset.xg);
+          if (game) loadXgFeed().then((feed) => {
+            const stats = matchGoalStats(game, feed, {}, kickoffAt(game), allMatches(), 'analysis-values');
+            xg.innerHTML = stats || '<h3>xG</h3><p>Données indisponibles pour ce match.</p>';
+          });
+        }
         const target = section.querySelector('.markets'),
           match = allMatches().find((m) => m.id === section.dataset.familyMatch);
         if (target && !target.children.length && match) {

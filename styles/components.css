@@ -13106,3 +13106,18 @@ body .match-card .match-hero .stadium-placeholder-name {
 #stockage {
   scroll-margin-top: 6rem;
 }
+
+.analysis-teams .form-result {
+  font-weight: 800;
+  color: var(--muted);
+}
+.analysis-teams .form-V {
+  color: var(--form-win, #4ade80);
+}
+.analysis-teams .form-D {
+  color: var(--form-loss, #ff8080);
+}
+:root.light .analysis-teams {
+  --form-win: #15703c;
+  --form-loss: #b91c1c;
+}

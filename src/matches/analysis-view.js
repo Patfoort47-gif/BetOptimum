@@ -19,9 +19,9 @@ export function observedStats(match) {
         .slice(0, 5)
         .split('')
         .reverse()
-        .map((result) => results[result])
-        .filter(Boolean);
-      return `<div><h4>${html(match[side])}</h4><p>${form.length ? `Forme récente, du plus ancien au plus récent · ${form.join(', ')}` : 'Forme récente indisponible.'}</p>${
+        .filter((result) => results[result])
+        .map((result) => `<span class="form-result form-${result}" role="img" aria-label="${results[result]}">${result}</span>`);
+      return `<div><h4>${html(match[side])}</h4><p>${form.length ? `Forme récente · ${form.join(' ')}` : 'Forme récente indisponible.'}</p>${
         stats?.sample > 0
           ? `<p>${stats.sample} match${stats.sample === 1 ? '' : 's'} dans les compétitions suivies</p>${values(
               [
@@ -78,7 +78,6 @@ export function analysisLimits(match, modelUnavailable) {
     .join('');
   return `<ul class="analysis-limits">${coverage}
     ${modelUnavailable ? '<li>Les données disponibles ne permettent pas de produire une prévision.</li>' : ''}
-    <li>Les xG mesurent la qualité des occasions de but. Ces données ne sont pas intégrées au modèle actuel.</li>
     <li>La couverture décrit les données disponibles. Les probabilités décrivent les issues estimées, sans garantie de résultat.</li>
   </ul>`;
 }
