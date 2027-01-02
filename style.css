@@ -3076,3 +3076,19 @@ body .brand-mark :is(.brand-shield, .brand-line) {
   order: 5;
   grid-column: 1/-1;
 }
+:root.pronosafe-app #matches #match-list.pc-feed .pc-card.pc-headline {
+  grid-column: 1/-1;
+  border-color: var(--accent);
+}
+#match-list .headline-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  font-weight: 800;
+  text-transform: uppercase;
+}
